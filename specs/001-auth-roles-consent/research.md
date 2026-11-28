@@ -17,7 +17,7 @@ Cada decisión sigue el formato *Decisión → Justificación → Alternativas d
 - **Decisión**: librería `bcrypt` 6 (nativa, con binarios precompilados para linux-x64 glibc y musl) con costo 12. Al arrancar se calcula **una vez** un hash ficticio con el mismo costo; si el correo no existe, o la cuenta está anonimizada, se ejecuta `bcrypt.compare` contra ese hash, de modo que la respuesta tarda lo mismo. `UV_THREADPOOL_SIZE=8` porque bcrypt corre en el *thread pool* de libuv y no bloquea el *event loop*.
 - **Justificación**: cumple el principio IX (bcrypt) y FR-012 (mensaje y tiempo indistinguibles). Un costo de 12 tarda unos 200–300 ms por verificación en una vCPU, lo que es aceptable para el inicio de sesión.
 - **Alternativas**: `bcryptjs` (JavaScript puro, unas 3 veces más lento y bloquea el *event loop*); argon2id (más moderno, pero la constitución fija bcrypt).
-- **Impacto en el rendimiento**: con costo 12, los endpoints `/auth/login` y `/auth/registro` no alcanzan p95 < 500 ms bajo 500 usuarios simultáneos con pocas réplicas. Ver *Complexity Tracking* en el plan: esos dos endpoints se miden con el umbral de SC-009 (p95 < 1 s) y el resto de la API mantiene p95 < 500 ms.
+- **Impacto en el rendimiento**: con costo 12, los endpoints que calculan hashes (`POST /auth/registro`, `POST /auth/login` y `PUT /auth/password`) no alcanzan p95 < 500 ms bajo 500 usuarios simultáneos con pocas réplicas. La constitución v1.1.0 (principio IV) les fija una meta de p95 < 1 s, que coincide con SC-009; el resto de la API mantiene p95 < 500 ms. Bajar el costo a 10 se descartó porque debilita la protección de las contraseñas de menores de edad.
 
 ## R-03 · Modelo de sesión: access token y refresh token rotativo
 
@@ -140,7 +140,7 @@ Cada decisión sigue el formato *Decisión → Justificación → Alternativas d
   - **E2E**: Playwright (Chromium con el perfil de celular "Pixel 7") contra la API compilada y `vite preview`, con `@axe-core/playwright` en cada pantalla (SC-010).
   - **Carga**: k6 en `tests/k6/auth.js`.
   - **Test de arquitectura**: un módulo no importa `infrastructure/` de otro módulo (regla de ESLint `no-restricted-imports` por *path*) y toda ruta tiene `@Public` o `@Roles`.
-- **Justificación**: cumple el principio VIII. Vitest es el ejecutor nativo de Vite y reutiliza su configuración (ver *Complexity Tracking*).
+- **Justificación**: cumple el principio VIII de la constitución v1.1.0, que establece Jest en el backend y Vitest en el frontend. Vitest es el ejecutor nativo de Vite, reutiliza su configuración (ESM, JSX, `import.meta.env`) y comparte la API de Jest.
 - **Alternativas**: Jest en el frontend (requiere transformar ESM, JSX e `import.meta`; más configuración sin ganancia); Testcontainers (más lento en Windows; docker compose ya cumple).
 
 ## R-17 · Frontend: sesión, cliente HTTP y rutas

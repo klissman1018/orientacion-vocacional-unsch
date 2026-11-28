@@ -49,7 +49,7 @@ F01 crea la base del monorepo y el núcleo de identidad del sistema.
 **Performance Goals**:
 - 500 usuarios concurrentes.
 - Endpoints de sesión, perfil y administración con p95 < 500 ms.
-- `login` y `registro` con p95 < 1 s (SC-009; costo de bcrypt, ver Complexity Tracking).
+- `registro`, `login` y `PUT /auth/password` con p95 < 1 s (SC-009; excepción por el costo de bcrypt que permite el principio IV de la constitución v1.1.0).
 - LCP < 2,5 s en 4G.
 - Registro completo en menos de 2 minutos (SC-001).
 
@@ -68,26 +68,26 @@ F01 crea la base del monorepo y el núcleo de identidad del sistema.
 
 ## Constitution Check
 
-*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.* Se evalúa contra la constitución **v1.1.0**.
 
 | Principio | Cómo lo cumple F01 | Estado |
 |---|---|---|
 | I. Modular por dominios | Módulos `auth` (usuarios, sesión, perfil, consentimientos, auditoría), `catalogo` (universidades y carreras mínimas) y `administracion` (gestión de usuarios). Las capas `api/application/domain/infrastructure` siguen docs/04 §2. `administracion` solo usa `AuthFacade`; `auth` usa `CatalogoFacade.validarCarrera()`. Una regla de ESLint prohíbe importar algo que no sea `index.ts` de otro módulo | ✅ |
 | II. Multi-universidad | `universidad_id` en `carreras`, `usuarios`, `documentos_legales`, `consentimientos` y `auditoria`. `TenantInterceptor` y repositorios filtrados por universidad. La universidad por defecto se configura con `UNIVERSIDAD_POR_DEFECTO=unsch`, no en el código | ✅ |
 | III. REST sin estado | `/api/v1`, OpenAPI en `/api/docs`, JWT de acceso y refresh. Sin sesión en memoria: la revocación vive en Redis y PostgreSQL | ✅ |
-| IV. Escalabilidad horizontal | Dockerfile para la API y el worker; configuración 12-factor (`.env.example`); throttler y bloqueo compartidos en Redis; perfil `replicas` en docker-compose para probar 2 réplicas | ✅ |
+| IV. Escalabilidad horizontal | Dockerfile para la API y el worker; configuración 12-factor (`.env.example`); throttler y bloqueo compartidos en Redis; perfil `replicas` en docker-compose para probar 2 réplicas; meta p95 < 500 ms general y p95 < 1 s en registro, inicio de sesión y cambio de contraseña (excepción de bcrypt de la v1.1.0) | ✅ |
 | V. Asíncrono | Anonimización en la cola `cuentas` (BullMQ) con reintentos; la solicitud de eliminación responde 202 sin esperar | ✅ |
 | VI. Datos | Prisma con migraciones; índices en todas las columnas usadas en filtros y joins (ver data-model); listado del administrador paginado (máx. 50); pool de conexiones de Prisma configurado con `connection_limit` en `DATABASE_URL`; sin archivos en el contenedor. Los respaldos automáticos se configuran en la futura funcionalidad de infraestructura (servicio administrado de Railway) | ✅ |
 | VII. Caché en dos niveles | Cada endpoint declara su política en contracts/api-v1.md: `no-store` en todo lo autenticado; *edge* + Redis con invalidación en `/documentos-legales/vigentes` y `/carreras/opciones` | ✅ |
-| VIII. Pruebas | Jest unitarias (≥ 70 % en dominio y aplicación), Supertest con PostgreSQL y Redis reales, Playwright para registro e inicio de sesión (flujo crítico de la constitución), k6 `tests/k6/auth.js` | ✅ |
+| VIII. Pruebas | Jest unitarias en el backend (≥ 70 % en dominio y aplicación), Vitest en el frontend, Supertest con PostgreSQL y Redis reales, Playwright para registro e inicio de sesión (flujo crítico de la constitución), k6 `tests/k6/auth.js` con los umbrales del principio IV | ✅ |
 | IX. Seguridad y privacidad | RBAC con `@Roles` y denegación por defecto; DTOs con `whitelist`; bcrypt de costo 12; helmet; throttler en Redis; CORS con lista blanca; consentimiento explícito y versionado; minimización; menores de 14 excluidos y tutor de 14 a 17; supresión con anonimización; logs sin datos personales | ✅ |
 | X. Observabilidad | `nestjs-pino` en JSON con `requestId`; `/health` (BD y Redis) en la API y el worker; Sentry; `/metrics` con prom-client | ✅ |
 | XI. Recomendaciones explicables | No aplica a F01 | N/A |
 | XII. Experiencia de usuario | Español, mobile-first, WCAG 2.1 AA verificado con axe en E2E, estados de carga, error y vacío en todas las pantallas (contracts/ui-rutas.md) | ✅ |
-| Restricciones tecnológicas | El stack coincide. Se añade Vitest para las pruebas del frontend (justificado más abajo) | ⚠️ justificado |
+| Restricciones tecnológicas | El stack coincide; Vitest en el frontend lo establece el principio VIII (v1.1.0) | ✅ |
 | Flujo de trabajo | Rama `001-auth-roles-consent`, CI que bloquea el merge (lint, unitarias, integración, E2E), Conventional Commits | ✅ |
 
-**Resultado del gate (antes de Phase 0)**: PASA, con dos desviaciones justificadas en *Complexity Tracking*.
+**Resultado del gate (antes de Phase 0)**: PASA, sin desviaciones (constitución v1.1.0).
 
 **Revisión después de Phase 1**: el diseño (data-model, contratos y worker) no introduce violaciones nuevas.
 - La lista de revocación en Redis (R-04) refuerza el principio III en lugar de contradecirlo: el proceso sigue sin estado.
@@ -225,7 +225,8 @@ specs/001-auth-roles-consent/
 
 ## Complexity Tracking
 
-| Desviación | Por qué se necesita | Alternativa más simple descartada porque |
-|---|---|---|
-| `POST /auth/login` y `POST /auth/registro` se miden con p95 < 1 s (SC-009) en lugar del p95 < 500 ms general de la constitución (principio IV) | bcrypt de costo 12 (obligatorio por el principio IX y pedido explícitamente) consume unos 250 ms de CPU por operación. Con 500 usuarios concurrentes y pocas réplicas, la cola del *thread pool* supera los 500 ms en p95. El resto de los endpoints de F01 sí se mide con < 500 ms | Bajar el costo a 10 debilita la protección de las contraseñas de menores de edad; añadir réplicas solo para la prueba de carga oculta el costo real. La desviación se limita a 2 endpoints y queda medida en k6 |
-| Vitest para las pruebas unitarias del frontend (la constitución nombra Jest) | Vitest reutiliza la configuración de Vite (ESM, JSX, `import.meta.env`) y es compatible con la API de Jest (`describe`, `it`, `expect`), así que no cambia la forma de escribir pruebas. El backend sigue con Jest como exige el principio VIII | Jest en el frontend requiere Babel o `ts-jest` con transformaciones de ESM y *mocks* de `import.meta`: más configuración, más lenta y frágil, sin beneficio |
+No hay desviaciones de la constitución v1.1.0 que justificar.
+
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| — | — | — |

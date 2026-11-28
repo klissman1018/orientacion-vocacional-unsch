@@ -142,7 +142,7 @@ Todos los RNF son **medibles** y se verifican con una prueba concreta.
 
 | Código | Atributo | Requerimiento | Cómo se verifica |
 |---|---|---|---|
-| RNF-01 | Rendimiento | El percentil 95 (p95) del tiempo de respuesta de la API debe ser < 500 ms con la carga objetivo | Prueba de carga k6 |
+| RNF-01 | Rendimiento | El percentil 95 (p95) del tiempo de respuesta de la API debe ser < 500 ms con la carga objetivo; como excepción, los endpoints que calculan hashes de contraseñas (registro, inicio de sesión y cambio de contraseña) deben ser < 1 s por el costo intencional de bcrypt (constitución v1.1.0, principio IV) | Prueba de carga k6 con umbrales por endpoint |
 | RNF-02 | Escalabilidad | Soportar 500 usuarios concurrentes en temporada de admisión con tasa de error < 1 % | Prueba de carga k6 (escenario pico) |
 | RNF-03 | Escalabilidad | El backend es stateless y escala horizontalmente agregando réplicas, sin cambios de código | Despliegue con 2 o más réplicas en Railway |
 | RNF-04 | Disponibilidad | Disponibilidad objetivo de 99,5 % mensual; endpoint `/health` para el monitoreo | Monitoreo de uptime |
@@ -153,7 +153,7 @@ Todos los RNF son **medibles** y se verifican con una prueba concreta.
 | RNF-09 | Concurrencia | Las operaciones críticas (respuestas del test, aprobación de ofertas) son transaccionales y consistentes con múltiples usuarios simultáneos | Pruebas de integración |
 | RNF-10 | Usabilidad | Interfaz en español, responsive (mobile-first) y accesible según WCAG 2.1 AA | Auditoría con Lighthouse (Accesibilidad ≥ 90) |
 | RNF-11 | Rendimiento frontend | Largest Contentful Paint < 2,5 s en conexión 4G | Lighthouse (Rendimiento ≥ 85) |
-| RNF-12 | Mantenibilidad | Arquitectura modular por dominios; cobertura de pruebas ≥ 70 % en los servicios de dominio | Reporte de cobertura de Jest en la CI |
+| RNF-12 | Mantenibilidad | Arquitectura modular por dominios; cobertura de pruebas ≥ 70 % en los servicios de dominio; pruebas unitarias con Jest en el backend y Vitest en el frontend | Reporte de cobertura de Jest en la CI |
 | RNF-13 | Portabilidad | Ejecución en contenedores Docker; configuración por variables de entorno | Levantar el entorno local con `docker compose up` |
 | RNF-14 | Observabilidad | Logs estructurados en JSON con identificador de petición y captura de errores con Sentry | Revisión de logs en Railway |
 | RNF-15 | Asincronía | Notificaciones y recálculos en colas (BullMQ) con reintentos; no bloquean la respuesta al usuario | Pruebas de integración de colas |
