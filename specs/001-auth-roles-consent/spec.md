@@ -47,7 +47,7 @@ Un usuario registrado (de cualquier rol) inicia sesión con su correo y contrase
 
 **Why this priority**: Es el segundo pilar del acceso: sin él, el usuario que ya se registró no puede volver a sus resultados. La protección frente a ataques de fuerza bruta es un requisito de seguridad (RNF-06, RNF-07).
 
-**Independent Test**: Con una cuenta existente, iniciar sesión, navegar más tiempo que la vigencia de la credencial de corta duración sin que se pida la contraseña, cerrar sesión y verificar que la sesión anterior ya no da acceso; luego fallar 5 veces seguidas y comprobar el bloqueo temporal.
+**Independent Test**: Con una cuenta existente, iniciar sesión, navegar más tiempo que la vigencia de la credencial de corta duración sin que se pida la contraseña, cerrar sesión y verificar que la sesión anterior ya no da acceso; luego fallar 5 veces seguidas desde un dispositivo y comprobar el bloqueo temporal en ese dispositivo, mientras el titular sigue pudiendo ingresar desde el suyo.
 
 **Acceptance Scenarios**:
 
@@ -55,9 +55,10 @@ Un usuario registrado (de cualquier rol) inicia sesión con su correo y contrase
 2. **Given** un correo inexistente o una contraseña incorrecta, **When** se intenta iniciar sesión, **Then** se muestra el mismo mensaje genérico en ambos casos ("El correo o la contraseña no coinciden") y el tiempo de respuesta no permite distinguir un caso del otro.
 3. **Given** una sesión iniciada, **When** el usuario sigue usando el sistema durante más de 15 minutos, **Then** la sesión se renueva automáticamente sin pedirle la contraseña.
 4. **Given** una sesión iniciada, **When** el usuario cierra sesión, **Then** esa sesión queda invalidada y cualquier intento de reutilizarla es rechazado y lleva a la pantalla de inicio de sesión.
-5. **Given** 5 intentos fallidos seguidos desde un mismo origen, **When** se hace un sexto intento (aunque sea correcto), **Then** se rechaza durante 15 minutos con un mensaje amable que indica cuándo puede volver a intentarlo.
+5. **Given** 5 intentos fallidos seguidos con un mismo correo desde un mismo origen, **When** se hace un sexto intento con ese correo desde ese origen (aunque sea correcto), **Then** se rechaza durante 15 minutos con un mensaje amable que indica cuándo puede volver a intentarlo.
 6. **Given** una cuenta suspendida o anonimizada, **When** se intenta iniciar sesión con sus credenciales, **Then** el acceso se rechaza; en el caso de suspensión se informa que la cuenta está suspendida y a quién acudir.
 7. **Given** un usuario con sesión iniciada en dos dispositivos, **When** cierra sesión en uno, **Then** la sesión del otro dispositivo sigue activa.
+8. **Given** un atacante que falla repetidamente con el correo de un usuario desde otro origen, **When** el titular inicia sesión desde su propio origen con la contraseña correcta, **Then** entra sin bloqueo (como máximo con un retraso de 2 segundos si el correo está bajo un ataque masivo).
 
 ---
 
@@ -118,7 +119,7 @@ El administrador lista los usuarios de su universidad con búsqueda y paginació
 
 ### User Story 6 - Eliminación de la cuenta (Priority: P3)
 
-El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras confirmar con su contraseña, la cuenta queda desactivada durante 7 días de gracia, en los que puede arrepentirse iniciando sesión. Al vencer el plazo, sus datos personales se anonimizan de forma definitiva.
+El usuario puede solicitar desde "Mi cuenta" la eliminación de su cuenta. Tras confirmar con su contraseña, la cuenta queda desactivada durante 7 días de gracia, en los que puede arrepentirse iniciando sesión. Al vencer el plazo, sus datos personales se anonimizan de forma definitiva.
 
 **Why this priority**: Es un derecho del titular de los datos (RN-09, Ley N.° 29733), pero se usa con poca frecuencia y no bloquea el resto.
 
@@ -146,7 +147,11 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **Cambio de versión de los documentos**: cuando se publica una nueva versión de los términos o la política, el usuario debe aceptarla en su siguiente ingreso antes de continuar; se registra la nueva aceptación sin borrar las anteriores.
 - **Conexión inestable**: si falla la red durante el registro o el inicio de sesión, se muestra un mensaje claro y se puede reintentar sin perder lo escrito.
 - **Sesión vencida por inactividad**: tras 7 días sin uso, se pide iniciar sesión de nuevo, con un mensaje amable.
-- **Bloqueo por intentos**: el bloqueo se aplica por origen y también limita los intentos contra un mismo correo, para que un atacante no pueda bloquear a un usuario legítimo de forma indefinida ni probar contraseñas desde muchos orígenes.
+- **Bloqueo por intentos**: hay tres límites, para que un atacante no pueda bloquear a un usuario legítimo de forma indefinida ni probar contraseñas libremente desde muchos orígenes:
+  - **correo + origen**: 5 fallos seguidos → bloqueo de 15 minutos solo para ese correo desde ese origen;
+  - **origen**: 20 fallos con cualquier correo → bloqueo de 15 minutos para ese origen;
+  - **correo desde todos los orígenes**: 50 fallos en 1 hora → **no se bloquea**; cada intento con ese correo tarda 2 segundos más y se registra una alerta de seguridad.
+  - Así, quien falla desde otro dispositivo nunca impide que el titular entre desde el suyo.
 - **Rol cambiado**: un postulante que ingresa a la universidad cambia su rol a estudiante desde su perfil sin aprobación; conserva su historial, el colegio de procedencia se mantiene guardado y se le piden carrera y ciclo. El rol de orientador o administrador solo lo asigna un administrador.
 - **Usuario que intenta cambiarse de universidad**: no está permitido en F01; la universidad se asigna al registrarse.
 
@@ -174,9 +179,13 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **FR-012**: Ante credenciales incorrectas, el sistema MUST mostrar un mensaje genérico idéntico para correo inexistente y contraseña errónea.
 - **FR-013**: La credencial de acceso MUST tener una vigencia corta (15 minutos) y renovarse automáticamente sin pedir la contraseña mientras la sesión siga vigente; la sesión MUST expirar tras 7 días sin uso.
 - **FR-014**: Al cerrar sesión, el sistema MUST invalidar esa sesión de forma que no pueda reutilizarse.
-- **FR-015**: El sistema MUST bloquear durante 15 minutos los intentos de inicio de sesión desde un origen tras 5 intentos fallidos consecutivos, y MUST limitar también los intentos fallidos contra un mismo correo.
+- **FR-015**: El sistema MUST aplicar tres límites a los intentos fallidos de inicio de sesión:
+  - (a) 5 fallos consecutivos de un mismo correo desde un mismo origen bloquean durante 15 minutos los intentos de ese correo desde ese origen;
+  - (b) 20 fallos desde un mismo origen, con cualquier correo, bloquean ese origen durante 15 minutos;
+  - (c) 50 fallos de un mismo correo desde cualquier origen en 1 hora **no** bloquean la cuenta: añaden un retraso de 2 segundos a cada intento con ese correo y registran una alerta de seguridad.
+  - Los fallos desde otro origen MUST NOT impedir que el titular inicie sesión desde el suyo.
 - **FR-016**: El sistema MUST rechazar el inicio de sesión de cuentas suspendidas o anonimizadas y MUST invalidar sus sesiones abiertas en un máximo de 15 minutos. Una cuenta pendiente de eliminación solo puede iniciar sesión para cancelar la eliminación (FR-031a).
-- **FR-017**: El sistema MUST registrar los eventos de seguridad (inicio de sesión exitoso y fallido, bloqueo, cierre de sesión, cambio de rol, suspensión, reactivación, solicitud y cancelación de eliminación, anonimización) sin incluir contraseñas.
+- **FR-017**: El sistema MUST registrar los eventos de seguridad (inicio de sesión exitoso y fallido, bloqueo, cierre de sesión, alerta de intentos masivos, cambio de rol, suspensión, reactivación, solicitud y cancelación de eliminación, anonimización) sin incluir contraseñas.
 
 **Roles y acceso**
 
@@ -201,7 +210,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 
 **Eliminación de cuenta**
 
-- **FR-030**: El usuario MUST poder solicitar la eliminación de su cuenta desde su perfil, confirmándola con su contraseña.
+- **FR-030**: El usuario MUST poder solicitar la eliminación de su cuenta desde "Mi cuenta", confirmándola con su contraseña.
 - **FR-031**: Al confirmarse la solicitud, el sistema MUST pasar la cuenta a estado "pendiente de eliminación", cerrar todas sus sesiones e impedir su uso, durante un periodo de gracia de 7 días (configurable sin cambios de código).
 - **FR-031a**: Durante el periodo de gracia, el titular MUST poder cancelar la eliminación iniciando sesión con sus credenciales; al cancelarla, la cuenta vuelve a estado activo con todos sus datos.
 - **FR-031b**: Al vencer el periodo de gracia, el sistema MUST anonimizar de forma definitiva todos los datos personales de la cuenta, sin intervención manual, y liberar el correo para un nuevo registro. El correo MUST seguir reservado mientras dure el periodo de gracia.
@@ -221,7 +230,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 ### Key Entities
 
 - **Universidad**: institución a la que pertenece cada usuario (inicialmente la UNSCH). Raíz de la separación entre universidades.
-- **Usuario (cuenta)**: correo único, credencial protegida, rol (postulante, estudiante, orientador o administrador), estado (activo, suspendido, pendiente de eliminación o anonimizado), fecha programada de anonimización (si está pendiente de eliminación), universidad, indicador de si debe cambiar su contraseña, último acceso, fechas de registro y de eliminación.
+- **Usuario (cuenta)**: correo único, credencial protegida, rol (postulante, estudiante, orientador o administrador), estado (activa, suspendida, pendiente de eliminación o anonimizada), fecha programada de anonimización (si está pendiente de eliminación), universidad, indicador de si debe cambiar su contraseña, último acceso, fechas de registro y de eliminación.
 - **Perfil**: datos del usuario que lo describen: nombres, apellidos, año de nacimiento, colegio de procedencia (postulante), carrera y ciclo (estudiante) y preferencias. Puede estar incompleto.
 - **Consentimiento**: constancia de aceptación de un documento: tipo (términos, privacidad o tutor), versión, fecha y hora, origen y, para el tipo tutor, el correo opcional del tutor.
 - **Documento legal**: términos de uso y política de privacidad, cada uno con versión vigente y fecha de publicación.
@@ -236,7 +245,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **SC-002**: Al menos el 90 % de los participantes en pruebas de usabilidad completa el registro en su primer intento sin ayuda.
 - **SC-003**: El 100 % de las cuentas existentes tiene registrado el consentimiento de términos y privacidad con versión y fecha, y el 100 % de las cuentas de menores de edad tiene además el consentimiento de tutor.
 - **SC-004**: El 0 % de los intentos de acceder a datos de otro usuario o a funciones de otro rol tiene éxito en las pruebas de acceso que cubren todas las pantallas y acciones de F01 con los cuatro roles.
-- **SC-005**: Tras 5 intentos fallidos seguidos, el 100 % de los intentos siguientes desde ese origen se rechaza durante 15 minutos.
+- **SC-005**: Tras 5 intentos fallidos seguidos con un correo desde un origen, el 100 % de los intentos siguientes de ese correo desde ese origen se rechaza durante 15 minutos. Además, en el 100 % de las pruebas el titular puede entrar desde su propio origen mientras otro origen está bloqueado.
 - **SC-006**: Un usuario activo puede usar el sistema durante al menos 1 hora seguida sin que se le vuelva a pedir la contraseña.
 - **SC-007**: Después de cerrar sesión, el 100 % de los intentos de reutilizar esa sesión es rechazado.
 - **SC-008**: Al vencer el periodo de gracia de 7 días, el 100 % de las cuentas pendientes de eliminación queda anonimizado en menos de 24 horas, y ningún dato personal de esa persona puede encontrarse en el sistema en uso (las copias de respaldo se depuran según su ciclo de rotación).
@@ -247,10 +256,10 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 
 - **Fuera de alcance de F01**: recuperación de contraseña por correo, verificación del correo (ambas se harán con el módulo de notificaciones, F10), inicio de sesión con Google, la exploración guiada, la selección de intereses y habilidades del perfil (se incorporará con la exploración guiada y el seguimiento de intereses) y la gestión de varias universidades (F12).
 - Mientras no exista la recuperación por correo, un usuario que olvida su contraseña acude al administrador, quien puede asignarle una contraseña temporal que deberá cambiar en su siguiente ingreso.
-- El usuario puede cambiar su propia contraseña desde su perfil indicando la contraseña actual.
+- El usuario puede cambiar su propia contraseña desde "Mi cuenta" indicando la contraseña actual.
 - La lista de carreras para el perfil del estudiante proviene del catálogo de la UNSCH (F02); hasta que exista, se carga una lista inicial con las carreras de la UNSCH.
 - El texto de los términos de uso y de la política de privacidad lo redacta y aprueba la universidad; el sistema solo los publica, versiona y registra su aceptación. Se carga una primera versión al instalar.
-- Los valores de seguridad (15 minutos de vigencia de la credencial corta, 7 días de inactividad, 5 intentos y 15 minutos de bloqueo, páginas de 20 usuarios) son valores por defecto razonables y configurables sin cambios de código.
+- Los valores de seguridad (15 minutos de vigencia de la credencial corta, 7 días de inactividad, duración máxima de 30 días por sesión aunque el usuario esté activo (después se pide la contraseña de nuevo), límites de 5, 20 y 50 intentos, 15 minutos de bloqueo y 2 segundos de retraso, páginas de 20 usuarios) son valores por defecto razonables y configurables sin cambios de código.
 - La declaración del tutor es una declaración del propio usuario; F01 no verifica la identidad del tutor ni envía correos al tutor.
 - La eliminación de la cuenta tiene un periodo de gracia de 7 días antes de la anonimización definitiva; las copias de respaldo se depuran en su ciclo normal de rotación.
 - Los usuarios acceden mayoritariamente desde un navegador moderno en el celular, con conexión 4G o variable.

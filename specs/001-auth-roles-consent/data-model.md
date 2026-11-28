@@ -100,7 +100,7 @@ erDiagram
 | apellidos | text NULL | mismas reglas |
 | anio_nacimiento | smallint NULL | obligatorio en el registro de postulante o estudiante; edad de 14 a 100; `NULL` en orientador y administrador y tras anonimizar |
 | colegio_procedencia | text NULL | 2–120 caracteres; solo para postulante |
-| carrera_id | uuid NULL FK → carreras | solo para estudiante; carrera activa de **la misma universidad** |
+| carrera_id | uuid NULL FK → carreras | solo para estudiante; carrera activa de **la misma universidad**; `@@index([carreraId])` |
 | ciclo | smallint NULL | 1–12; solo para estudiante |
 | preferencias | jsonb | por defecto `{}`; esquema más abajo |
 | updated_at | timestamptz | |
@@ -140,7 +140,7 @@ erDiagram
 | universidad_id | uuid FK | |
 | usuario_id | uuid FK → usuarios | índice (`usuario_id`, `tipo`) |
 | tipo | enum `TipoConsentimiento` (`terminos`, `privacidad`, `tutor`) | |
-| documento_id | uuid NULL FK → documentos_legales | obligatorio para `terminos` y `privacidad`; `NULL` para `tutor` |
+| documento_id | uuid NULL FK → documentos_legales | obligatorio para `terminos` y `privacidad`; `NULL` para `tutor`; `@@index([documentoId])` |
 | version_documento | text | copia de la versión aceptada (por ejemplo `"1"`); en `tutor`, la versión de la política vigente |
 | aceptado_at | timestamptz | |
 | ip | inet NULL | origen; `NULL` tras anonimizar |
@@ -172,7 +172,7 @@ Limpieza: el worker borra las filas con `expira_at < now() - 1 día` en el traba
 |---|---|---|
 | id | bigint PK | autoincremental |
 | universidad_id | uuid NULL FK | |
-| usuario_id | uuid NULL FK → usuarios | actor (`NULL` en un inicio de sesión fallido con un correo desconocido) |
+| usuario_id | uuid NULL FK → usuarios | actor (`NULL` en un inicio de sesión fallido con un correo desconocido); `@@index([usuarioId])` (lo filtra la anonimización) |
 | accion | enum `AccionAuditoria` | ver más abajo |
 | entidad | text NULL | por ejemplo `usuario` |
 | entidad_id | uuid NULL | usuario afectado (en las acciones del administrador) |
@@ -181,7 +181,7 @@ Limpieza: el worker borra las filas con `expira_at < now() - 1 día` en el traba
 | request_id | text NULL | |
 | created_at | timestamptz | índice (`universidad_id`, `created_at`) |
 
-`AccionAuditoria`: `registro`, `login_exitoso`, `login_fallido`, `login_bloqueado`, `logout`, `sesion_reutilizacion_detectada`, `cambio_password`, `password_temporal_asignada`, `cambio_rol`, `consentimiento_aceptado`, `usuario_creado_por_admin`, `cuenta_suspendida`, `cuenta_reactivada`, `eliminacion_solicitada`, `eliminacion_cancelada`, `cuenta_anonimizada`.
+`AccionAuditoria`: `registro`, `login_exitoso`, `login_fallido`, `login_bloqueado`, `alerta_intentos_masivos` (con `cambios = { emailHash, fallosUltimaHora }`, sin el correo), `logout`, `sesion_reutilizacion_detectada`, `cambio_password`, `password_temporal_asignada`, `cambio_rol`, `consentimiento_aceptado`, `usuario_creado_por_admin`, `cuenta_suspendida`, `cuenta_reactivada`, `eliminacion_solicitada`, `eliminacion_cancelada`, `cuenta_anonimizada`.
 
 ---
 
@@ -214,7 +214,7 @@ Una cuenta `suspendida` **no** puede solicitar su eliminación, porque no puede 
 | Política de contraseña: ≥ 8 y ≤ 72 bytes (límite de bcrypt), al menos una letra y al menos un número | `politica-contrasena.ts` | FR-003 |
 | Normalizar el correo: `trim` + minúsculas; formato RFC 5322 simplificado; ≤ 254 caracteres | `correo.ts` | FR-002 |
 | Edad y menores: < 14 se rechaza, 14–17 exige tutor, ≥ 18 adulto, > 100 se rechaza | `politica-edad.ts` | FR-005a, FR-006 |
-| Bloqueo por intentos: umbral, ventana y decisión | `politica-intentos.ts` | FR-015 |
+| Bloqueo por intentos: tres límites (correo + IP 5/15 min, IP 20/15 min, correo 50/1 h → retraso de 2 s sin bloqueo) | `politica-intentos.ts` | FR-015 |
 | Roles: qué roles se registran solos y transiciones permitidas (`postulante` → `estudiante`) | `politica-roles.ts` | FR-019, FR-023 |
 | Último administrador: no se puede suspender, eliminar ni autosuspender | `politica-administradores.ts` | FR-029, US6-AS8 |
 | Transiciones de estado de la cuenta | `cuenta.ts` | máquina de estados |

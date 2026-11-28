@@ -44,7 +44,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 - [ ] T006 [P] Crear `.env.example` con todas las variables y comentarios:
   - **Base**: `NODE_ENV`, `PORT`, `DATABASE_URL` (con `connection_limit`), `REDIS_URL`, `CORS_ORIGINS`, `TRUST_PROXY_HOPS`.
   - **Tokens**: `JWT_SECRET`, `JWT_ACCESS_TTL=900`, `REFRESH_TTL_DIAS=7`, `REFRESH_FAMILIA_MAX_DIAS=30`, `COOKIE_SECURE`, `BCRYPT_COST=12`, `UV_THREADPOOL_SIZE=8`.
-  - **Bloqueo y eliminación**: `LOGIN_MAX_FALLOS=5`, `LOGIN_BLOQUEO_SEG=900`, `LOGIN_LOCK_DISABLED`, `GRACIA_ELIMINACION_DIAS=7`.
+  - **Bloqueo y eliminación**: `LOGIN_PAR_MAX=5`, `LOGIN_IP_MAX=20`, `LOGIN_EMAIL_MAX_HORA=50`, `LOGIN_BLOQUEO_SEG=900`, `LOGIN_RETRASO_MS=2000`, `LOGIN_LOCK_DISABLED`, `GRACIA_ELIMINACION_DIAS=7`.
   - **Universidad y administrador inicial**: `UNIVERSIDAD_POR_DEFECTO=unsch`, `ADMIN_INICIAL_EMAIL`, `ADMIN_INICIAL_PASSWORD`.
   - **Observabilidad y documentación**: `SENTRY_DSN`, `METRICS_TOKEN`, `SWAGGER_HABILITADO`, `WORKER_HEALTH_PORT`.
   - **Frontend**: `VITE_API_URL`.
@@ -83,7 +83,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
   - `validation.pipe.ts`: `whitelist`, `forbidNonWhitelisted` y `transform`, y devuelve 422 con `errors[{campo, mensaje}]`.
 - [ ] T017 [P] Implementar `backend/src/shared/prisma/prisma.service.ts` y `prisma.module.ts` (global, `enableShutdownHooks`).
 - [ ] T018 [P] Implementar `backend/src/shared/redis/redis.service.ts` y `redis.module.ts` con ioredis (reconexión con backoff, `defineCommand` para scripts Lua y `ping()` para la salud).
-- [ ] T019 Escribir `backend/prisma/schema.prisma` con los modelos `Universidad`, `Carrera`, `Usuario`, `Perfil`, `DocumentoLegal`, `Consentimiento`, `RefreshToken` y `Auditoria`, los enums `Rol`, `EstadoCuenta`, `AreaAcademica`, `TipoDocumentoLegal`, `TipoConsentimiento`, `MotivoRevocacion` y `AccionAuditoria`, `@@map`/`@map` en snake_case, `@default(uuid(7))`, `@db.Timestamptz(6)` y todos los índices y UNIQUE de [data-model.md](./data-model.md).
+- [ ] T019 Escribir `backend/prisma/schema.prisma` con los modelos `Universidad`, `Carrera`, `Usuario`, `Perfil`, `DocumentoLegal`, `Consentimiento`, `RefreshToken` y `Auditoria`, los enums `Rol`, `EstadoCuenta`, `AreaAcademica`, `TipoDocumentoLegal`, `TipoConsentimiento`, `MotivoRevocacion` y `AccionAuditoria`, `@@map`/`@map` en snake_case, `@default(uuid(7))`, `@db.Timestamptz(6)` y todos los índices y UNIQUE de [data-model.md](./data-model.md), incluidos `@@index([usuarioId])` en `Auditoria`, `@@index([documentoId])` en `Consentimiento` y `@@index([carreraId])` en `Perfil` (principio VI).
 - [ ] T020 Generar la migración inicial `backend/prisma/migrations/<timestamp>_f01_init/migration.sql` con `prisma migrate dev`. Añadir a mano en el mismo SQL:
   - `CREATE EXTENSION IF NOT EXISTS pg_trgm`;
   - un índice GIN trigram sobre `usuarios.email`;
@@ -92,77 +92,79 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 - [ ] T021 [P] Escribir pruebas unitarias en `backend/src/modules/auth/domain/politica-contrasena.spec.ts` y `backend/src/modules/auth/domain/correo.spec.ts` que lean `tests/fixtures/reglas-validacion.json` (deben fallar).
 - [ ] T022 [P] Implementar `backend/src/modules/auth/domain/politica-contrasena.ts`, una función pura `validarContrasena(p)` que devuelve las reglas incumplidas (≥ 8 caracteres, ≤ 72 bytes en UTF-8, una letra `\p{L}`, un número `\p{N}`).
 - [ ] T023 [P] Implementar `backend/src/modules/auth/domain/correo.ts` con `normalizarCorreo` (trim + minúsculas) y `esCorreoValido` (≤ 254 caracteres).
-- [ ] T024 [P] Crear `backend/prisma/seed-data/carreras-unsch.ts` con las carreras profesionales de la UNSCH (nombre, slug, `areaAcademica`), tomadas del prospecto de admisión vigente y verificadas contra la fuente oficial, citada en un comentario.
-- [ ] T025 [P] Redactar en Markdown `backend/prisma/legal/terminos-v1.md` y `backend/prisma/legal/privacidad-v1.md`:
+- [ ] T024 [P] Escribir la prueba unitaria `backend/src/modules/auth/domain/avance-perfil.spec.ts`: postulante con solo los nombres → 25 % y `faltantes` correctos; estudiante completo → 100 %; las preferencias sin `sede` cuentan como incompletas; orientador y administrador → `null`.
+- [ ] T025 [P] Implementar `backend/src/modules/auth/domain/avance-perfil.ts` con `calcularAvance(rol, perfil)` → `{ porcentaje, faltantes } | null` (campos por rol de [data-model.md](./data-model.md), sección *Avance del perfil*).
+- [ ] T026 [P] Crear `backend/prisma/seed-data/carreras-unsch.ts` con una **lista provisional** de las carreras profesionales de la UNSCH (nombre, slug, `areaAcademica`), con un comentario `// PROVISIONAL: pendiente de verificar con el prospecto de admisión vigente de la UNSCH` y la constante exportada `CARRERAS_VERIFICADAS = false`. El seed muestra un *warning* mientras sea `false`. La verificación contra el prospecto queda registrada en T167.
+- [ ] T027 [P] Redactar en Markdown `backend/prisma/legal/terminos-v1.md` y `backend/prisma/legal/privacidad-v1.md`:
   - lenguaje sencillo para adolescentes, en tú;
   - qué datos se recogen (correo, año de nacimiento, nombres, colegio o carrera y ciclo, preferencias), para qué se usan, derechos ARCO, eliminación con 7 días de gracia, menores de 14 a 17 con autorización del tutor y menores de 14 excluidos;
   - Ley N.° 29733;
   - un encabezado "Borrador v1 pendiente de aprobación por la universidad".
-- [ ] T026 Implementar `backend/prisma/seed.ts`, idempotente con `upsert`:
-  - universidad UNSCH (`slug unsch`), carreras de T024 y documentos legales v1 de T025 (`publicado_at = now()`);
-  - administrador inicial desde `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` con `validarContrasena`, bcrypt de costo `BCRYPT_COST`, `debe_cambiar_password = true` y sin perfil de postulante;
+- [ ] T028 Implementar `backend/prisma/seed.ts`, idempotente con `upsert`:
+  - universidad UNSCH (`slug unsch`), carreras de T026 y documentos legales v1 de T027 (`publicado_at = now()`);
+  - administrador inicial desde `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` con `validarContrasena`, bcrypt de costo `BCRYPT_COST`, `debe_cambiar_password = true` y un perfil vacío (sin año de nacimiento), igual que el personal creado por el administrador en US5;
   - si faltan las variables o la contraseña no cumple la política, el script termina con código 1.
-- [ ] T027 [P] Implementar el contexto por petición en `backend/src/shared/tenant/contexto-peticion.ts` (AsyncLocalStorage con `universidadId`, `usuarioId`, `requestId` e `ip`) y `backend/src/shared/tenant/tenant.interceptor.ts`.
-- [ ] T028 [P] Crear los decoradores en `backend/src/shared/auth/decoradores.ts`: `@Public()`, `@Roles(...roles)`, `@PermitirPendientes()`, `@PermitirScope('cancelar_eliminacion')` y `@UsuarioActual()` (que devuelve `{ sub, uid, rol, sid, scope }`). Añadir `backend/src/shared/auth/politica-cache.decorator.ts` con `@PoliticaCache('no-store' | { edge: segundos, swr: segundos })`.
-- [ ] T029 Implementar `backend/src/modules/auth/application/tokens.service.ts`:
+- [ ] T029 [P] Implementar el contexto por petición en `backend/src/shared/tenant/contexto-peticion.ts` (AsyncLocalStorage con `universidadId`, `usuarioId`, `requestId` e `ip`) y `backend/src/shared/tenant/tenant.interceptor.ts`.
+- [ ] T030 [P] Crear los decoradores en `backend/src/shared/auth/decoradores.ts`: `@Public()`, `@Roles(...roles)`, `@PermitirPendientes()`, `@PermitirScope('cancelar_eliminacion')` y `@UsuarioActual()` (que devuelve `{ sub, uid, rol, sid, scope }`). Añadir `backend/src/shared/auth/politica-cache.decorator.ts` con `@PoliticaCache('no-store' | { edge: segundos, swr: segundos })`.
+- [ ] T031 Implementar `backend/src/modules/auth/application/tokens.service.ts`:
   - firma el access JWT HS256 con `sub`, `uid`, `rol`, `sid`, `scope` y `pend` (`{ dcp: debeCambiarPassword, docs: documentosPendientes>0 }`), con TTL `JWT_ACCESS_TTL`;
   - genera el refresh token opaco de 32 bytes en base64url y calcula su `sha256`;
   - incluye un helper `backend/src/shared/auth/cookie-refresh.ts` para poner y borrar la cookie `rt` (`HttpOnly`, `Secure` según `COOKIE_SECURE`, `SameSite=Strict`, `Path=/api/v1/auth`, `Max-Age` de 7 días).
-- [ ] T030 Implementar `backend/src/modules/auth/infrastructure/refresh-tokens.repository.ts` con `crearFamilia`, `rotar` (un `UPDATE … WHERE id AND revocado_at IS NULL` atómico; si afecta 0 filas devuelve `reutilizado`), `revocarFamilia(familiaId, motivo)`, `revocarTodasDelUsuario(usuarioId, motivo, exceptoFamilia?)` y `borrarVencidos(antesDe)`.
-- [ ] T031 Implementar `backend/src/modules/auth/infrastructure/revocacion.store.ts` en Redis: `revocarSesion(sid)` (`ses:rev:{sid}`, TTL igual al del access token), `revocarUsuarioDesde(usuarioId, epoch)` (`usr:rev:{id}`) y `estaRevocado(sid, usuarioId, iat)` con un solo `MGET`.
-- [ ] T032 Implementar el guard global `backend/src/shared/auth/jwt-auth.guard.ts`:
+- [ ] T032 Implementar `backend/src/modules/auth/infrastructure/refresh-tokens.repository.ts` con `crearFamilia`, `rotar` (un `UPDATE … WHERE id AND revocado_at IS NULL` atómico; si afecta 0 filas devuelve `reutilizado`), `revocarFamilia(familiaId, motivo)`, `revocarTodasDelUsuario(usuarioId, motivo, exceptoFamilia?)` y `borrarVencidos(antesDe)`.
+- [ ] T033 Implementar `backend/src/modules/auth/infrastructure/revocacion.store.ts` en Redis: `revocarSesion(sid)` (`ses:rev:{sid}`, TTL igual al del access token), `revocarUsuarioDesde(usuarioId, epoch)` (`usr:rev:{id}`) y `estaRevocado(sid, usuarioId, iat)` con un solo `MGET`.
+- [ ] T034 Implementar el guard global `backend/src/shared/auth/jwt-auth.guard.ts`:
   - omite las rutas `@Public`;
   - responde 401 `token_expirado` si el token venció y 401 `sesion_invalida` si es inválido o está revocado (vía `revocacion.store`);
   - rechaza `scope = cancelar_eliminacion` salvo en las rutas `@PermitirScope`;
   - si Redis falla, responde 503 `servicio_no_disponible`.
-- [ ] T033 Implementar `backend/src/shared/auth/roles.guard.ts` (403 `sin_permiso` si el rol no está en `@Roles`) y `backend/src/shared/auth/estado-cuenta.guard.ts` (con los claims `pend`: 403 `cambio_password_requerido` o 403 `consentimiento_requerido`, salvo en las rutas `@PermitirPendientes`).
-- [ ] T034 Implementar `backend/src/shared/auth/verificar-rutas.ts`: al arrancar recorre los controladores con `DiscoveryService` y lanza un error si una ruta no tiene `@Public` ni `@Roles` (denegación por defecto, R-07).
-- [ ] T035 [P] Implementar `backend/src/shared/cache/cache.service.ts` (`obtenerOCalcular(clave, ttl, fn)` e `invalidar(clave | prefijo)`) y `backend/src/shared/cache/cache-headers.interceptor.ts`, que aplica `@PoliticaCache` y usa `Cache-Control: no-store` por defecto.
-- [ ] T036 [P] Implementar `backend/src/shared/salud/salud.controller.ts`: `GET /health` (`@Public`, fuera del prefijo) con `@nestjs/terminus`, que revisa Prisma (`SELECT 1`) y Redis (`ping`).
-- [ ] T037 [P] Implementar `backend/src/shared/metricas/metricas.module.ts` con prom-client (histograma `http_request_duration_seconds{metodo,ruta,estado}`, contador de errores e interceptor) y `GET /metrics` protegido con `Bearer METRICS_TOKEN`.
-- [ ] T038 [P] Implementar `backend/src/shared/observabilidad/sentry.ts` con `@sentry/nestjs`; se activa solo si existe `SENTRY_DSN` y elimina las cookies y el cuerpo de las peticiones de auth.
-- [ ] T039 Implementar `backend/src/modules/auth/infrastructure/auditoria.repository.ts` y `backend/src/modules/auth/application/auditoria.service.ts`. `registrar(accion, { usuarioId?, entidadId?, cambios? })` toma `universidadId`, `ip` y `requestId` del contexto y rechaza en `cambios` las claves `email`, `password` y `nombres`.
-- [ ] T040 Configurar el throttler en `backend/src/app.module.ts` con `ThrottlerModule` y `ThrottlerStorageRedisService` (límite por defecto de 100/min por IP; nombres `registro` y `login` para los límites por ruta). Registrar los guards globales en este orden: Throttler → JwtAuth → EstadoCuenta → Roles. Registrar también `TenantInterceptor`, `CacheHeadersInterceptor` y el filtro global.
-- [ ] T041 Implementar `backend/src/main.ts`:
+- [ ] T035 Implementar `backend/src/shared/auth/roles.guard.ts` (403 `sin_permiso` si el rol no está en `@Roles`) y `backend/src/shared/auth/estado-cuenta.guard.ts` (con los claims `pend`: 403 `cambio_password_requerido` o 403 `consentimiento_requerido`, salvo en las rutas `@PermitirPendientes`).
+- [ ] T036 Implementar `backend/src/shared/auth/verificar-rutas.ts`: al arrancar recorre los controladores con `DiscoveryService` y lanza un error si una ruta no tiene `@Public` ni `@Roles` (denegación por defecto, R-07).
+- [ ] T037 [P] Implementar `backend/src/shared/cache/cache.service.ts` (`obtenerOCalcular(clave, ttl, fn)` e `invalidar(clave | prefijo)`) y `backend/src/shared/cache/cache-headers.interceptor.ts`, que aplica `@PoliticaCache` y usa `Cache-Control: no-store` por defecto.
+- [ ] T038 [P] Implementar `backend/src/shared/salud/salud.controller.ts`: `GET /health` (`@Public`, fuera del prefijo) con `@nestjs/terminus`, que revisa Prisma (`SELECT 1`) y Redis (`ping`).
+- [ ] T039 [P] Implementar `backend/src/shared/metricas/metricas.module.ts` con prom-client (histograma `http_request_duration_seconds{metodo,ruta,estado}`, contador de errores e interceptor) y `GET /metrics` protegido con `Bearer METRICS_TOKEN`.
+- [ ] T040 [P] Implementar `backend/src/shared/observabilidad/sentry.ts` con `@sentry/nestjs`; se activa solo si existe `SENTRY_DSN` y elimina las cookies y el cuerpo de las peticiones de auth.
+- [ ] T041 Implementar `backend/src/modules/auth/infrastructure/auditoria.repository.ts` y `backend/src/modules/auth/application/auditoria.service.ts`. `registrar(accion, { usuarioId?, entidadId?, cambios? })` toma `universidadId`, `ip` y `requestId` del contexto y rechaza en `cambios` las claves `email`, `password` y `nombres`.
+- [ ] T042 Configurar el throttler en `backend/src/app.module.ts` con `ThrottlerModule` y `ThrottlerStorageRedisService` (límite por defecto de 100/min por IP; nombres `registro` y `login` para los límites por ruta). Registrar los guards globales en este orden: Throttler → JwtAuth → EstadoCuenta → Roles. Registrar también `TenantInterceptor`, `CacheHeadersInterceptor` y el filtro global.
+- [ ] T043 Implementar `backend/src/main.ts`:
   - `helmet()`, CORS con `CORS_ORIGINS` y `credentials: true`, `cookie-parser` y `trust proxy` (`TRUST_PROXY_HOPS`);
   - prefijo global `api/v1` excluyendo `health` y `metrics`, y `ValidationPipe` de T016;
   - Swagger en `/api/docs` (desactivado en producción salvo con `SWAGGER_HABILITADO`), `verificar-rutas` y `enableShutdownHooks`.
-- [ ] T042 Implementar las colas en `backend/src/shared/colas/colas.module.ts` (`@nestjs/bullmq`, conexión `REDIS_URL`, cola `cuentas` con `removeOnComplete: 1000` y `removeOnFail: 5000`), y el worker en `backend/src/worker.ts` y `backend/src/worker.module.ts` (`createApplicationContext` con un servidor HTTP mínimo `GET /health` en `WORKER_HEALTH_PORT`).
-- [ ] T043 Implementar el módulo catálogo mínimo:
+- [ ] T044 Implementar las colas en `backend/src/shared/colas/colas.module.ts` (`@nestjs/bullmq`, conexión `REDIS_URL`, cola `cuentas` con `removeOnComplete: 1000` y `removeOnFail: 5000`), y el worker en `backend/src/worker.ts` y `backend/src/worker.module.ts` (`createApplicationContext` con un servidor HTTP mínimo `GET /health` en `WORKER_HEALTH_PORT`).
+- [ ] T045 Implementar el módulo catálogo mínimo:
   - `backend/src/modules/catalogo/infrastructure/catalogo.repository.ts`;
   - `backend/src/modules/catalogo/application/catalogo.service.ts`;
   - `backend/src/modules/catalogo/index.ts`, que exporta `CatalogoFacade` con `resolverUniversidad(slug)` y `validarCarrera(universidadId, carreraId)`;
-  - `backend/src/modules/catalogo/api/carreras.controller.ts`: `GET /carreras/opciones` (`@Public`, `@PoliticaCache({ edge: 300, swr: 60 })`, Redis 5 min con la clave `catalogo:{slug}:opciones`).
-- [ ] T044 Crear la base de las pruebas de integración en `backend/test/utils/`:
+  - `backend/src/modules/catalogo/api/carreras.controller.ts`: `GET /carreras/opciones` paginado (`pagina` ≥ 1; `tamano` de 1 a 100, por defecto 100; respuesta con `items`, `pagina`, `tamano` y `total`; `tamano` > 100 → 422), `@Public`, `@PoliticaCache({ edge: 300, swr: 60 })` y Redis 5 min con la clave `catalogo:{slug}:opciones:p{pagina}:t{tamano}`. Incluye la prueba de integración `backend/test/carreras-opciones.e2e-spec.ts` (paginación, `total`, límite de 100 y cabecera de caché).
+- [ ] T046 Crear la base de las pruebas de integración en `backend/test/utils/`:
   - `crear-app.ts` (levanta `AppModule` con la configuración de prueba);
   - `limpiar.ts` (`TRUNCATE … CASCADE` de las tablas de F01 y `FLUSHDB` de Redis, conservando UNSCH, carreras y documentos v1 sembrados);
   - `fabricas.ts` (`crearUsuario({rol, estado, anio})`, `iniciarSesionComo(rol)` que devuelve el access token y la cookie, y `crearSegundaUniversidad()`).
-- [ ] T045 [P] Escribir la prueba de integración `backend/test/salud.e2e-spec.ts`: `GET /health` 200 con `database` y `redis` up, cabecera `X-Request-Id`, formato Problem Details en una ruta inexistente (404) y `Cache-Control: no-store` por defecto.
-- [ ] T046 [P] Escribir la prueba unitaria `backend/src/shared/auth/verificar-rutas.spec.ts`: un controlador falso sin metadatos hace fallar el arranque.
-- [ ] T047 [P] Escribir la prueba unitaria `backend/src/shared/logger/redaccion.spec.ts`: un log con `password`, `email` y una cookie no contiene esos valores.
+- [ ] T047 [P] Escribir la prueba de integración `backend/test/salud.e2e-spec.ts`: `GET /health` 200 con `database` y `redis` up, cabecera `X-Request-Id`, formato Problem Details en una ruta inexistente (404) y `Cache-Control: no-store` por defecto.
+- [ ] T048 [P] Escribir la prueba unitaria `backend/src/shared/auth/verificar-rutas.spec.ts`: un controlador falso sin metadatos hace fallar el arranque.
+- [ ] T049 [P] Escribir la prueba unitaria `backend/src/shared/logger/redaccion.spec.ts`: un log con `password`, `email` y una cookie no contiene esos valores.
 
 ### Frontend · shared y app
 
-- [ ] T048 [P] Crear `frontend/src/shared/ui/tokens.css` con todos los tokens de color, tipografía, espaciado, radios y bordes de DESIGN.md §2–4, y `frontend/src/shared/ui/global.css` (reset, `body` con `--fondo`, Nunito 600–900 desde `@fontsource/nunito`, foco visible, `prefers-reduced-motion`).
-- [ ] T049 [P] Crear `frontend/src/shared/ui/wari/Wari.tsx` (vicuña en SVG con chullo naranja, franja turquesa y pompón amarillo; prop `expresion: 'normal' | 'celebra'`; `role="img"`; `aria-label="Wari, la vicuña guía"`) y `frontend/src/shared/ui/wari/BurbujaWari.tsx` (Wari a la izquierda y burbuja con borde de 2 px y radio de 16 px).
-- [ ] T050 [P] Crear `frontend/src/shared/ui/boton/BotonPrimario.tsx`, `BotonSecundario.tsx` y `boton.module.css` (borde inferior de 5 px con `--naranja-700`, texto `--sobre-naranja` en MAYÚSCULAS, `:active` con `translateY(3px)`, alto mínimo de 52 px, estado `cargando` con `aria-busy`).
-- [ ] T051 [P] Crear `frontend/src/shared/ui/campos/CampoTexto.tsx`, `Casilla.tsx` y `campos.module.css` (`label` asociado, error con `aria-describedby` y `role="alert"`, fondo `--fondo-sutil`, alto ≥ 48 px y `font-size` ≥ 16 px para que iOS no haga zoom).
-- [ ] T052 [P] Crear `frontend/src/shared/ui/Aviso.tsx` (variantes `carga`, `error` con botón "Reintentar", `vacio` y `exito`), `frontend/src/shared/ui/BarraPasos.tsx` ("PASO n DE 3" y barra turquesa) y `frontend/src/shared/ui/OpcionTarjeta.tsx` (radio accesible y estado elegido con borde e icono, no solo color).
-- [ ] T053 Crear `frontend/src/shared/validacion/reglas.ts` con los esquemas Zod de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y los mensajes en español, y la prueba `frontend/src/shared/validacion/reglas.test.ts`, que recorre `tests/fixtures/reglas-validacion.json`.
-- [ ] T054 [P] Crear `frontend/src/shared/ui/campos/CampoContrasena.tsx`: botón mostrar u ocultar con `aria-pressed` y lista de reglas ("Al menos 8 caracteres", "Al menos una letra", "Al menos un número") que se marcan en vivo con `validarContrasena` de `reglas.ts` y se anuncian con `aria-live="polite"`.
-- [ ] T055 Implementar el cliente HTTP en `frontend/src/shared/http/`:
+- [ ] T050 [P] Crear `frontend/src/shared/ui/tokens.css` con todos los tokens de color, tipografía, espaciado, radios y bordes de DESIGN.md §2–4, y `frontend/src/shared/ui/global.css` (reset, `body` con `--fondo`, Nunito 600–900 desde `@fontsource/nunito`, foco visible, `prefers-reduced-motion`).
+- [ ] T051 [P] Crear `frontend/src/shared/ui/wari/Wari.tsx` (vicuña en SVG con chullo naranja, franja turquesa y pompón amarillo; prop `expresion: 'normal' | 'celebra'`; `role="img"`; `aria-label="Wari, la vicuña guía"`) y `frontend/src/shared/ui/wari/BurbujaWari.tsx` (Wari a la izquierda y burbuja con borde de 2 px y radio de 16 px).
+- [ ] T052 [P] Crear `frontend/src/shared/ui/boton/BotonPrimario.tsx`, `BotonSecundario.tsx` y `boton.module.css` (borde inferior de 5 px con `--naranja-700`, texto `--sobre-naranja` en MAYÚSCULAS, `:active` con `translateY(3px)`, alto mínimo de 52 px, estado `cargando` con `aria-busy`).
+- [ ] T053 [P] Crear `frontend/src/shared/ui/campos/CampoTexto.tsx`, `Casilla.tsx` y `campos.module.css` (`label` asociado, error con `aria-describedby` y `role="alert"`, fondo `--fondo-sutil`, alto ≥ 48 px y `font-size` ≥ 16 px para que iOS no haga zoom).
+- [ ] T054 [P] Crear `frontend/src/shared/ui/Aviso.tsx` (variantes `carga`, `error` con botón "Reintentar", `vacio` y `exito`), `frontend/src/shared/ui/BarraPasos.tsx` ("PASO n DE 3" y barra turquesa) y `frontend/src/shared/ui/OpcionTarjeta.tsx` (radio accesible y estado elegido con borde e icono, no solo color).
+- [ ] T055 Crear `frontend/src/shared/validacion/reglas.ts` con los esquemas Zod de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y los mensajes en español, y la prueba `frontend/src/shared/validacion/reglas.test.ts`, que recorre `tests/fixtures/reglas-validacion.json`.
+- [ ] T056 [P] Crear `frontend/src/shared/ui/campos/CampoContrasena.tsx`: botón mostrar u ocultar con `aria-pressed` y lista de reglas ("Al menos 8 caracteres", "Al menos una letra", "Al menos un número") que se marcan en vivo con `validarContrasena` de `reglas.ts` y se anuncian con `aria-live="polite"`.
+- [ ] T057 Implementar el cliente HTTP en `frontend/src/shared/http/`:
   - `token.ts`: access token solo en memoria (`obtener`, `guardar`, `limpiar`);
   - `problema.ts`: parsea Problem Details y expone `ErrorApi { code, status, errors }`;
   - `apiClient.ts`: fetch con `credentials: 'include'` y `Authorization`; ante un 401 `token_expirado` hace un solo `POST /auth/refresh` compartido (*single-flight*) y reintenta una vez; si el refresh falla, emite el evento `sesion-terminada`.
-- [ ] T056 [P] Escribir la prueba Vitest `frontend/src/shared/http/apiClient.test.ts`: tres peticiones concurrentes con el token vencido provocan **un** solo refresh y las tres se reintentan; si el refresh falla, se emite `sesion-terminada` y no hay bucle.
-- [ ] T057 [P] Crear `frontend/src/shared/errores/mensajes.ts`, que traduce cada `code` de contracts/api-v1.md al mensaje amable en español.
-- [ ] T058 Implementar la sesión del frontend en `frontend/src/app/`:
+- [ ] T058 [P] Escribir la prueba Vitest `frontend/src/shared/http/apiClient.test.ts`: tres peticiones concurrentes con el token vencido provocan **un** solo refresh y las tres se reintentan; si el refresh falla, se emite `sesion-terminada` y no hay bucle.
+- [ ] T059 [P] Crear `frontend/src/shared/errores/mensajes.ts`, que traduce cada `code` de contracts/api-v1.md al mensaje amable en español.
+- [ ] T060 Implementar la sesión del frontend en `frontend/src/app/`:
   - `providers/AppProviders.tsx`: `QueryClient` con `retry` solo para errores de red y 5xx;
-  - `auth/AuthProvider.tsx`: al arrancar hace `POST /auth/refresh` y expone `usuario`, `estado` (`cargando` | `anonimo` | `autenticado`), `iniciarSesion(sesionDto)` y `cerrarSesion()`, y escucha `sesion-terminada`;
+  - `auth/AuthProvider.tsx`: al arrancar hace `POST /auth/refresh` y expone `usuario`, `estado` (`cargando` | `anonimo` | `autenticado`), `iniciarSesion(sesionDto)` y `cerrarSesion()`, y escucha `sesion-terminada`, ante el cual limpia el estado y navega a `/ingresar?motivo=sesion`;
   - `auth/redirecciones.ts`: orden de contracts/ui-rutas.md.
-- [ ] T059 Implementar `frontend/src/app/router.tsx` (React Router 7, `createBrowserRouter`, `React.lazy` por grupo de rutas), `frontend/src/app/auth/RutaProtegida.tsx` (`roles`; sin sesión → `/ingresar?volver=`; rol no permitido → `/sin-permiso`), los layouts `frontend/src/app/layouts/LayoutPublico.tsx`, `LayoutUsuario.tsx` (navegación inferior Inicio/Perfil/Cuenta) y `LayoutAdmin.tsx`, y `frontend/src/main.tsx`.
-- [ ] T060 [P] Crear la página 404 en `frontend/src/app/paginas/NoEncontrado.tsx`.
-- [ ] T061 Crear `.github/workflows/ci.yml` para `pull_request` hacia `main`, con los trabajos:
+- [ ] T061 Implementar `frontend/src/app/router.tsx` (React Router 7, `createBrowserRouter`, `React.lazy` por grupo de rutas), `frontend/src/app/auth/RutaProtegida.tsx` (`roles`; sin sesión → `/ingresar?volver=`; rol no permitido → `/sin-permiso`), los layouts `frontend/src/app/layouts/LayoutPublico.tsx`, `LayoutUsuario.tsx` (navegación inferior Inicio/Perfil/Cuenta) y `LayoutAdmin.tsx`, y `frontend/src/main.tsx`.
+- [ ] T062 [P] Crear la página 404 en `frontend/src/app/paginas/NoEncontrado.tsx`.
+- [ ] T063 Crear `.github/workflows/ci.yml` para `pull_request` hacia `main`, con los trabajos:
   - `lint`: `npm ci`, ESLint, Prettier `--check` y `tsc --noEmit` en ambos workspaces;
   - `unit`: Jest con cobertura en el backend y Vitest en el frontend;
   - `integration`: servicios `postgres:16` y `redis:7`, `prisma migrate deploy` y Supertest;
@@ -183,9 +185,9 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 > Escribirlas primero y comprobar que fallan.
 
-- [ ] T062 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-edad.spec.ts` (año actual inyectado: 2012 → 14 años, permitido con tutor; 2013 → `menor_de_14`; 2008 → adulto; 1925 → inválido; casos del archivo de fixtures).
-- [ ] T063 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/consentimientos.spec.ts` (`documentosPendientes(vigentes, aceptados)` devuelve solo los tipos cuya última versión aceptada es menor que la vigente).
-- [ ] T064 [P] [US1] Escribir la prueba de integración `backend/test/registro.e2e-spec.ts`:
+- [ ] T064 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-edad.spec.ts` (año actual inyectado: 2012 → 14 años, permitido con tutor; 2013 → `menor_de_14`; 2008 → adulto; 1925 → inválido; casos del archivo de fixtures).
+- [ ] T065 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/consentimientos.spec.ts` (`documentosPendientes(vigentes, aceptados)` devuelve solo los tipos cuya última versión aceptada es menor que la vigente).
+- [ ] T066 [P] [US1] Escribir la prueba de integración `backend/test/registro.e2e-spec.ts`:
   - **Casos de éxito:**
     - adulto → 201 con `SesionDto`, cookie `rt` y 2 consentimientos con `version_documento` y `aceptado_at`;
     - 2010 con tutor y `emailTutor` → 3 consentimientos;
@@ -202,48 +204,48 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
   - **Concurrencia y límites:**
     - dos peticiones simultáneas con el mismo correo → una 201 y una 409;
     - el registro número 11 en un minuto → 429.
-- [ ] T065 [P] [US1] Escribir la prueba de integración `backend/test/consentimientos.e2e-spec.ts`: `GET /documentos-legales/vigentes` es público y tiene `Cache-Control: public, s-maxage=600`; tras insertar `terminos` v2, `GET /auth/sesion` muestra `documentosPendientes`, `GET /perfil` responde 403 `consentimiento_requerido`, `POST /consentimientos` con v2 → 204, y el token renovado ya no tiene pendientes y se conservan las filas anteriores.
-- [ ] T066 [P] [US1] Escribir la prueba Vitest `frontend/src/features/auth/registro/PasoDatos.test.tsx`: la casilla de tutor aparece solo si la edad es de 14 a 17; las casillas de términos y privacidad empiezan sin marcar; con 2013 se navega a `/registro/menor` sin llamar a la API.
-- [ ] T067 [P] [US1] Escribir la prueba E2E `frontend/e2e/registro-menor.spec.ts` (Pixel 7): Bienvenida → rol postulante → correo y contraseña → año 2010, tutor, términos y privacidad → `/inicio` con el saludo de Wari, más axe sin violaciones serious ni critical en cada paso. Segundo caso: con el año 2013 llega a `/registro/menor`.
+- [ ] T067 [P] [US1] Escribir la prueba de integración `backend/test/consentimientos.e2e-spec.ts`: `GET /documentos-legales/vigentes` es público y tiene `Cache-Control: public, s-maxage=600`; tras insertar `terminos` v2, `GET /auth/sesion` muestra `documentosPendientes`, `GET /perfil` responde 403 `consentimiento_requerido`, `POST /consentimientos` con v2 → 204, y el token renovado ya no tiene pendientes y se conservan las filas anteriores.
+- [ ] T068 [P] [US1] Escribir la prueba Vitest `frontend/src/features/auth/registro/PasoDatos.test.tsx`: la casilla de tutor aparece solo si la edad es de 14 a 17; las casillas de términos y privacidad empiezan sin marcar; con 2013 se navega a `/registro/menor` sin llamar a la API.
+- [ ] T069 [P] [US1] Escribir la prueba E2E `frontend/e2e/registro-menor.spec.ts` (Pixel 7): Bienvenida → rol postulante → correo y contraseña → año 2010, tutor, términos y privacidad → `/inicio` con el saludo de Wari, más axe sin violaciones serious ni critical en cada paso. Mide la duración desde la carga de `/` hasta que `/inicio` es visible y falla si supera **60 s** (SC-001); registra la duración en el reporte con `testInfo.annotations`. Segundo caso: con el año 2013 llega a `/registro/menor`.
 
 ### Implementation for User Story 1
 
-- [ ] T068 [P] [US1] Implementar `backend/src/modules/auth/domain/politica-edad.ts` con `evaluarEdad(anioNacimiento, anioActual)` → `'menor_de_14' | 'requiere_tutor' | 'adulto' | 'invalido'`, y `anioActualLima(now)`.
-- [ ] T069 [P] [US1] Implementar `backend/src/modules/auth/domain/consentimientos.ts` con `documentosPendientes` y `consentimientosDeRegistro(edad, versiones, emailTutor)`.
-- [ ] T070 [P] [US1] Implementar `backend/src/modules/auth/infrastructure/documentos-legales.repository.ts` (`vigentes(universidadId)`, la versión mayor con `publicado_at <= now()`) y `backend/src/modules/auth/infrastructure/consentimientos.repository.ts` (`insertarVarios` y `ultimasAceptadas(usuarioId)`).
-- [ ] T071 [US1] Implementar `backend/src/modules/auth/infrastructure/usuarios.repository.ts`: `crearConPerfil(tx, datos)`, `buscarPorEmail` y `buscarPorId` con su perfil.
-- [ ] T072 [US1] Implementar `backend/src/modules/auth/application/documentos-legales.service.ts`: vigentes con `CacheService` (clave `legal:{universidadId}:vigentes`, 10 min) e invalidación al publicar.
-- [ ] T073 [US1] Implementar `backend/src/modules/auth/application/sesion.service.ts`:
+- [ ] T070 [P] [US1] Implementar `backend/src/modules/auth/domain/politica-edad.ts` con `evaluarEdad(anioNacimiento, anioActual)` → `'menor_de_14' | 'requiere_tutor' | 'adulto' | 'invalido'`, y `anioActualLima(now)`.
+- [ ] T071 [P] [US1] Implementar `backend/src/modules/auth/domain/consentimientos.ts` con `documentosPendientes` y `consentimientosDeRegistro(edad, versiones, emailTutor)`.
+- [ ] T072 [P] [US1] Implementar `backend/src/modules/auth/infrastructure/documentos-legales.repository.ts` (`vigentes(universidadId)`, la versión mayor con `publicado_at <= now()`) y `backend/src/modules/auth/infrastructure/consentimientos.repository.ts` (`insertarVarios` y `ultimasAceptadas(usuarioId)`).
+- [ ] T073 [US1] Implementar `backend/src/modules/auth/infrastructure/usuarios.repository.ts`: `crearConPerfil(tx, datos)`, `buscarPorEmail` y `buscarPorId` con su perfil.
+- [ ] T074 [US1] Implementar `backend/src/modules/auth/application/documentos-legales.service.ts`: vigentes con `CacheService` (clave `legal:{universidadId}:vigentes`, 10 min) e invalidación al publicar.
+- [ ] T075 [US1] Implementar `backend/src/modules/auth/application/sesion.service.ts`:
   - `abrirSesion(usuario, ua)` crea la familia y devuelve `SesionDto` y la cookie;
-  - `construirUsuarioSesion(usuarioId)` devuelve `UsuarioSesionDto` con `documentosPendientes` y el avance del perfil (devuelve `null` en orientador y administrador; el avance real llega en US4).
-- [ ] T074 [US1] Implementar `backend/src/modules/auth/application/registrar.service.ts`:
+  - `construirUsuarioSesion(usuarioId)` devuelve `UsuarioSesionDto` con `documentosPendientes` y el avance real del perfil calculado con `calcularAvance` (fase 2), que es `null` para orientador y administrador.
+- [ ] T076 [US1] Implementar `backend/src/modules/auth/application/registrar.service.ts`:
   - normaliza el correo y evalúa la edad **antes** de cualquier escritura;
   - compara las versiones vigentes;
   - hace bcrypt con `BCRYPT_COST`;
   - crea usuario, perfil, consentimientos y auditoría `registro` en una transacción `$transaction`;
   - si el correo pertenece a una cuenta `pendiente_eliminacion`, responde 409 `eliminacion_en_curso`;
   - termina con `abrirSesion`.
-- [ ] T075 [US1] Implementar `backend/src/modules/auth/application/consentimientos.service.ts`: `aceptar(usuarioId, versiones)` inserta solo los pendientes, registra `consentimiento_aceptado` y devuelve un access token nuevo sin `pend.docs`.
-- [ ] T076 [US1] Crear los DTOs `backend/src/modules/auth/api/dto/registro.dto.ts` (con anidado `consentimientos`), `sesion.dto.ts`, `usuario-sesion.dto.ts` y `aceptar-consentimientos.dto.ts`, con class-validator según [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y anotaciones `@ApiProperty`.
-- [ ] T077 [US1] Implementar en `backend/src/modules/auth/api/auth.controller.ts` los endpoints `POST /auth/registro` (`@Public`, `@Throttle({ registro: 10/min })`, 201, cookie) y `GET /auth/sesion` (`@Roles(todos)`, `@PermitirPendientes`, `@PermitirScope`).
-- [ ] T078 [US1] Implementar `backend/src/modules/auth/api/legal.controller.ts` con `GET /documentos-legales/vigentes` (`@Public`, `@PoliticaCache({ edge: 600, swr: 60 })`) y `POST /consentimientos` (`@Roles(todos)`, `@PermitirPendientes`), y registrar los controladores en `backend/src/modules/auth/auth.module.ts`.
-- [ ] T079 [US1] Implementar el script `backend/scripts/publicar-documento-legal.ts` (`--tipo`, `--archivo`, `--universidad`): inserta la versión siguiente e invalida la caché de Redis. Añadir `backend/prisma/legal/terminos-v2.md` como ejemplo para el quickstart.
-- [ ] T080 [P] [US1] Crear `frontend/src/features/auth/api.ts` (`registrar` y `obtenerSesion`) y `frontend/src/features/legal/api.ts` (`obtenerVigentes` y `aceptarDocumentos`) con TanStack Query.
-- [ ] T081 [P] [US1] Crear la página `frontend/src/features/auth/Bienvenida.tsx`: `BurbujaWari` con "¡Hola! Soy Wari. Descubramos juntos tu camino.", CREAR MI CUENTA (primario), "Ya tengo cuenta" (secundario) y enlaces a los documentos legales.
-- [ ] T082 [US1] Crear `frontend/src/features/auth/registro/RegistroLayout.tsx` y `frontend/src/features/auth/registro/borrador.ts`: estado compartido de los 3 pasos, guardado en `sessionStorage` **sin la contraseña** y borrado al terminar; el foco va al `<h1>` al cambiar de paso.
-- [ ] T083 [P] [US1] Crear `frontend/src/features/auth/registro/PasoRol.tsx`: dos `OpcionTarjeta`, "Estoy por postular" y "Ya estudio en la universidad".
-- [ ] T084 [P] [US1] Crear `frontend/src/features/auth/registro/PasoCuenta.tsx`: correo y `CampoContrasena`, con React Hook Form y `zodResolver` usando `reglas.ts`.
-- [ ] T085 [US1] Crear `frontend/src/features/auth/registro/PasoDatos.tsx`:
+- [ ] T077 [US1] Implementar `backend/src/modules/auth/application/consentimientos.service.ts`: `aceptar(usuarioId, versiones)` inserta solo los pendientes, registra `consentimiento_aceptado` y devuelve un access token nuevo sin `pend.docs`.
+- [ ] T078 [US1] Crear los DTOs `backend/src/modules/auth/api/dto/registro.dto.ts` (con anidado `consentimientos`), `sesion.dto.ts`, `usuario-sesion.dto.ts` y `aceptar-consentimientos.dto.ts`, con class-validator según [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y anotaciones `@ApiProperty`.
+- [ ] T079 [US1] Implementar en `backend/src/modules/auth/api/auth.controller.ts` los endpoints `POST /auth/registro` (`@Public`, `@Throttle({ registro: 10/min })`, 201, cookie) y `GET /auth/sesion` (`@Roles(todos)`, `@PermitirPendientes`, `@PermitirScope`).
+- [ ] T080 [US1] Implementar `backend/src/modules/auth/api/legal.controller.ts` con `GET /documentos-legales/vigentes` (`@Public`, `@PoliticaCache({ edge: 600, swr: 60 })`) y `POST /consentimientos` (`@Roles(todos)`, `@PermitirPendientes`), y registrar los controladores en `backend/src/modules/auth/auth.module.ts`.
+- [ ] T081 [US1] Implementar el script `backend/scripts/publicar-documento-legal.ts` (`--tipo`, `--archivo`, `--universidad`): inserta la versión siguiente e invalida la caché de Redis. Añadir `backend/prisma/legal/terminos-v2.md` como ejemplo para el quickstart.
+- [ ] T082 [P] [US1] Crear `frontend/src/features/auth/api.ts` (`registrar` y `obtenerSesion`) y `frontend/src/features/legal/api.ts` (`obtenerVigentes` y `aceptarDocumentos`) con TanStack Query.
+- [ ] T083 [P] [US1] Crear la página `frontend/src/features/auth/Bienvenida.tsx`: `BurbujaWari` con "¡Hola! Soy Wari. Descubramos juntos tu camino.", CREAR MI CUENTA (primario), "Ya tengo cuenta" (secundario) y enlaces a los documentos legales.
+- [ ] T084 [US1] Crear `frontend/src/features/auth/registro/RegistroLayout.tsx` y `frontend/src/features/auth/registro/borrador.ts`: estado compartido de los 3 pasos, guardado en `sessionStorage` **sin la contraseña** y borrado al terminar; el foco va al `<h1>` al cambiar de paso.
+- [ ] T085 [P] [US1] Crear `frontend/src/features/auth/registro/PasoRol.tsx`: dos `OpcionTarjeta`, "Estoy por postular" y "Ya estudio en la universidad".
+- [ ] T086 [P] [US1] Crear `frontend/src/features/auth/registro/PasoCuenta.tsx`: correo y `CampoContrasena`, con React Hook Form y `zodResolver` usando `reglas.ts`.
+- [ ] T087 [US1] Crear `frontend/src/features/auth/registro/PasoDatos.tsx`:
   - selector del año de nacimiento;
   - casilla de tutor y correo del tutor opcional (solo de 14 a 17 años);
   - casillas de términos y privacidad, cada una con enlace que abre el documento en una hoja inferior accesible (`role="dialog"`);
   - CREAR MI CUENTA envía el registro, traduce los errores con `mensajes.ts`, muestra el estado de error de red con "Reintentar" sin perder lo escrito, llama a `iniciarSesion` y navega a `/inicio`.
-- [ ] T086 [P] [US1] Crear `frontend/src/features/auth/registro/RegistroMenor.tsx`: Wari con "Para usar Ruta Wari necesitas tener al menos 14 años. ¡Te esperamos pronto!" y un botón para volver al inicio.
-- [ ] T087 [P] [US1] Crear `frontend/src/features/legal/DocumentoLegal.tsx` para `/legal/terminos` y `/legal/privacidad`: react-markdown, versión y fecha, y estados de carga y error.
-- [ ] T088 [P] [US1] Crear `frontend/src/features/legal/AceptarDocumentos.tsx`: lista de documentos pendientes, enlaces al texto completo, casillas, ACEPTAR Y CONTINUAR, y luego actualizar la sesión y volver a la ruta pedida.
-- [ ] T089 [US1] Crear `frontend/src/features/inicio/InicioUsuario.tsx` para `/inicio`: `BurbujaWari` con "¡Hola, {nombre}!" (o "¡Hola!" si aún no hay nombre), tarjeta turquesa de avance del perfil con "Completar mi perfil", tarjeta "Muy pronto: descubre tu carrera" y estados de carga y error. Registrar las rutas de US1 en `frontend/src/app/router.tsx`.
+- [ ] T088 [P] [US1] Crear `frontend/src/features/auth/registro/RegistroMenor.tsx`: Wari con "Para usar Ruta Wari necesitas tener al menos 14 años. ¡Te esperamos pronto!" y un botón para volver al inicio.
+- [ ] T089 [P] [US1] Crear `frontend/src/features/legal/DocumentoLegal.tsx` para `/legal/terminos` y `/legal/privacidad`: react-markdown, versión y fecha, y estados de carga y error.
+- [ ] T090 [P] [US1] Crear `frontend/src/features/legal/AceptarDocumentos.tsx`: lista de documentos pendientes, enlaces al texto completo, casillas, ACEPTAR Y CONTINUAR, y luego actualizar la sesión y volver a la ruta pedida.
+- [ ] T091 [US1] Crear `frontend/src/features/inicio/InicioUsuario.tsx` para `/inicio`: `BurbujaWari` con "¡Hola, {nombre}!" (o "¡Hola!" si aún no hay nombre), tarjeta turquesa con el avance **real** del perfil (`usuario.perfil.porcentaje` y la lista de `faltantes`; recién registrado muestra 0 %) con "Completar mi perfil", tarjeta "Muy pronto: descubre tu carrera" y estados de carga y error. Registrar las rutas de US1 en `frontend/src/app/router.tsx`.
 
-**Checkpoint**: US1 funciona por sí sola: registro, consentimiento e inicio, con T062–T067 en verde.
+**Checkpoint**: US1 funciona por sí sola: registro, consentimiento e inicio, con T064–T069 en verde.
 
 ---
 
@@ -255,22 +257,31 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T090 [P] [US2] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-intentos.spec.ts` (umbral 5, ventana 900 s, decisión de bloqueo, éxito que reinicia los contadores).
-- [ ] T091 [P] [US2] Escribir la prueba de integración `backend/test/login.e2e-spec.ts`:
+- [ ] T092 [P] [US2] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-intentos.spec.ts`: par correo + IP con 5 fallos → bloqueo de 900 s; IP con 20 fallos en total → bloqueo de 900 s; correo con 50 fallos en 3600 s → `retrasoMs = 2000` y `alerta = true`, sin bloqueo; un éxito reinicia el par y conserva el contador por correo.
+- [ ] T093 [P] [US2] Escribir la prueba de integración `backend/test/login.e2e-spec.ts`:
   - **Credenciales:**
     - correctas → 200 con `SesionDto` y cookie, y se actualiza `ultimo_acceso`;
     - correo inexistente y contraseña incorrecta → 401 `credenciales_invalidas` con un cuerpo idéntico; la diferencia de la mediana de tiempos en 10 intentos es < 100 ms;
     - cuenta suspendida con la contraseña correcta → 403 `cuenta_suspendida`.
-  - **Bloqueo por intentos:**
-    - 5 fallos desde una IP (`X-Forwarded-For`) → el sexto intento, aunque sea correcto, responde 429 `cuenta_bloqueada_temporalmente` con `Retry-After`;
-    - 5 fallos contra un mismo correo desde 5 IP distintas → 429 para ese correo;
-    - un éxito reinicia el contador.
+  - **Límite correo + IP:**
+    - 5 fallos con el correo A desde la IP 1 (`X-Forwarded-For`) → el sexto intento con A desde la IP 1, aunque sea correcto, responde 429 `cuenta_bloqueada_temporalmente` con `Retry-After`;
+    - **sin bloqueo para el titular:** con ese bloqueo activo, el titular entra con A desde la IP 2 → 200;
+    - desde la IP 1, otro correo B (correcto) → 200, porque el par A + IP 1 no bloquea a B;
+    - un éxito reinicia el contador del par.
+  - **Límite por IP:**
+    - 20 fallos desde la IP 3 repartidos entre 20 correos distintos → el siguiente intento desde la IP 3 con cualquier correo → 429;
+    - el titular de esos correos entra desde la IP 4 → 200.
+  - **Límite por correo desde todas las IP:**
+    - 50 fallos con el correo C desde 50 IP distintas en menos de 1 hora → ningún 429 por correo;
+    - el titular entra con C desde una IP nueva → **200** con un tiempo ≥ 2 s (retraso, no bloqueo);
+    - existe exactamente una fila `alerta_intentos_masivos` con `emailHash` y sin el correo.
   - **Auditoría:**
     - registra `login_fallido` y `login_bloqueado` sin el correo.
-- [ ] T092 [P] [US2] Escribir la prueba de integración `backend/test/sesion.e2e-spec.ts`:
+- [ ] T094 [P] [US2] Escribir la prueba de integración `backend/test/sesion.e2e-spec.ts`:
   - **Rotación y reutilización:**
     - `POST /auth/refresh` rota la cookie y el token anterior queda `revocado_motivo = rotacion`;
-    - reutilizar la cookie anterior → 401 y la familia entera queda revocada (`reutilizacion`).
+    - reutilizar la cookie anterior → 401 y la familia entera queda revocada (`reutilizacion`);
+    - 5 renovaciones seguidas con el TTL corto de prueba mantienen la sesión sin pedir la contraseña y cada access token nuevo funciona (SC-006).
   - **Cierre de sesión:**
     - `POST /auth/logout` → 204; el access token anterior en `GET /auth/sesion` → 401 `sesion_invalida`; la cookie anterior en refresh → 401;
     - con dos sesiones (dos logins), el logout de una no afecta a la otra.
@@ -279,34 +290,35 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - una familia de más de 30 días → 401;
     - `Origin` no permitido → 403;
     - un access token vencido (TTL de 1 s en la prueba) → 401 `token_expirado`.
-- [ ] T093 [P] [US2] Escribir la prueba de integración `backend/test/password.e2e-spec.ts`: `PUT /auth/password` con la contraseña actual incorrecta → 422 `password_actual_incorrecta`; igual a la actual → 422; correcta → 204, la otra sesión del usuario queda revocada, la actual sigue y se registra `cambio_password`.
-- [ ] T094 [P] [US2] Escribir la prueba E2E `frontend/e2e/sesion.spec.ts`: ingresar con un usuario sembrado → `/inicio`; recargar la página y la sesión se restaura sin pedir la contraseña; cerrar sesión desde `/cuenta` → `/ingresar`; el botón atrás no muestra datos privados; axe en `/ingresar` y `/cuenta`.
+- [ ] T095 [P] [US2] Escribir la prueba de integración `backend/test/password.e2e-spec.ts`: `PUT /auth/password` con la contraseña actual incorrecta → 422 `password_actual_incorrecta`; igual a la actual → 422; correcta → 204, la otra sesión del usuario queda revocada, la actual sigue y se registra `cambio_password`.
+- [ ] T096 [P] [US2] Escribir la prueba E2E `frontend/e2e/sesion.spec.ts`: ingresar con un usuario sembrado → `/inicio`; recargar la página y la sesión se restaura sin pedir la contraseña; cerrar sesión desde `/cuenta` → `/ingresar`; el botón atrás no muestra datos privados; axe en `/ingresar` y `/cuenta`.
 
 ### Implementation for User Story 2
 
-- [ ] T095 [P] [US2] Implementar `backend/src/modules/auth/domain/politica-intentos.ts` con `decidir(estadoContadores, config)`.
-- [ ] T096 [US2] Implementar `backend/src/modules/auth/infrastructure/intentos.store.ts`:
-  - script Lua atómico que hace `INCR` de `login:fail:ip:{ip}` y `login:fail:email:{sha256}`, aplica `EXPIRE` en el primer fallo y crea `login:lock:*` al llegar al umbral;
-  - `estaBloqueado(ip, emailHash)` devuelve los segundos restantes y `limpiar(ip, emailHash)` borra los contadores;
+- [ ] T097 [P] [US2] Implementar `backend/src/modules/auth/domain/politica-intentos.ts` con `decidir({ falloPar, falloIp, falloEmail, bloqueoPar, bloqueoIp }, config)` → `{ bloqueado, retryAfterSeg, retrasoMs, alerta }` que lee la configuración `LOGIN_PAR_MAX`, `LOGIN_IP_MAX`, `LOGIN_EMAIL_MAX_HORA`, `LOGIN_BLOQUEO_SEG` y `LOGIN_RETRASO_MS` definida en `.env.example` (T006).
+- [ ] T098 [US2] Implementar `backend/src/modules/auth/infrastructure/intentos.store.ts`:
+  - script Lua atómico `registrarFallo(eh, ip)`: `INCR` de `login:fail:par:{eh}:{ip}` (TTL 900 s), `login:fail:ip:{ip}` (TTL 900 s) y `login:fail:email:{eh}` (TTL 3600 s), con `EXPIRE` en el primer fallo; crea `login:lock:par:{eh}:{ip}` al llegar a 5 y `login:lock:ip:{ip}` al llegar a 20; al llegar a 50 por correo hace `SET NX login:alerta:{eh}` (TTL 3600 s) y devuelve `alertaNueva`;
+  - `consultar(eh, ip)` devuelve `{ bloqueadoSeg, retrasoMs }` con un solo `MGET` (el bloqueo es por par o por IP y **nunca solo por correo**);
+  - `registrarExito(eh, ip)` borra el contador y el bloqueo del par, y conserva el contador por correo;
   - respeta `LOGIN_LOCK_DISABLED` (solo con `NODE_ENV=loadtest`).
-- [ ] T097 [US2] Implementar `backend/src/modules/auth/application/iniciar-sesion.service.ts`:
-  - comprueba el bloqueo (429 con `retryAfter`) y luego busca el usuario por el correo normalizado;
+- [ ] T099 [US2] Implementar `backend/src/modules/auth/application/iniciar-sesion.service.ts`:
+  - consulta los límites con `intentos.store.consultar`: si hay bloqueo, 429 con `retryAfter`; si el correo está bajo un ataque masivo, espera `retrasoMs` (2 s) sin bloquear el *event loop*; luego busca el usuario por el correo normalizado;
   - si no existe o la cuenta está anonimizada, compara contra un **hash ficticio** precalculado al arrancar;
-  - si falla, cuenta el intento y responde 401 genérico; si la cuenta está suspendida, 403;
+  - si falla, llama a `registrarFallo`, registra `alerta_intentos_masivos` en auditoría si `alertaNueva` y responde 401 genérico; si la cuenta está suspendida, 403;
   - si todo es correcto, limpia los contadores, actualiza `ultimo_acceso`, registra en auditoría y llama a `abrirSesion`.
-- [ ] T098 [US2] Implementar `backend/src/modules/auth/application/renovar-sesion.service.ts` (rotación, detección de reutilización con revocación de la familia y `revocarSesion(sid)`, comprobación de estado activo y de vencimiento de 30 días, emisión del access token con los `pend` actualizados) y `backend/src/modules/auth/application/cerrar-sesion.service.ts` (`revocarFamilia(logout)` + `revocarSesion(sid)`, idempotente).
-- [ ] T099 [US2] Implementar `backend/src/modules/auth/application/cambiar-password.service.ts`: verifica la contraseña actual, aplica la política, rechaza la contraseña igual a la actual, actualiza el hash, pone `debe_cambiar_password = false`, revoca las demás familias (`cambio_password`), escribe `usr:rev` excepto en la sesión actual (reemitiendo el token), registra en auditoría y devuelve un token nuevo sin `pend.dcp`.
-- [ ] T100 [US2] Implementar `backend/src/shared/auth/origen.guard.ts`, que exige `Origin` ∈ `CORS_ORIGINS` en las rutas que usan la cookie.
-- [ ] T101 [US2] Añadir a `backend/src/modules/auth/api/auth.controller.ts` los endpoints:
+- [ ] T100 [US2] Implementar `backend/src/modules/auth/application/renovar-sesion.service.ts` (rotación, detección de reutilización con revocación de la familia y `revocarSesion(sid)`, comprobación de estado activo y de vencimiento de 30 días, emisión del access token con los `pend` actualizados) y `backend/src/modules/auth/application/cerrar-sesion.service.ts` (`revocarFamilia(logout)` + `revocarSesion(sid)`, idempotente).
+- [ ] T101 [US2] Implementar `backend/src/modules/auth/application/cambiar-password.service.ts`: verifica la contraseña actual, aplica la política, rechaza la contraseña igual a la actual, actualiza el hash, pone `debe_cambiar_password = false`, revoca las demás familias (`cambio_password`), escribe `usr:rev` excepto en la sesión actual (reemitiendo el token), registra en auditoría y devuelve un token nuevo sin `pend.dcp`.
+- [ ] T102 [US2] Implementar `backend/src/shared/auth/origen.guard.ts`, que exige `Origin` ∈ `CORS_ORIGINS` en las rutas que usan la cookie.
+- [ ] T103 [US2] Añadir a `backend/src/modules/auth/api/auth.controller.ts` los endpoints:
   - `POST /auth/login` (`@Public`, `@Throttle({ login: 20/min })`, 200, cookie; 429 con `Retry-After`);
   - `POST /auth/refresh` (`@Public`, `OrigenGuard`, lee `req.cookies.rt` y borra la cookie en 401);
   - `POST /auth/logout` (`@Roles(todos)`, `@PermitirScope`, `@PermitirPendientes`, `OrigenGuard`, 204);
   - `PUT /auth/password` (`@Roles(todos)`, `@PermitirPendientes`).
   - Añadir sus DTOs en `backend/src/modules/auth/api/dto/login.dto.ts` y `cambiar-password.dto.ts`.
-- [ ] T102 [P] [US2] Añadir a `frontend/src/features/auth/api.ts` las funciones `iniciarSesion`, `cerrarSesion` y `cambiarContrasena`.
-- [ ] T103 [US2] Crear la página `frontend/src/features/auth/Ingresar.tsx`: correo, contraseña, INGRESAR, mensaje genérico y aviso de bloqueo con cuenta regresiva desde `Retry-After` (`aria-live`), aviso de suspensión y redirección a `?volver=` o al inicio de su rol.
-- [ ] T104 [P] [US2] Crear la página `frontend/src/features/auth/CambiarContrasena.tsx` (contraseña actual y nueva con `CampoContrasena`, GUARDAR). Con la prop `obligatorio`, muestra el texto "Por seguridad, cambia tu contraseña antes de continuar" y oculta la navegación.
-- [ ] T105 [US2] Crear la página `frontend/src/features/cuenta/MiCuenta.tsx` para `/cuenta`: correo, "Cambiar contraseña", "Cerrar sesión" (llama a `cerrarSesion`, limpia el token y la caché de TanStack Query y navega a `/ingresar`) y enlaces legales. Registrar las rutas de US2 en `frontend/src/app/router.tsx`.
+- [ ] T104 [P] [US2] Añadir a `frontend/src/features/auth/api.ts` las funciones `iniciarSesion`, `cerrarSesion` y `cambiarContrasena`.
+- [ ] T105 [US2] Crear la página `frontend/src/features/auth/Ingresar.tsx`: correo, contraseña, INGRESAR, mensaje genérico y aviso de bloqueo con cuenta regresiva desde `Retry-After` (`aria-live`), aviso de suspensión, el mensaje "Tu sesión terminó. Ingresa de nuevo." cuando llega con `?motivo=sesion` (sesión vencida a los 7 días o al tope de 30), y redirección a `?volver=` o al inicio de su rol.
+- [ ] T106 [P] [US2] Crear la página `frontend/src/features/auth/CambiarContrasena.tsx` (contraseña actual y nueva con `CampoContrasena`, GUARDAR). Con la prop `obligatorio`, muestra el texto "Por seguridad, cambia tu contraseña antes de continuar" y oculta la navegación.
+- [ ] T107 [US2] Crear la página `frontend/src/features/cuenta/MiCuenta.tsx` para `/cuenta`: correo, "Cambiar contraseña", "Cerrar sesión" (llama a `cerrarSesion`, limpia el token y la caché de TanStack Query y navega a `/ingresar`) y enlaces legales. Registrar las rutas de US2 en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US1 y US2 funcionan juntas: registro, cierre de sesión, nuevo ingreso, renovación y bloqueo.
 
@@ -320,8 +332,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T106 [P] [US3] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-roles.spec.ts`: roles que se registran solos = {postulante, estudiante}; única transición permitida = postulante → estudiante.
-- [ ] T107 [P] [US3] Escribir la prueba de integración `backend/test/rbac.e2e-spec.ts`:
+- [ ] T108 [P] [US3] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-roles.spec.ts`: roles que se registran solos = {postulante, estudiante}; única transición permitida = postulante → estudiante.
+- [ ] T109 [P] [US3] Escribir la prueba de integración `backend/test/rbac.e2e-spec.ts`:
   - **Matriz de roles:**
     - descubre **todas** las rutas registradas con `DiscoveryService` y sus metadatos `@Roles` y `@Public`;
     - para cada ruta privada × los 4 roles, sin token → 401, rol no listado → 403 `sin_permiso` y rol listado → distinto de 401 y de 403.
@@ -329,19 +341,19 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - ninguna ruta bajo `/perfil` o `/cuenta` acepta un parámetro `:id`;
     - un token firmado con otra clave → 401.
   - La matriz crece sola cuando US4, US5 y US6 añaden rutas.
-- [ ] T108 [P] [US3] Escribir la prueba Vitest `frontend/src/app/auth/RutaProtegida.test.tsx`: sin sesión → `/ingresar?volver=/perfil`; postulante en una ruta de administrador → `/sin-permiso`; administrador en `/admin/usuarios` → se renderiza.
-- [ ] T109 [P] [US3] Escribir la prueba E2E `frontend/e2e/acceso-por-rol.spec.ts`:
+- [ ] T110 [P] [US3] Escribir la prueba Vitest `frontend/src/app/auth/RutaProtegida.test.tsx`: sin sesión → `/ingresar?volver=/perfil`; postulante en una ruta de administrador → `/sin-permiso`; administrador en `/admin/usuarios` → se renderiza.
+- [ ] T111 [P] [US3] Escribir la prueba E2E `frontend/e2e/acceso-por-rol.spec.ts`:
   - un postulante abre `/admin/usuarios` → `/sin-permiso` y una llamada directa a `GET /api/v1/admin/usuarios` → 403;
   - un visitante abre `/perfil` → `/ingresar?volver=/perfil` y, tras ingresar, vuelve a `/perfil`;
   - axe en `/sin-permiso`.
 
 ### Implementation for User Story 3
 
-- [ ] T110 [P] [US3] Implementar `backend/src/modules/auth/domain/politica-roles.ts` con `rolesRegistrables`, `puedeTransicionar(desde, hacia)` y `ROLES_TODOS`, y usarla en `registro.dto.ts` (`@IsIn(rolesRegistrables)`).
-- [ ] T111 [US3] Revisar todos los controladores existentes y asignar `@Roles` exactos según [contracts/api-v1.md](./contracts/api-v1.md). Exportar `ROLES_TODOS` y la matriz esperada en `backend/test/utils/matriz-roles.ts` para T107.
-- [ ] T112 [P] [US3] Crear la página `frontend/src/app/paginas/SinPermiso.tsx`: "No tienes permiso para ver esta página." con el botón "Ir a mi inicio", que lleva al inicio según el rol.
-- [ ] T113 [P] [US3] Crear la página `frontend/src/features/inicio/InicioOrientador.tsx` para `/orientador`: saludo y tarjeta "Muy pronto: reportes y mentorías".
-- [ ] T114 [US3] Completar en `frontend/src/app/router.tsx` las rutas por rol (`/inicio` para postulante y estudiante, `/orientador`, `/admin/*` para administrador, y `/sin-permiso`), con `RutaProtegida` y la redirección de `/` al inicio del rol si hay sesión. Asegurar en `frontend/src/app/auth/RutaProtegida.tsx` que se conserve `volver` solo cuando es una ruta interna (`/…`, sin `//`), para evitar redirecciones abiertas.
+- [ ] T112 [P] [US3] Implementar `backend/src/modules/auth/domain/politica-roles.ts` con `rolesRegistrables`, `puedeTransicionar(desde, hacia)` y `ROLES_TODOS`, y usarla en `registro.dto.ts` (`@IsIn(rolesRegistrables)`).
+- [ ] T113 [US3] Revisar todos los controladores existentes y asignar `@Roles` exactos según [contracts/api-v1.md](./contracts/api-v1.md). Exportar `ROLES_TODOS` y la matriz esperada en `backend/test/utils/matriz-roles.ts` para T109.
+- [ ] T114 [P] [US3] Crear la página `frontend/src/app/paginas/SinPermiso.tsx`: "No tienes permiso para ver esta página." con el botón "Ir a mi inicio", que lleva al inicio según el rol.
+- [ ] T115 [P] [US3] Crear la página `frontend/src/features/inicio/InicioOrientador.tsx` para `/orientador`: saludo y tarjeta "Muy pronto: reportes y mentorías".
+- [ ] T116 [US3] Completar en `frontend/src/app/router.tsx` las rutas por rol (`/inicio` para postulante y estudiante, `/orientador`, `/admin/*` para administrador, y `/sin-permiso`), con `RutaProtegida` y la redirección de `/` al inicio del rol si hay sesión. Asegurar en `frontend/src/app/auth/RutaProtegida.tsx` que se conserve `volver` solo cuando es una ruta interna (`/…`, sin `//`), para evitar redirecciones abiertas.
 
 **Checkpoint**: las 3 historias P1 completas; SC-004 verificado automáticamente.
 
@@ -355,8 +367,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T115 [P] [US4] Escribir la prueba unitaria `backend/src/modules/auth/domain/avance-perfil.spec.ts`: postulante con solo los nombres → 25 % y `faltantes` correctos; estudiante completo → 100 %; las preferencias sin `sede` cuentan como incompletas.
-- [ ] T116 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts`:
+- [ ] T117 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts` (el avance usa `calcularAvance`, de la fase 2):
   - **Lectura y guardado parcial:**
     - `GET /perfil` como postulante → 200 con `avance`;
     - `PATCH { nombres }` → 200 y se conserva en un segundo `GET`;
@@ -375,22 +386,21 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - `auditoria` registra `cambio_rol`;
     - el colegio se conserva;
     - un estudiante → postulante → 422 `transicion_rol_no_permitida`.
-- [ ] T117 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
+- [ ] T118 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
 
 ### Implementation for User Story 4
 
-- [ ] T118 [P] [US4] Implementar `backend/src/modules/auth/domain/avance-perfil.ts` con `calcularAvance(rol, perfil)` → `{ porcentaje, faltantes }`, y conectarlo en `sesion.service.ts`, `construirUsuarioSesion`.
 - [ ] T119 [P] [US4] Implementar `backend/src/modules/auth/infrastructure/perfiles.repository.ts` con `obtener(usuarioId)` y `actualizarParcial(usuarioId, cambios)`.
 - [ ] T120 [US4] Implementar `backend/src/modules/auth/application/perfil.service.ts`: valida los campos según el rol, valida `carreraId` con `CatalogoFacade.validarCarrera` y devuelve el perfil con su avance.
 - [ ] T121 [US4] Implementar `backend/src/modules/auth/application/cambiar-rol.service.ts`, en una transacción: `puedeTransicionar`, actualizar el rol y opcionalmente `carreraId` y `ciclo`, registrar `cambio_rol` en auditoría, `revocarUsuarioDesde(now)` y reemitir el access token de la familia actual.
 - [ ] T122 [US4] Crear los DTOs `backend/src/modules/auth/api/dto/actualizar-perfil.dto.ts` (con `PreferenciasDto` anidado), `perfil.dto.ts` y `cambiar-rol.dto.ts`, e implementar `backend/src/modules/auth/api/perfil.controller.ts` con `GET /perfil` y `PATCH /perfil` (`@Roles(postulante, estudiante)`) y `POST /perfil/rol` (`@Roles(postulante)`).
-- [ ] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`).
+- [ ] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`, que recorre las páginas mientras `pagina * tamano < total`).
 - [ ] T124 [US4] Crear la página `frontend/src/features/perfil/PerfilPage.tsx` para `/perfil`:
   - secciones con su propio botón "Guardar": "Sobre ti", "Tu colegio" o "Tu carrera" (selector de carrera y ciclo del 1 al 12) y "Preferencias" (modalidad, sede y notificaciones);
   - barra de avance y lista de lo que falta;
   - estados de carga, error y vacío.
 - [ ] T125 [US4] Crear el diálogo `frontend/src/features/perfil/CambiarAEstudiante.tsx` ("Ya ingresé, ahora soy estudiante": pide carrera y ciclo y confirma). Al terminar actualiza la sesión con el nuevo token y muestra a Wari celebrando, con animación breve que respeta `prefers-reduced-motion`.
-- [ ] T126 [US4] Conectar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `usuario.perfil` y enlazarla a `/perfil`; registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
+- [ ] T126 [US4] Enlazar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `/perfil` y asegurar que el avance se actualiza al guardar (invalidar `['sesion']` en `frontend/src/features/perfil/api.ts`); registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US4 funciona por sí sola sobre la base de US1 (una cuenta para editar).
 
@@ -421,6 +431,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - el último administrador → 409, incluso con dos suspensiones simultáneas entre dos administradores (al final queda ≥ 1 activo).
   - **Contraseña temporal:**
     - revoca sus sesiones y obliga a cambiarla.
+  - **Auditoría:**
+    - existen `usuario_creado_por_admin`, `cuenta_suspendida`, `cuenta_reactivada` y `password_temporal_asignada` con `entidad_id` del afectado, `usuario_id` del administrador y sin correo ni nombres en `cambios`.
 - [ ] T129 [P] [US5] Escribir la prueba de integración `backend/test/seed.e2e-spec.ts`: tras el seed existe exactamente un administrador de la UNSCH con `debe_cambiar_password = true`; ejecutar el seed dos veces no duplica nada; sin `ADMIN_INICIAL_PASSWORD` el seed termina con código 1.
 - [ ] T130 [P] [US5] Escribir la prueba Vitest `frontend/src/features/admin-usuarios/ListadoUsuarios.test.tsx`: la búsqueda espera 300 ms (*debounce*) antes de llamar a la API, el `Paginador` cambia de página, y se muestran el estado vacío ("No hay usuarios con esos filtros") y el de error con "Reintentar".
 
@@ -480,6 +492,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - un registro con el mismo correo → 409 `eliminacion_en_curso`.
   - **Cancelación:**
     - `POST /cuenta/eliminacion/cancelar` → 200 con una sesión normal; el estado vuelve a `activa`, los datos están intactos y el trabajo retrasado se eliminó.
+  - **Auditoría:**
+    - existen `eliminacion_solicitada` y `eliminacion_cancelada` del titular.
 - [ ] T143 [P] [US6] Escribir la prueba de integración `backend/test/worker-anonimizacion.e2e-spec.ts`:
   - **Anonimización:**
     - se ejecuta el procesador directamente;
@@ -489,7 +503,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - una cuenta cancelada no se toca.
   - **Robustez:**
     - dos ejecuciones simultáneas no procesan dos veces la misma cuenta (`SKIP LOCKED`); se ejecuta dos veces y es idempotente;
-    - registra `cuenta_anonimizada`.
+    - registra exactamente una fila `cuenta_anonimizada` por cuenta, y las filas de auditoría anteriores del usuario quedan con `ip = NULL`.
   - **Limpieza:**
     - borra los `refresh_tokens` vencidos hace más de 1 día.
 
@@ -518,7 +532,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 - [ ] T154 [US6] Crear la página `frontend/src/features/cuenta/CancelarEliminacion.tsx` para `/cancelar-eliminacion` ("Tu cuenta se eliminará el {fecha}.", CANCELAR LA ELIMINACIÓN y "Salir"), y añadir en `frontend/src/app/auth/redirecciones.ts` la redirección por `scope = cancelar_eliminacion`.
 - [ ] T155 [US6] Añadir en `frontend/src/features/cuenta/MiCuenta.tsx` una zona separada "Eliminar mi cuenta" (botón neutro, no naranja) que lleve a `/cuenta/eliminar`, y registrar las rutas de US6 en `frontend/src/app/router.tsx`.
 
-**Checkpoint**: las 6 historias funcionan; la matriz de roles T107 cubre también las rutas nuevas.
+**Checkpoint**: las 6 historias funcionan; la matriz de roles T109 cubre también las rutas nuevas.
 
 ---
 
@@ -554,7 +568,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
   - `LOGIN_LOCK_DISABLED` imposible en producción;
   - `/metrics` protegido y Swagger desactivado en producción.
   - Corregir lo que aparezca en `backend/src/**`.
-- [ ] T166 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`.
+- [ ] T166 Hacer una sesión de usabilidad con 5 a 8 jóvenes (postulantes de 14 a 18 años de colegios de Ayacucho, con la autorización de su tutor si son menores) usando sus propios celulares. Tareas: registrarse, completar el perfil y cerrar y volver a abrir sesión. Medir el tiempo de registro y si lo completan al primer intento sin ayuda (SC-001, SC-002), y anotar las dificultades. Registrar los resultados sin datos personales (solo un código por participante) y las mejoras propuestas en `specs/001-auth-roles-consent/checklists/usabilidad-f01.md`.
+- [ ] T167 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`, incluida la verificación de la lista de carreras contra el prospecto vigente de la UNSCH (poner `CARRERAS_VERIFICADAS = true` cuando coincida).
 
 ---
 
@@ -565,12 +580,13 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 - **Setup (Phase 1)**: sin dependencias.
 - **Foundational (Phase 2)**: depende de Setup y **bloquea** todas las historias.
 - **US1 (Phase 3)**: depende de Foundational. Es el MVP.
-- **US2 (Phase 4)**: depende de Foundational. Usa `sesion.service.ts` (T073, de US1) para abrir sesiones; si se implementa antes que US1, hay que adelantar T073.
-- **US3 (Phase 5)**: depende de Foundational. Para que la matriz de roles (T107) sea significativa conviene hacerla después de US1 y US2; la matriz se amplía sola con las historias siguientes.
+- **US2 (Phase 4)**: depende de Foundational. Usa `sesion.service.ts` (T075, de US1) para abrir sesiones; si se implementa antes que US1, hay que adelantar T075.
+- **US3 (Phase 5)**: depende de Foundational. Para que la matriz de roles (T109) sea significativa conviene hacerla después de US1 y US2; la matriz se amplía sola con las historias siguientes.
 - **US4 (Phase 6)**: depende de Foundational y de US1 (cuentas con perfil).
 - **US5 (Phase 7)**: depende de Foundational (seed del administrador) y de US2 (inicio de sesión y `PUT /auth/password`).
 - **US6 (Phase 8)**: depende de US2 (el login con `scope`).
 - **Polish (Phase 9)**: depende de todas las historias.
+- **Fuera de F01 · funcionalidad de infraestructura**: los respaldos automáticos de PostgreSQL (principio VI), el despliegue en Railway y Cloudflare, los dominios propios con el mismo *registrable domain* (research R-05) y la configuración de SSL Full Strict y WAF son dependencias de esa funcionalidad. F01 no se despliega a producción hasta que esté lista.
 
 ### User Story Dependencies
 
@@ -592,8 +608,8 @@ Setup → Foundational ─┬─> US1 ─┬─> US4
 
 - **Setup**: T002, T004, T005, T006, T008, T010, T011, T012 y T013 en paralelo después de T001, T007 y T009.
 - **Foundational**:
-  - backend: T015–T018 juntas; T021–T025 juntas; T027, T028 y T035–T038 juntas;
-  - frontend: T048–T052, T054, T056, T057 y T060 en paralelo con todo el backend de la fase.
+  - backend: T015–T018 juntas; T021–T027 juntas; T029, T030 y T037–T040 juntas;
+  - frontend: T050–T054, T056, T058, T059 y T062 en paralelo con todo el backend de la fase.
 - Las pruebas marcadas [P] de cada historia se pueden escribir todas a la vez.
 - Con más de una persona: después de US1, US2 y US4 pueden ir en paralelo; después de US2, US5 y US6 pueden ir en paralelo.
 
@@ -603,17 +619,17 @@ Setup → Foundational ─┬─> US1 ─┬─> US4
 
 ```bash
 # Pruebas de US1 en paralelo:
-Task: "T062 politica-edad.spec.ts en backend/src/modules/auth/domain/"
-Task: "T063 consentimientos.spec.ts en backend/src/modules/auth/domain/"
-Task: "T064 registro.e2e-spec.ts en backend/test/"
-Task: "T065 consentimientos.e2e-spec.ts en backend/test/"
-Task: "T066 PasoDatos.test.tsx en frontend/src/features/auth/registro/"
-Task: "T067 registro-menor.spec.ts en frontend/e2e/"
+Task: "T064 politica-edad.spec.ts en backend/src/modules/auth/domain/"
+Task: "T065 consentimientos.spec.ts en backend/src/modules/auth/domain/"
+Task: "T066 registro.e2e-spec.ts en backend/test/"
+Task: "T067 consentimientos.e2e-spec.ts en backend/test/"
+Task: "T068 PasoDatos.test.tsx en frontend/src/features/auth/registro/"
+Task: "T069 registro-menor.spec.ts en frontend/e2e/"
 
 # Dominio, repositorios y pantallas independientes en paralelo:
-Task: "T068 politica-edad.ts"   Task: "T069 consentimientos.ts"   Task: "T070 repositorios legales"
-Task: "T081 Bienvenida.tsx"     Task: "T083 PasoRol.tsx"          Task: "T084 PasoCuenta.tsx"
-Task: "T086 RegistroMenor.tsx"  Task: "T087 DocumentoLegal.tsx"   Task: "T088 AceptarDocumentos.tsx"
+Task: "T070 politica-edad.ts"   Task: "T071 consentimientos.ts"   Task: "T072 repositorios legales"
+Task: "T083 Bienvenida.tsx"     Task: "T085 PasoRol.tsx"          Task: "T086 PasoCuenta.tsx"
+Task: "T088 RegistroMenor.tsx"  Task: "T089 DocumentoLegal.tsx"   Task: "T090 AceptarDocumentos.tsx"
 ```
 
 ## Parallel Example: User Story 5

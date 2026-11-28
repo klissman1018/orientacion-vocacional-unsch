@@ -45,7 +45,7 @@ npm run test:e2e -w frontend               # Playwright (perfil Pixel 7) + axe
 | 1 | En `/`, CREAR MI CUENTA → "Estoy por postular" → correo y contraseña `clave1234` → año 2010 → marcar tutor, términos y privacidad → CREAR MI CUENTA | Llega a `/inicio` con el saludo de Wari en menos de 2 minutos. En la BD hay 3 filas en `consentimientos` (terminos, privacidad y tutor) | US1, SC-001, SC-003 |
 | 2 | Repetir con el año 2013 | Pantalla `/registro/menor`; en la BD no hay ningún usuario nuevo | FR-005a |
 | 3 | Repetir con el mismo correo en otra pestaña | Mensaje "Ya existe una cuenta con este correo" | FR-002 |
-| 4 | Cerrar sesión e ingresar 5 veces con una contraseña incorrecta, y una sexta con la correcta | Las 5 primeras muestran el mensaje genérico; la sexta muestra el bloqueo con cuenta regresiva de 15 min | US2, SC-005 |
+| 4 | Cerrar sesión e ingresar 5 veces con una contraseña incorrecta, y una sexta con la correcta; después, desde otra red o con otra `X-Forwarded-For`, ingresar con la contraseña correcta | Las 5 primeras muestran el mensaje genérico; la sexta muestra el bloqueo con cuenta regresiva de 15 min; desde el otro origen entra sin bloqueo | US2, SC-005 |
 | 5 | Ingresar bien, esperar más de 15 minutos (o poner `JWT_ACCESS_TTL=60s` en `.env`) y navegar | No se pide la contraseña; en Red se ve `/auth/refresh` 200 | FR-013, SC-006 |
 | 6 | Copiar el access token, cerrar sesión y llamar `GET /api/v1/perfil` con ese token | 401 | FR-014, SC-007 |
 | 7 | Como postulante, abrir `/admin/usuarios` y llamar `GET /api/v1/admin/usuarios` | `/sin-permiso` y 403 | US3, SC-004 |
@@ -66,7 +66,7 @@ k6 run tests/k6/auth.js -e BASE_URL=http://localhost:3000
 ```
 
 **Umbrales del script**:
-- `http_req_duration{endpoint:login}` y `{endpoint:registro}`: p95 < 1000 ms (SC-009).
+- `http_req_duration{endpoint:login}`, `{endpoint:registro}` y `{endpoint:password}`: p95 < 1000 ms (SC-009; constitución v1.1.0, principio IV).
 - `{endpoint:sesion}` y `{endpoint:refresh}`: p95 < 500 ms (constitución).
 - `http_req_failed` < 1 %.
 - Escenario `ramping-vus` hasta 500 usuarios virtuales.

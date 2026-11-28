@@ -16,7 +16,7 @@ F01 crea la base del monorepo y el núcleo de identidad del sistema.
 **Funcionalidad**
 - Registro de postulantes y estudiantes en 3 pasos, con consentimiento versionado (Ley N.° 29733). Los menores de 14 años no pueden registrarse; de 14 a 17 declaran la autorización del tutor.
 - Inicio de sesión con access token JWT de 15 minutos, guardado en memoria del frontend, y refresh token rotativo de 7 días en una cookie `HttpOnly`/`SameSite=Strict`, con detección de reutilización.
-- Revocación inmediata de sesiones mediante claves en Redis, y bloqueo de 15 minutos tras 5 fallos por IP y por correo.
+- Revocación inmediata de sesiones mediante claves en Redis, y límites de intentos fallidos que un atacante no puede usar para bloquear al titular: correo + IP (5 → 15 min), IP (20 → 15 min) y correo desde todas las IP (50/h → retraso de 2 s y alerta, sin bloqueo).
 - RBAC con los 4 roles, aislamiento por universidad y perfil con guardado parcial.
 - Gestión de usuarios por el administrador.
 - Eliminación con 7 días de gracia; al vencer, el worker anonimiza los datos personales.
@@ -207,7 +207,7 @@ specs/001-auth-roles-consent/
 | Sesión | JWT de 15 min en memoria + refresh opaco de 7 días con rotación, hash SHA-256 y familia; duración máxima de 30 días | R-03 |
 | Revocación inmediata | `ses:rev:{sid}` y `usr:rev:{usuarioId}` en Redis, consultadas por `JwtAuthGuard` | R-04 |
 | Cookie | `SameSite=Strict` ⇒ el frontend y la API bajo el mismo dominio registrable; proxy de Vite en desarrollo | R-05 |
-| Bloqueo | Script Lua atómico, 5 fallos / 15 min por IP y por hash del correo; 429 con `Retry-After` | R-06 |
+| Bloqueo | Script Lua atómico con tres límites: correo + IP 5/15 min, IP 20/15 min (429 con `Retry-After`) y correo 50/1 h (retraso de 2 s y alerta, sin bloqueo) | R-06 |
 | Autorización | Guards globales con denegación por defecto; "mis datos" sin id en la ruta; repositorios filtrados por universidad | R-07 |
 | Anonimización | Borrado de los campos personales en una transacción; correo `NULL` (UNIQUE admite varios `NULL`); consentimientos conservados sin IP | R-11 |
 | Worker | Scheduler diario más trabajo retrasado por cuenta; `FOR UPDATE SKIP LOCKED` | R-10 |

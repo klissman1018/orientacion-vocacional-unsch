@@ -66,7 +66,7 @@ Respuestas:
 | 422 `tutor_requerido` | Edad de 14 a 17 sin `declaracionTutor` |
 | 422 `validacion` | Errores por campo en `errors[]` |
 
-### `POST /auth/login` · público · throttle 20/min por IP · bloqueo 5 fallos / 15 min (IP y correo)
+### `POST /auth/login` · público · throttle 20/min por IP · límites de intentos fallidos (research R-06): correo + IP 5 → 15 min · IP 20 → 15 min · correo 50/h → retraso de 2 s y alerta
 
 Request: `{ "email": "ana@correo.com", "password": "clave1234" }`
 
@@ -76,7 +76,8 @@ Request: `{ "email": "ana@correo.com", "password": "clave1234" }`
 | **200** `SesionDto` con `scope = cancelar_eliminacion` | Cuenta `pendiente_eliminacion`: el token solo sirve para `GET /auth/sesion`, `POST /cuenta/eliminacion/cancelar` y `POST /auth/logout`. **No** se emite cookie de refresh |
 | 401 `credenciales_invalidas` | Correo inexistente, contraseña incorrecta o cuenta anonimizada. Mismo cuerpo y mismo tiempo de respuesta en todos los casos |
 | 403 `cuenta_suspendida` | Credenciales correctas, pero la cuenta está suspendida |
-| 429 `cuenta_bloqueada_temporalmente` + `Retry-After: <s>` | Bloqueo activo por IP o por correo (aunque la contraseña sea correcta) |
+| 429 `cuenta_bloqueada_temporalmente` + `Retry-After: <s>` | Bloqueo activo de la pareja correo + IP, o de la IP (aunque la contraseña sea correcta). **Nunca** por fallos de ese correo desde otras IP |
+| (cualquiera de las anteriores, +2 s) | Si el correo superó 50 fallos en 1 hora desde todas las IP, la respuesta se retrasa 2 s y se registra `alerta_intentos_masivos`; no hay bloqueo |
 
 ### `POST /auth/refresh` · cookie `rt` · `Origin` en la lista blanca
 
@@ -153,9 +154,15 @@ Request: `{ "password": "..." }`. **202** `{ "fechaAnonimizacion": "2026-12-04T1
 
 ## Catálogo mínimo (módulo `catalogo`)
 
-### `GET /carreras/opciones` · público · *edge* `public, s-maxage=300, stale-while-revalidate=60` + Redis 5 min (clave `catalogo:{universidad}:opciones`)
+### `GET /carreras/opciones` · público · *edge* `public, s-maxage=300, stale-while-revalidate=60` + Redis 5 min (clave `catalogo:{universidad}:opciones:p{pagina}:t{tamano}`)
 
-Query: `universidad` (slug). **200** `{ "items": [{ "id": "…", "nombre": "Ingeniería de Sistemas", "areaAcademica": "ingenierias" }] }`. Solo carreras activas, ordenadas por nombre. Lista acotada (< 100); no se pagina, porque es un catálogo de opciones y no un listado de registros.
+Query: `universidad` (slug), `pagina` (≥ 1, por defecto 1), `tamano` (1–100, por defecto 100). Paginado (principio VI).
+**200**:
+```json
+{ "items": [{ "id": "…", "nombre": "Ingeniería de Sistemas", "areaAcademica": "ingenierias" }],
+  "pagina": 1, "tamano": 100, "total": 31 }
+```
+Solo carreras activas, ordenadas por nombre. `tamano` > 100 → 422 `validacion`. El frontend pide la primera página y, si `total > tamano`, las siguientes.
 
 ---
 

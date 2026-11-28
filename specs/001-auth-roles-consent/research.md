@@ -49,15 +49,15 @@ Cada decisión sigue el formato *Decisión → Justificación → Alternativas d
 ## R-06 · Bloqueo por intentos fallidos y rate limiting
 
 - **Decisión**:
-  - **Bloqueo de inicio de sesión** (`IntentosLoginService`), con un script Lua atómico en Redis:
-    - `login:fail:ip:{ip}` y `login:fail:email:{sha256(email)}`: `INCR` y, en el primer fallo, `EXPIRE 900`.
-    - Al llegar a 5 fallos se crea `login:lock:{tipo}:{valor}` con TTL de 900 s. Mientras exista, se responde **429** con `Retry-After`, incluso si la contraseña es correcta (SC-005).
-    - Un inicio de sesión exitoso borra el contador del correo y el de la IP.
-    - El correo se guarda como hash para no dejar datos personales en Redis.
+  - **Límites de intentos fallidos** (`IntentosLoginService`), con un script Lua atómico en Redis. El correo siempre se guarda como `sha256(correo normalizado)` (`{eh}`), para no dejar datos personales en Redis.
+    1. **Correo + IP**: `login:fail:par:{eh}:{ip}` (`INCR`, `EXPIRE 900` en el primer fallo). Al llegar a **5** se crea `login:lock:par:{eh}:{ip}` (TTL 900 s). Mientras exista, ese correo desde esa IP recibe **429** con `Retry-After`, aunque la contraseña sea correcta (SC-005).
+    2. **IP sobre cualquier correo**: `login:fail:ip:{ip}` (ventana de 900 s). Al llegar a **20** se crea `login:lock:ip:{ip}` (TTL 900 s): esa IP recibe 429 con cualquier correo. Frena el *credential stuffing* desde un mismo origen.
+    3. **Correo desde todas las IP**: `login:fail:email:{eh}` (ventana de 3600 s). Al llegar a **50**, **no se bloquea**: cada intento con ese correo, correcto o no y desde cualquier IP, espera **2 s** antes de responder (`setTimeout` no bloqueante). La primera vez que se supera el umbral en la ventana se registra `alerta_intentos_masivos` en `auditoria` (con `SET NX` en `login:alerta:{eh}` para no repetirla) y un *warning* en el log.
+  - Un inicio de sesión exitoso borra el contador **par** y resta su aporte al de la IP. No borra el contador por correo, para que un ataque en curso siga detectándose.
   - **Rate limiting general** con `@nestjs/throttler` y almacenamiento compartido en Redis (`@nest-lab/throttler-storage-redis`): 100 peticiones por minuto por IP en la API; 10 por minuto en `/auth/registro`; 20 por minuto en `/auth/login`.
   - **IP real**: Express con `trust proxy` configurado (`TRUST_PROXY_HOPS`). En producción se usa `CF-Connecting-IP` si la petición viene de Cloudflare.
-- **Justificación**: el bloqueo por correo impide probar contraseñas de una misma cuenta desde muchas IP; como dura solo 15 minutos, un atacante no puede bloquear a un usuario de forma indefinida (caso límite de la especificación). El almacenamiento en Redis es compartido entre réplicas (principio IX).
-- **Alternativas**: contador en PostgreSQL (escrituras en cada intento); solo throttler (no implementa "5 fallos **consecutivos**" ni el bloqueo de 15 minutos).
+- **Justificación**: ningún límite depende **solo** del correo, así que un atacante desde otra IP no puede bloquear al titular (caso límite de la especificación, FR-015). Lo peor que consigue es un retraso de 2 s para el titular mientras dure el ataque masivo. El límite por IP y el retraso por correo frenan la fuerza bruta distribuida, y la alerta permite que el equipo reaccione. Todos los contadores viven en Redis y son compartidos entre réplicas (principio IX).
+- **Alternativas**: bloqueo por correo de 15 minutos (permite bloquear a cualquier usuario de forma indefinida repitiendo 5 fallos cada 15 minutos); CAPTCHA tras N fallos (otra dependencia externa y peor accesibilidad para F01); contador en PostgreSQL (escrituras en cada intento); solo throttler (no implementa los fallos **consecutivos** por pareja).
 
 ## R-07 · Autorización: roles, propiedad y universidad
 
