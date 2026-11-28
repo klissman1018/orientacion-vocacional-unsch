@@ -1,47 +1,34 @@
 <!--
 Sync Impact Report
 ===================
-Version change: N/A (template, sin versión previa) → 1.0.0
-Ratificación inicial del proyecto. Todos los placeholders del template fueron reemplazados.
+Version change: 1.0.0 → 1.1.0 (MINOR: expansión material de guías existentes)
 
-Principios establecidos (12):
-  I.    Arquitectura Modular por Dominios
-  II.   Multi-Universidad (Multi-Tenant) desde el Inicio
-  III.  API REST sin Estado (Stateless)
-  IV.   Escalabilidad Horizontal
-  V.    Procesamiento Asíncrono
-  VI.   Gestión de Datos
-  VII.  Caché en Dos Niveles
-  VIII. Pruebas Obligatorias (NO NEGOCIABLE)
-  IX.   Seguridad y Privacidad
-  X.    Observabilidad
-  XI.   Recomendaciones Explicables
-  XII.  Experiencia de Usuario
+Principios modificados (sin renombrar):
+  IV.   Escalabilidad Horizontal — se añade la excepción de latencia p95 < 1 s para
+        los endpoints que calculan hashes de contraseñas (registro, inicio de sesión,
+        cambio de contraseña); la meta general p95 < 500 ms se mantiene.
+  VIII. Pruebas Obligatorias — las pruebas unitarias usan Jest en el backend y Vitest
+        en el frontend; los umbrales de k6 reflejan la excepción del Principio IV.
 
-Secciones añadidas:
-  - Restricciones Tecnológicas
-  - Flujo de Trabajo de Desarrollo
-  - Gobernanza
-
-Secciones eliminadas: ninguna (template base sin contenido previo)
+Secciones añadidas: ninguna
+Secciones eliminadas: ninguna
 
 Templates revisados para consistencia:
-  ✅ .specify/templates/plan-template.md — genérico, el gate "Constitution Check" se
-     completa dinámicamente a partir de este archivo en tiempo de /speckit-plan. Sin
-     cambios necesarios.
-  ✅ .specify/templates/spec-template.md — genérico y agnóstico de stack/principios.
-     Sin cambios necesarios.
-  ✅ .specify/templates/tasks-template.md — categorías de fases (Setup, Foundational,
-     User Stories, Polish) ya acomodan tareas de pruebas, seguridad y observabilidad
-     derivadas de los nuevos principios. Sin cambios necesarios.
-  ✅ .specify/templates/checklist-template.md — genérico. Sin cambios necesarios.
-  ✅ Comandos en .claude/skills/speckit-*/SKILL.md — no contienen referencias a
-     nombres de principios específicos del template anterior. Sin cambios necesarios.
-  ⚠ README.md / docs/quickstart.md — no existen aún en el repositorio; se recomienda
-     crearlos en una fase posterior referenciando esta constitución.
+  ✅ .specify/templates/plan-template.md — genérico; sin cambios necesarios.
+  ✅ .specify/templates/spec-template.md — genérico; sin cambios necesarios.
+  ✅ .specify/templates/tasks-template.md — genérico; sin cambios necesarios.
+  ✅ .specify/templates/checklist-template.md — genérico; sin cambios necesarios.
+  ⚠ specs/001-auth-roles-consent/plan.md — su "Complexity Tracking" justifica como
+     desviaciones lo que ahora está permitido (Vitest, p95 < 1 s); conviene
+     actualizar la Constitution Check a v1.1.0 y vaciar esa tabla.
+  ⚠ specs/001-auth-roles-consent/research.md (R-02, R-16) — remiten a Complexity
+     Tracking; actualizar la referencia a la constitución v1.1.0.
+  ⚠ docs/02-arquitectura-alto-nivel.md (CI: "Jest + cobertura") y
+     docs/04-arquitectura-bajo-nivel.md §10 (pirámide de pruebas) — mencionar
+     Vitest en el frontend y la excepción de latencia.
+  ⚠ docs/01-analisis-requerimientos.md RNF-01 — añadir la excepción p95 < 1 s.
 
-Follow-up TODOs: ninguno. Todos los placeholders fueron resueltos con valores
-concretos provistos por el usuario.
+Follow-up TODOs: ninguno en este archivo.
 -->
 
 # Sistema Inteligente de Orientación Vocacional y Académico (UNSCH) Constitution
@@ -93,11 +80,16 @@ desplegada en Cloudflare Pages. Toda configuración de entorno (credenciales,
 endpoints, feature flags) se provee mediante variables de entorno, siguiendo
 los principios de la metodología de las doce factores (12-factor app). La
 meta de capacidad del sistema es soportar 500 usuarios concurrentes durante
-temporada de admisión con latencia p95 < 500 ms.
+temporada de admisión con latencia p95 < 500 ms. Como única excepción, los
+endpoints que calculan hashes de contraseñas (registro, inicio de sesión y
+cambio de contraseña) tienen una meta de p95 < 1 s, por el costo intencional
+de bcrypt exigido en el Principio IX.
 
 **Rationale**: La temporada de admisión concentra picos de tráfico predecibles
 pero intensos; el sistema debe poder escalar añadiendo réplicas sin cambios de
-código ni configuración embebida.
+código ni configuración embebida. La excepción para el hash de contraseñas
+evita debilitar el costo de bcrypt solo para cumplir una meta de latencia
+pensada para operaciones sin cómputo criptográfico deliberado.
 
 ### V. Procesamiento Asíncrono
 
@@ -142,11 +134,13 @@ invalidación— y hace auditable el comportamiento de caché de todo el sistema
 ### VIII. Pruebas Obligatorias (NO NEGOCIABLE)
 
 Ninguna funcionalidad se considera terminada sin sus pruebas. El sistema MUST
-contar con: pruebas unitarias con Jest (cobertura mínima del 70% en servicios
-de dominio), pruebas de integración con Supertest contra una base PostgreSQL
-de prueba, pruebas E2E con Playwright para los flujos críticos (registro y
-login, test vocacional, generación de recomendaciones), y pruebas de carga con
-k6 que validen los umbrales de rendimiento (p95 < 500 ms, tasa de error < 1%).
+contar con: pruebas unitarias con Jest en el backend (cobertura mínima del 70%
+en servicios de dominio) y con Vitest en el frontend, pruebas de integración
+con Supertest contra una base PostgreSQL de prueba, pruebas E2E con Playwright
+para los flujos críticos (registro y login, test vocacional, generación de
+recomendaciones), y pruebas de carga con k6 que validen los umbrales de
+rendimiento (p95 < 500 ms en general y p95 < 1 s en los endpoints que calculan
+hashes de contraseñas, según el Principio IV; tasa de error < 1%).
 
 **Rationale**: Al tratarse de un sistema que produce orientación sobre
 decisiones de vida importantes (elección de carrera) y maneja datos sensibles,
@@ -266,5 +260,5 @@ revisar la consistencia de `plan-template.md`, `spec-template.md`,
 Todo Pull Request MUST verificar cumplimiento con esta constitución como parte
 de su revisión; una violación no justificada bloquea el merge.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-25
+**Version**: 1.1.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-27
 </content>
