@@ -36,28 +36,28 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 **Purpose**: monorepo, herramientas y entornos locales.
 
-- [ ] T001 Crear `package.json` raíz con npm workspaces (`backend`, `frontend`), `engines.node >=22.12` y los scripts `dev` (API + worker + Vite con `concurrently`), `lint`, `format`, `build`, `test:unit`, `test:integration` y `test:e2e`; además `.nvmrc` (22) y `.editorconfig`.
-- [ ] T002 [P] Crear `.prettierrc` (singleQuote, trailingComma all, printWidth 100) y `.prettierignore` en la raíz.
-- [ ] T003 Crear `eslint.config.mjs` en la raíz con typescript-eslint, eslint-plugin-react-hooks, eslint-config-prettier y una regla `no-restricted-imports` que impida importar `backend/src/modules/*/{api,application,domain,infrastructure}/**` desde otro módulo (solo su `index.ts`); también impide que `domain/` importe `@nestjs/*` o `@prisma/*` (principio I).
-- [ ] T004 [P] Crear `docker-compose.yml` con `postgres:16` (BD `orientacion`, healthcheck) y `redis:7` (healthcheck, `appendonly yes`), más el perfil `replicas` con 2 servicios API y `nginx` como balanceador, usando `docker/nginx-replicas.conf`.
-- [ ] T005 [P] Crear `docker-compose.test.yml` con PostgreSQL (BD `orientacion_test`, tmpfs) y Redis efímeros en los puertos 5433 y 6380.
-- [ ] T006 [P] Crear `.env.example` con todas las variables y comentarios:
+- [x] T001 Crear `package.json` raíz con npm workspaces (`backend`, `frontend`), `engines.node >=22.12` y los scripts `dev` (API + worker + Vite con `concurrently`), `lint`, `format`, `build`, `test:unit`, `test:integration` y `test:e2e`; además `.nvmrc` (22) y `.editorconfig`.
+- [x] T002 [P] Crear `.prettierrc` (singleQuote, trailingComma all, printWidth 100) y `.prettierignore` en la raíz.
+- [x] T003 Crear `eslint.config.mjs` en la raíz con typescript-eslint, eslint-plugin-react-hooks, eslint-config-prettier y una regla `no-restricted-imports` que impida importar `backend/src/modules/*/{api,application,domain,infrastructure}/**` desde otro módulo (solo su `index.ts`); también impide que `domain/` importe `@nestjs/*` o `@prisma/*` (principio I).
+- [x] T004 [P] Crear `docker-compose.yml` con `postgres:16` (BD `orientacion`, healthcheck) y `redis:7` (healthcheck, `appendonly yes`), más el perfil `replicas` con 2 servicios API y `nginx` como balanceador, usando `docker/nginx-replicas.conf`.
+- [x] T005 [P] Crear `docker-compose.test.yml` con PostgreSQL (BD `orientacion_test`, tmpfs) y Redis efímeros en los puertos 5433 y 6380.
+- [x] T006 [P] Crear `.env.example` con todas las variables y comentarios:
   - **Base**: `NODE_ENV`, `PORT`, `DATABASE_URL` (con `connection_limit`), `REDIS_URL`, `CORS_ORIGINS`, `TRUST_PROXY_HOPS`.
   - **Tokens**: `JWT_SECRET`, `JWT_ACCESS_TTL=900`, `REFRESH_TTL_DIAS=7`, `REFRESH_FAMILIA_MAX_DIAS=30`, `COOKIE_SECURE`, `BCRYPT_COST=12`, `UV_THREADPOOL_SIZE=8`.
   - **Bloqueo y eliminación**: `LOGIN_PAR_MAX=5`, `LOGIN_IP_MAX=20`, `LOGIN_EMAIL_MAX_HORA=50`, `LOGIN_BLOQUEO_SEG=900`, `LOGIN_RETRASO_MS=2000`, `LOGIN_LOCK_DISABLED`, `GRACIA_ELIMINACION_DIAS=7`.
   - **Universidad y administrador inicial**: `UNIVERSIDAD_POR_DEFECTO=unsch`, `ADMIN_INICIAL_EMAIL`, `ADMIN_INICIAL_PASSWORD`.
   - **Observabilidad y documentación**: `SENTRY_DSN`, `METRICS_TOKEN`, `SWAGGER_HABILITADO`, `WORKER_HEALTH_PORT`.
   - **Frontend**: `VITE_API_URL`.
-- [ ] T007 Crear el proyecto NestJS 11 en `backend/`:
+- [x] T007 Crear el proyecto NestJS 11 en `backend/`:
   - `package.json` con todas las dependencias de plan.md y los scripts `start:dev`, `start:worker:dev`, `start:prod`, `build`, `db:migrate`, `db:seed`, `test:unit`, `test:integration`, `legal:publicar` y `worker:anonimizar-ahora`.
   - `tsconfig.json` con `strict: true` y `tsconfig.build.json`.
   - `nest-cli.json` y un `src/main.ts` mínimo.
-- [ ] T008 [P] Crear `backend/jest.config.ts` (unitarias `src/**/*.spec.ts`, con `coverageThreshold` global del 70 % en `src/modules/**/domain/**` y `src/modules/**/application/**`), `backend/jest.integration.config.ts` (`test/**/*.e2e-spec.ts`, `runInBand`, `globalSetup` que ejecuta `prisma migrate deploy` sobre `orientacion_test`) y `backend/test/setup-integracion.ts`.
-- [ ] T009 Crear el proyecto Vite 7 + React 19 + TypeScript en `frontend/`: `package.json` con las dependencias de plan.md, `tsconfig.json` estricto, `index.html` (`lang="es"`, viewport, theme-color `#FF8A3D`) y `vite.config.ts` con proxy de `/api` a `http://localhost:3000`.
-- [ ] T010 [P] Crear `frontend/vitest.config.ts` (jsdom, `setupFiles: src/test/setup.ts`) y `frontend/src/test/setup.ts` con `@testing-library/jest-dom`.
-- [ ] T011 [P] Crear `frontend/playwright.config.ts` con el proyecto `Pixel 7` (Chromium), `webServer` que levanta la API compilada (`npm run start:prod -w backend`) y `vite preview`, `baseURL` y reporter HTML.
-- [ ] T012 [P] Actualizar `.gitignore` en la raíz: `node_modules/`, `dist/`, `coverage/`, `.env`, `playwright-report/`, `test-results/` y `*.log`.
-- [ ] T013 [P] Crear `tests/fixtures/reglas-validacion.json` con los casos válidos e inválidos de cada campo de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) (email, password, anioNacimiento con `anioActual` fijo, nombres, colegio, ciclo, emailTutor y q).
+- [x] T008 [P] Crear `backend/jest.config.ts` (unitarias `src/**/*.spec.ts`, con `coverageThreshold` global del 70 % en `src/modules/**/domain/**` y `src/modules/**/application/**`), `backend/jest.integration.config.ts` (`test/**/*.e2e-spec.ts`, `runInBand`, `globalSetup` que ejecuta `prisma migrate deploy` sobre `orientacion_test`) y `backend/test/setup-integracion.ts`.
+- [x] T009 Crear el proyecto Vite 7 + React 19 + TypeScript en `frontend/`: `package.json` con las dependencias de plan.md, `tsconfig.json` estricto, `index.html` (`lang="es"`, viewport, theme-color `#FF8A3D`) y `vite.config.ts` con proxy de `/api` a `http://localhost:3000`.
+- [x] T010 [P] Crear `frontend/vitest.config.ts` (jsdom, `setupFiles: src/test/setup.ts`) y `frontend/src/test/setup.ts` con `@testing-library/jest-dom`.
+- [x] T011 [P] Crear `frontend/playwright.config.ts` con el proyecto `Pixel 7` (Chromium), `webServer` que levanta la API compilada (`npm run start:prod -w backend`) y `vite preview`, `baseURL` y reporter HTML.
+- [x] T012 [P] Actualizar `.gitignore` en la raíz: `node_modules/`, `dist/`, `coverage/`, `.env`, `playwright-report/`, `test-results/` y `*.log`.
+- [x] T013 [P] Crear `tests/fixtures/reglas-validacion.json` con los casos válidos e inválidos de cada campo de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) (email, password, anioNacimiento con `anioActual` fijo, nombres, colegio, ciclo, emailTutor y q).
 
 ---
 

@@ -1,0 +1,207 @@
+{
+  "$comentario": "Casos compartidos de contracts/reglas-validacion.md (research R-15). Los usan los DTOs de class-validator (Jest) y los esquemas Zod (Vitest). Los casos se evalúan tras aplicar trim/minúsculas cuando la regla lo indica.",
+  "anioActual": 2026,
+  "email": {
+    "validos": [
+      "nombre@correo.com",
+      "ana.quispe+admision@unsch.edu.pe",
+      "luis_huaman@gmail.com",
+      "  Nombre@Correo.COM  ",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.dddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.pe"
+    ],
+    "invalidos": [
+      "",
+      "   ",
+      "nombre",
+      "nombre@",
+      "@correo.com",
+      "nombre@correo",
+      "nombre correo@correo.com",
+      "nombre@@correo.com",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd.pe"
+    ],
+    "normalizaciones": [
+      {
+        "entrada": "  Nombre@Correo.COM  ",
+        "salida": "nombre@correo.com"
+      },
+      {
+        "entrada": "ANA@UNSCH.EDU.PE",
+        "salida": "ana@unsch.edu.pe"
+      }
+    ]
+  },
+  "password": {
+    "$comentario": "≥ 8 caracteres, ≤ 72 bytes UTF-8, al menos una letra (p{L}) y un número (p{N}). Aplica también a nueva y passwordTemporal.",
+    "validos": [
+      "clave1234",
+      "ñandú2024",
+      "Huamanga 2026",
+      "a1b2c3d4",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "ñññññññññññññññññññññññññññññññññññ1"
+    ],
+    "invalidos": [
+      "",
+      "corta1",
+      "solotexto",
+      "12345678",
+      "        ",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "ññññññññññññññññññññññññññññññññññññ1"
+    ],
+    "reglas": [
+      {
+        "valor": "corta1",
+        "minimo": false,
+        "letra": true,
+        "numero": true
+      },
+      {
+        "valor": "solotexto",
+        "minimo": true,
+        "letra": true,
+        "numero": false
+      },
+      {
+        "valor": "12345678",
+        "minimo": true,
+        "letra": false,
+        "numero": true
+      },
+      {
+        "valor": "clave1234",
+        "minimo": true,
+        "letra": true,
+        "numero": true
+      }
+    ]
+  },
+  "rol": {
+    "validos": ["postulante", "estudiante"],
+    "invalidos": ["", "orientador", "administrador", "Postulante", "alumno"]
+  },
+  "anioNacimiento": {
+    "$comentario": "Entero; edad = anioActual − valor entre 14 y 100. Menor de 14 → código menor_de_14.",
+    "validos": [2012, 2010, 2009, 2008, 1990, 1926],
+    "invalidos": [2013, 2020, 1925, 1900, 2010.5, "2010", null],
+    "menoresDe14": [2013, 2016, 2026],
+    "requiereTutor": [2012, 2011, 2010, 2009],
+    "noRequiereTutor": [2008, 2000, 1926]
+  },
+  "declaracionTutor": {
+    "$comentario": "Debe ser true si la edad está entre 14 y 17; si falta → código tutor_requerido.",
+    "casos": [
+      {
+        "anioNacimiento": 2010,
+        "declaracionTutor": true,
+        "valido": true
+      },
+      {
+        "anioNacimiento": 2010,
+        "declaracionTutor": false,
+        "valido": false
+      },
+      {
+        "anioNacimiento": 2009,
+        "declaracionTutor": null,
+        "valido": false
+      },
+      {
+        "anioNacimiento": 2008,
+        "declaracionTutor": null,
+        "valido": true
+      },
+      {
+        "anioNacimiento": 2008,
+        "declaracionTutor": false,
+        "valido": true
+      }
+    ]
+  },
+  "emailTutor": {
+    "$comentario": "Opcional (vacío o ausente es válido); formato de correo; distinto del email del usuario tras normalizar.",
+    "emailUsuario": "ana@correo.com",
+    "validos": [null, "", "tutor@correo.com", "Papa.Quispe@Gmail.com"],
+    "invalidos": ["tutor@", "no-es-correo", "ana@correo.com", "  ANA@Correo.com "]
+  },
+  "consentimientoVersion": {
+    "validos": [1, 2, 15],
+    "invalidos": [0, -1, 1.5, "1", null]
+  },
+  "nombres": {
+    "$comentario": "Aplica a nombres y apellidos: trim; 1–80 caracteres; letras (con tildes y ñ), espacios, apóstrofo y guion.",
+    "validos": [
+      "Ana",
+      "José María",
+      "Ñahui",
+      "O'Brien",
+      "Quispe-Huamán",
+      "  Lucía  ",
+      "Ü",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ],
+    "invalidos": [
+      "",
+      "   ",
+      "Ana3",
+      "Juan_Pérez",
+      "Ana!",
+      "<script>",
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    ]
+  },
+  "colegioProcedencia": {
+    "validos": [
+      "IE",
+      "I.E. Mariscal Cáceres",
+      "Colegio N.° 38001 San Juan",
+      "  Nuestra Señora de Fátima  ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "invalidos": [
+      "",
+      "A",
+      "  A  ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  },
+  "carreraId": {
+    "$comentario": "Formato UUID; que la carrera exista y esté activa se comprueba contra la BD.",
+    "validos": ["0192f6a0-7b3c-7d4e-8f5a-1b2c3d4e5f60", "3f2504e0-4f89-11d3-9a0c-0305e82c3301"],
+    "invalidos": ["", "123", "no-es-uuid", "0192f6a0-7b3c-7d4e-8f5a-1b2c3d4e5f6"]
+  },
+  "ciclo": {
+    "validos": [1, 6, 12],
+    "invalidos": [0, 13, -1, 1.5, "3", null]
+  },
+  "preferencias": {
+    "modalidad": {
+      "validos": ["presencial", "semipresencial", "sin_preferencia"],
+      "invalidos": ["", "virtual", "Presencial"]
+    },
+    "sede": {
+      "validos": ["huamanga", "otra", "sin_preferencia"],
+      "invalidos": ["", "lima", "Huamanga"]
+    },
+    "notificaciones": {
+      "validos": [true, false],
+      "invalidos": ["true", 1, 0, null]
+    }
+  },
+  "q": {
+    "$comentario": "Búsqueda del administrador: trim; 2–100 caracteres.",
+    "validos": [
+      "an",
+      "Quispe",
+      "  ab  ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "invalidos": [
+      "",
+      "a",
+      "  a  ",
+      "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+  }
+}
