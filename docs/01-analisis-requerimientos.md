@@ -3,7 +3,7 @@
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
 **Asignatura:** Arquitectura de Software · **Docente:** Zapata Casaverde, Richard
 **Estudiante:** Yupanqui Bautista, Klissman (27200504)
-**Versión:** 1.0 · **Fecha:** 25/11/2026
+**Versión:** 1.1 · **Fecha:** 27/11/2026 (v1.0: 25/11/2026)
 **Criterios del docente que cubre:** 1 (Identificación del problema y requerimientos) y 2 (Análisis del sistema)
 
 ---
@@ -103,11 +103,11 @@ Prioridad según MoSCoW: **M** = Must (imprescindible para el MVP) · **S** = Sh
 | RF-01 | Usuarios | Registrar e iniciar sesión de postulantes, estudiantes, orientadores y administradores | Todos | M |
 | RF-02 | Usuarios | Completar y actualizar el perfil (intereses, habilidades, carrera, ciclo y preferencias, según el rol) | Postulante, Estudiante | M |
 | RF-03 | Usuarios | Aceptar términos y política de privacidad y registrar el consentimiento para el tratamiento de datos | Todos | M |
-| RF-04 | Evaluación | Resolver un cuestionario vocacional basado en intereses, habilidades y preferencias | Postulante | M |
-| RF-05 | Evaluación | Guardar el resultado de cada evaluación y consultar el historial | Postulante, Estudiante | M |
+| RF-04 | Evaluación | Resolver un cuestionario vocacional basado en intereses, habilidades y preferencias (test RIASEC de confirmación) | Postulante | S |
+| RF-05 | Evaluación | Guardar el resultado de cada evaluación y consultar el historial | Postulante, Estudiante | S |
 | RF-06 | Recomendaciones | Calcular el nivel de afinidad con las carreras registradas mediante reglas y ponderaciones configurables | Sistema | M |
 | RF-07 | Recomendaciones | Mostrar las carreras recomendadas con el porcentaje de afinidad y la explicación de los factores que influyeron | Postulante | M |
-| RF-08 | Catálogo | Mostrar la ficha de cada carrera: descripción, perfil, cursos, habilidades, áreas profesionales y campo laboral | Todos | M |
+| RF-08 | Catálogo | Mostrar la ficha de cada carrera en pestañas: resumen (qué hace, dónde trabaja, un día de trabajo), ramas de especialización, cursos por etapa, referentes y mentores | Todos | M |
 | RF-09 | Catálogo | Comparar dos carreras seleccionadas | Postulante, Estudiante | M |
 | RF-10 | Catálogo | Guardar carreras de interés | Postulante | S |
 | RF-11 | Acompañamiento | Registrar carrera, ciclo e intereses profesionales para recibir orientación sobre áreas de especialización | Estudiante | S |
@@ -123,7 +123,15 @@ Prioridad según MoSCoW: **M** = Must (imprescindible para el MVP) · **S** = Sh
 | RF-21 | Reportes | Visualizar resultados agregados y anonimizados: evaluaciones, carreras de mayor interés y uso de recursos | Orientador | S |
 | RF-22 | Administración | Gestionar usuarios, carreras, áreas, preguntas del test, reglas de ponderación, recursos, referentes y publicaciones | Administrador | M |
 | RF-23 | Administración | Gestionar universidades (multi-tenant): registrar una nueva universidad y su oferta sin cambios de código | Administrador | C |
+| RF-24 | Exploración guiada | Elegir lo que le apasiona de una lista de 10 opciones configurables y/o describirlo con sus propias palabras | Postulante, Estudiante | M |
+| RF-25 | Exploración guiada | Interpretar el texto libre del usuario y asociarlo a pasiones e intereses mediante palabras clave y sinónimos | Sistema | S |
+| RF-26 | Exploración guiada | Mostrar, una por una, las carreras parecidas a las pasiones elegidas y permitir marcarlas como "Me interesa" o "No es para mí" | Postulante, Estudiante | M |
+| RF-27 | Exploración guiada | Mostrar actividades reales de cada carrera de interés, permitir votarlas (sí / no) y actualizar la compatibilidad en tiempo real | Postulante, Estudiante | M |
+| RF-28 | Exploración guiada | Presentar la carrera más compatible con la explicación del camino seguido, el ranking de las demás y los siguientes pasos (test de confirmación, ficha, mentor) | Postulante, Estudiante | M |
+| RF-29 | Administración | Gestionar las pasiones, sus palabras clave y las actividades de cada carrera | Administrador | M |
 
+> **Cambio v1.1 (27/11/2026):** tras validar los prototipos, el flujo principal pasa a ser la **exploración guiada** (RF-24 a RF-29): el joven parte de lo que le apasiona y llega a su carrera compatible votando carreras y actividades. El test RIASEC (RF-04, RF-05) se mantiene como **paso de confirmación** opcional y baja a prioridad *Should*.
+>
 > **Nota de trazabilidad:** RF-01 a RF-22 corresponden a los 21 requerimientos del documento de propuesta. El requerimiento de "múltiples usuarios concurrentes, autenticación, autorización por roles, validación y protección de datos" se reclasificó como no funcional (RNF-01 a RNF-09). RF-03 y RF-23 se agregan para cumplir los principios II y IX de la constitución del proyecto.
 
 ---
@@ -166,6 +174,8 @@ Todos los RNF son **medibles** y se verifican con una prueba concreta.
 | RN-07 | Los reportes del orientador nunca muestran datos personales identificables; solo agregados con un mínimo de 5 registros por grupo. |
 | RN-08 | Toda entidad de catálogo pertenece a una universidad (`universidad_id`). |
 | RN-09 | El usuario puede solicitar la eliminación de su cuenta y de sus datos personales. |
+| RN-10 | La compatibilidad de la exploración guiada combina la similitud entre pasiones y carrera, el voto "Me interesa" y la proporción de actividades votadas como "sí"; si el usuario también hizo el test RIASEC, su resultado se suma como un factor más. |
+| RN-11 | El usuario puede cambiar sus votos en cualquier momento; la compatibilidad se recalcula. |
 
 ---
 
@@ -187,6 +197,11 @@ Todos los RNF son **medibles** y se verifican con una prueba concreta.
 | HU-12 | Como **orientador**, quiero ver qué carreras generan mayor interés. | Gráficos agregados por periodo; sin datos personales | RF-21 |
 | HU-13 | Como **administrador**, quiero ajustar las ponderaciones del test sin programar. | Edición de pesos; versión nueva de reglas; vista previa | RF-22 |
 | HU-14 | Como **administrador**, quiero aprobar o rechazar ofertas de mentoría. | Lista de pendientes; aprobación o rechazo con motivo | RF-17, RF-22 |
+| HU-15 | Como **postulante**, quiero empezar eligiendo lo que me apasiona o escribiéndolo con mis palabras. | 10 opciones con selección múltiple; campo de texto libre; continuar con al menos una pasión o texto | RF-24, RF-25 |
+| HU-16 | Como **postulante**, quiero revisar una por una las carreras parecidas y marcar las que me interesan. | Tarjeta por carrera con descripción y coincidencias; votos "Me interesa" / "No es para mí"; lista de estado | RF-26 |
+| HU-17 | Como **postulante**, quiero saber si me veo haciendo las actividades de una carrera. | 5 actividades por carrera; voto sí / no; medidor de compatibilidad que cambia al votar | RF-27 |
+| HU-18 | Como **postulante**, quiero ver mi carrera compatible y por qué. | Carrera con % y los 3 pasos que llevaron a ella; ranking de las demás; botones de test, ficha y mentor | RF-28 |
+| HU-19 | Como **postulante**, quiero conocer las ramas, cursos, referentes y mentores de mi carrera. | Ficha con 4 pestañas; rama que encaja destacada; botones de guardar y comparar | RF-08, RF-15, RF-16 |
 
 ---
 
@@ -211,13 +226,15 @@ flowchart LR
         UC9(Ver reportes agregados)
         UC10(Administrar catálogos y reglas)
         UC11(Aprobar ofertas de apoyo)
+        UC12(Explorar según lo que me apasiona)
     end
 
-    P --- UC1 & UC2 & UC3 & UC4 & UC5 & UC7
-    E --- UC1 & UC2 & UC5 & UC6 & UC7 & UC8
+    P --- UC1 & UC2 & UC12 & UC3 & UC4 & UC5 & UC7
+    E --- UC1 & UC2 & UC12 & UC5 & UC6 & UC7 & UC8
     O --- UC1 & UC8 & UC9
     A --- UC1 & UC10 & UC11
     UC3 -. include .-> UC4
+    UC12 -. include .-> UC4
 ```
 
 ---
@@ -229,10 +246,11 @@ Cada funcionalidad pasará por el ciclo completo de Spec Kit: `/speckit-specify`
 | Orden | Funcionalidad (feature) | Requerimientos | Prioridad | Entrega |
 |---|---|---|---|---|
 | F01 | Autenticación, roles, perfiles y consentimiento | RF-01, RF-02, RF-03 | M | **MVP** |
-| F02 | Administración del catálogo base (universidad, carreras, áreas, preguntas, ponderaciones) y datos semilla de la UNSCH | RF-22 | M | **MVP** |
-| F03 | Catálogo y comparación de carreras | RF-08, RF-09, RF-10 | M | **MVP** |
-| F04 | Evaluación vocacional e historial | RF-04, RF-05 | M | **MVP** |
+| F02 | Administración del catálogo base (universidad, carreras, áreas, pasiones, actividades, ponderaciones) y datos semilla de la UNSCH | RF-22, RF-29 | M | **MVP** |
+| F03 | Catálogo, ficha y comparación de carreras | RF-08, RF-09, RF-10 | M | **MVP** |
+| F04 | Exploración guiada (pasiones → carreras → actividades → conclusión) | RF-24, RF-25, RF-26, RF-27, RF-28 | M | **MVP** |
 | F05 | Motor de recomendaciones explicables | RF-06, RF-07 | M | **MVP** |
+| F05b | Test vocacional RIASEC de confirmación e historial | RF-04, RF-05 | S | Versión 1.1 |
 | F06 | Acompañamiento académico y plan de desarrollo | RF-11, RF-12 | S | Versión 1.1 |
 | F07 | Biblioteca de recursos y referentes | RF-13, RF-14, RF-15 | S | Versión 1.1 |
 | F08 | Comunidad, mentorías y aprobación | RF-16, RF-17 | S | Versión 1.1 |
@@ -241,7 +259,7 @@ Cada funcionalidad pasará por el ciclo completo de Spec Kit: `/speckit-specify`
 | F11 | Reportes del orientador | RF-21 | S | Versión 1.2 |
 | F12 | Gestión multi-universidad | RF-23 | C | Futuro |
 
-**Justificación del orden:** F01 y F02 son la base de la que dependen las demás (usuarios y datos de catálogo). F03 a F05 forman el flujo de valor principal del postulante (explorar, evaluarse y recibir recomendaciones), que también es el escenario crítico para las pruebas E2E y de carga. Las funcionalidades del estudiante, la comunidad y los reportes se agregan después sobre una base ya probada.
+**Justificación del orden:** F01 y F02 son la base de la que dependen las demás (usuarios y datos de catálogo). F03 a F05 forman el flujo de valor principal del postulante (elegir lo que le apasiona, explorar carreras y actividades y recibir su carrera compatible), que también es el escenario crítico para las pruebas E2E y de carga. Las funcionalidades del estudiante, la comunidad y los reportes se agregan después sobre una base ya probada.
 
 ---
 

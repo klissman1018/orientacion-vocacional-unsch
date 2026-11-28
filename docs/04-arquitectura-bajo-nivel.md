@@ -1,7 +1,7 @@
 # 04 · Arquitectura de Bajo Nivel
 
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
-**Versión:** 1.0 · **Fecha:** 27/11/2026
+**Versión:** 1.1 · **Fecha:** 27/11/2026
 **Criterios del docente que cubre:** 2 (Análisis y diseño del sistema) y 3 (Arquitectura de bajo nivel)
 **Documentos relacionados:** `docs/02-arquitectura-alto-nivel.md` (contenedores y módulos) · `docs/03-modelo-datos.md` (tablas)
 
@@ -153,12 +153,18 @@ afinidad(u, c) = 100 × Σ  wₖ · sₖ(u, c)        con  Σ wₖ = 1
 
 | Factor *k* | Puntaje parcial sₖ | Cálculo | Peso inicial wₖ |
 |---|---|---|---|
-| Intereses (RIASEC) | `s_int` | **Similitud coseno** entre el vector de 6 dimensiones del usuario (puntajes del test) y el perfil RIASEC de la carrera | 0,50 |
-| Habilidades | `s_hab` | Coincidencia ponderada: Σ(nivel del usuario ÷ 5 × peso de la habilidad en la carrera) ÷ Σ pesos | 0,30 |
-| Preferencias | `s_pref` | Proporción de preferencias declaradas que la carrera cumple (área académica, modalidad, etc.) | 0,20 |
+| Pasiones *(exploración)* | `s_pas` | Coincidencia ponderada entre las pasiones que eligió (o escribió) el usuario y las pasiones asociadas a la carrera (`carrera_pasiones`) | 0,30 |
+| Actividades *(exploración)* | `s_act` | Proporción ponderada de actividades de la carrera que el usuario votó con "sí" | 0,35 |
+| Intereses RIASEC *(test)* | `s_int` | **Similitud coseno** entre el vector de 6 dimensiones del usuario (puntajes del test) y el perfil RIASEC de la carrera | 0,20 |
+| Habilidades | `s_hab` | Coincidencia ponderada: Σ(nivel del usuario ÷ 5 × peso de la habilidad en la carrera) ÷ Σ pesos | 0,10 |
+| Preferencias | `s_pref` | Proporción de preferencias declaradas que la carrera cumple (área académica, modalidad, etc.) | 0,05 |
 | Historial *(F09)* | `s_hist` | Señal por carreras vistas o guardadas, con decaimiento temporal | 0,00 (se activa en F09) |
 
 Los pesos se leen de la **regla de ponderación activa** (`reglas_ponderacion`), configurable por el administrador sin tocar el código.
+
+**Factores sin datos (renormalización):** si el usuario aún no tiene datos de un factor (por ejemplo, no hizo el test RIASEC), su peso se reparte entre los demás en proporción: `w'ₖ = wₖ ÷ Σ w disponibles`. Así la compatibilidad siempre está entre 0 y 100 y crece en precisión a medida que el usuario aporta más información.
+
+**Votos de la exploración guiada (RN-10, RN-11):** una carrera marcada como "No es para mí" sale del ranking; una marcada como "Me interesa" pasa a la etapa de actividades. Cada voto recalcula la compatibilidad de esa carrera en el momento, lo que alimenta el medidor que ve el usuario.
 
 **Similitud coseno (intereses):**
 
@@ -208,6 +214,12 @@ classDiagram
     class EstrategiaPreferencias {
         +puntuar(perfil, carrera) PuntajeParcial
     }
+    class EstrategiaPasiones {
+        +puntuar(perfil, carrera) PuntajeParcial
+    }
+    class EstrategiaActividades {
+        +puntuar(perfil, carrera) PuntajeParcial
+    }
     class EstrategiaHistorial {
         +puntuar(perfil, carrera) PuntajeParcial
     }
@@ -228,6 +240,8 @@ classDiagram
         +habilidades: Map~string, number~
         +preferencias: Preferencias
         +historial: SenalHistorial[]
+        +pasiones: string[]
+        +votosActividades: Map~string, boolean~
     }
 
     class PerfilCarrera {
@@ -235,6 +249,8 @@ classDiagram
         +vectorRiasec: number[6]
         +habilidades: Map~string, number~
         +atributos: AtributosCarrera
+        +pasiones: Map~string, number~
+        +actividades: Actividad[]
     }
 
     class PuntajeParcial {
@@ -270,6 +286,8 @@ classDiagram
     EstrategiaAfinidad <|.. EstrategiaHabilidades
     EstrategiaAfinidad <|.. EstrategiaPreferencias
     EstrategiaAfinidad <|.. EstrategiaHistorial
+    EstrategiaAfinidad <|.. EstrategiaPasiones
+    EstrategiaAfinidad <|.. EstrategiaActividades
     EstrategiaAfinidad ..> PerfilUsuario
     EstrategiaAfinidad ..> PerfilCarrera
     EstrategiaAfinidad ..> PuntajeParcial

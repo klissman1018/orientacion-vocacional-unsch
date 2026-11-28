@@ -1,7 +1,7 @@
 # 03 · Modelo de Datos
 
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
-**Versión:** 1.0 · **Fecha:** 27/11/2026
+**Versión:** 1.1 · **Fecha:** 27/11/2026
 **Criterios del docente que cubre:** 2 (Análisis y diseño del sistema) y 9 (Escalabilidad de la base de datos)
 **Motor:** PostgreSQL 16 · **ORM:** Prisma · **Documentos relacionados:** `docs/01-analisis-requerimientos.md`, `docs/02-arquitectura-alto-nivel.md`
 
@@ -24,7 +24,7 @@
 
 ## 2. Vista general por dominios
 
-El modelo tiene **37 tablas** agrupadas según los módulos de la arquitectura. Para que los diagramas sean legibles, se presentan por dominio; las relaciones entre dominios se indican con la tabla de origen.
+El modelo tiene **45 tablas** agrupadas según los módulos de la arquitectura. Para que los diagramas sean legibles, se presentan por dominio; las relaciones entre dominios se indican con la tabla de origen.
 
 ```mermaid
 flowchart LR
@@ -34,6 +34,9 @@ flowchart LR
     U --> B
     U --> M[Comunidad, notificaciones<br/>y auditoría · 6 tablas]
     C --> M
+    C --> X[Exploración guiada<br/>8 tablas]
+    U --> X
+    X --> E
 ```
 
 > La tabla `universidades` (dominio Catálogo) es la raíz del modelo multi-tenant.
@@ -435,6 +438,85 @@ erDiagram
 
 > `eventos_interaccion` alimenta la personalización por historial (RF-19) y los reportes (RF-21). Es la tabla con mayor volumen de escritura, por eso se particiona por mes (sección 6.5).
 
+### 3.6 Dominio Exploración guiada (pasiones, actividades y votos)
+
+Soporta el flujo principal validado con los prototipos: el usuario elige lo que le apasiona (o lo escribe), vota las carreras parecidas y luego las actividades de cada una, hasta llegar a su carrera compatible.
+
+```mermaid
+erDiagram
+    universidades ||--o{ pasiones : define
+    pasiones ||--o{ pasion_palabras : "se reconoce por"
+    pasiones ||--o{ carrera_pasiones : ""
+    carreras ||--o{ carrera_pasiones : "se relaciona con"
+    carreras ||--o{ actividades_carrera : "incluye"
+    usuarios ||--o{ exploraciones : realiza
+    exploraciones ||--o{ exploracion_pasiones : "elige"
+    pasiones ||--o{ exploracion_pasiones : ""
+    exploraciones ||--o{ exploracion_carreras : "vota"
+    carreras ||--o{ exploracion_carreras : ""
+    exploraciones ||--o{ exploracion_actividades : "vota"
+    actividades_carrera ||--o{ exploracion_actividades : ""
+
+    pasiones {
+        uuid id PK
+        uuid universidad_id FK
+        text texto "Usar la computadora y la tecnología"
+        text icono
+        enum dimension "R, I, A, S, E, C"
+        int orden
+        bool activa
+    }
+    pasion_palabras {
+        uuid pasion_id PK, FK
+        text palabra PK "programar, robots, apps..."
+    }
+    carrera_pasiones {
+        uuid carrera_id PK, FK
+        uuid pasion_id PK, FK
+        decimal peso "0 a 1"
+    }
+    actividades_carrera {
+        uuid id PK
+        uuid carrera_id FK
+        text texto "Programar una app para tu comunidad"
+        uuid area_id FK "rama relacionada, opcional"
+        decimal peso
+        int orden
+    }
+    exploraciones {
+        uuid id PK
+        uuid usuario_id FK
+        text texto_libre "lo que escribió el usuario"
+        enum estado "pasiones, carreras, actividades, completada"
+        uuid carrera_resultado_id FK
+        timestamptz iniciada_at
+        timestamptz completada_at
+    }
+    exploracion_pasiones {
+        uuid exploracion_id PK, FK
+        uuid pasion_id PK, FK
+        enum origen "seleccion, texto_libre"
+    }
+    exploracion_carreras {
+        uuid exploracion_id PK, FK
+        uuid carrera_id PK, FK
+        enum voto "me_interesa, descartada"
+        decimal similitud "pasiones vs carrera"
+        decimal compatibilidad "0 a 100"
+        timestamptz votada_at
+    }
+    exploracion_actividades {
+        uuid exploracion_id PK, FK
+        uuid actividad_id PK, FK
+        bool me_gusta
+        timestamptz votada_at
+    }
+```
+
+> **Texto libre (RF-25):** el texto se normaliza (minúsculas, sin tildes) y se compara con `pasion_palabras`; cada coincidencia agrega la pasión con `origen = texto_libre`. Es simple, explicable y no requiere entrenar modelos; en una versión futura puede reemplazarse por *embeddings* semánticos.
+>
+> **Ramas y referentes** de la ficha de carrera ya existen: `areas_profesionales` (ramas) y `referentes` + `referente_areas` (dominio 3.4).
+
 ---
 
 ## 4. Diccionario de datos resumido
@@ -460,6 +542,9 @@ erDiagram
 | Acompañamiento | `planes_desarrollo`, `plan_items` | Plan personalizado del estudiante | RF-11, RF-12 |
 | Comunidad | `ofertas_apoyo` | Ofertas sujetas a aprobación | RF-17, RN-01, RN-06 |
 | | `publicaciones`, `inscripciones` | Mentorías, talleres y oportunidades | RF-16 |
+| Exploración | `pasiones`, `pasion_palabras` | Las 10 opciones de "¿Qué te gusta hacer?" y sus palabras clave | RF-24, RF-25, RF-29 |
+| | `carrera_pasiones`, `actividades_carrera` | Relación carrera–pasión y actividades reales de cada carrera | RF-26, RF-27, RF-29 |
+| | `exploraciones`, `exploracion_pasiones`, `exploracion_carreras`, `exploracion_actividades` | Recorrido del usuario y sus votos | RF-24 a RF-28, RN-10, RN-11 |
 | Soporte | `notificaciones` | Bandeja de notificaciones | RF-20 |
 | | `eventos_interaccion` | Señales para personalizar y reportar | RF-19, RF-21 |
 | | `auditoria` | Registro de acciones administrativas | RF-22, RNF-08 |
@@ -512,6 +597,9 @@ Son volúmenes manejables para PostgreSQL. El reto real son los **picos de concu
 | `recursos_usuario` | `(usuario_id, favorito)` | Favoritos del usuario |
 | `eventos_interaccion` | `(usuario_id, created_at)` en cada partición | Historial para personalización |
 | `refresh_tokens` | `(token_hash)` UNIQUE | Validación del refresh token |
+| `exploraciones` | `(usuario_id, iniciada_at DESC)` | Retomar la última exploración |
+| `carrera_pasiones` | `(pasion_id, peso DESC)` | Carreras parecidas a las pasiones elegidas |
+| `pasion_palabras` | `(palabra)` | Interpretar el texto libre |
 
 > Las consultas se verificarán con `EXPLAIN ANALYZE` durante el desarrollo; un índice que no se usa se elimina, porque cada índice encarece las escrituras.
 
@@ -606,5 +694,7 @@ Los reportes del orientador (RF-21) no consultan tablas transaccionales en tiemp
 | Universidad UNSCH, facultades y carreras | Prospecto de admisión y portal institucional de la UNSCH |
 | Perfil RIASEC de cada carrera (`carrera_dimensiones`) | Elaboración propia, validada con un orientador |
 | Cuestionario vocacional v1 (≈ 60 preguntas) | Adaptación del modelo RIASEC de Holland |
-| Regla de ponderación v1 | Intereses 50 % · Habilidades 30 % · Preferencias 20 % (ajustable por el administrador) |
+| Pasiones (10) con palabras clave | Elaboración propia a partir de los prototipos aprobados |
+| Actividades por carrera (≈ 5 cada una) | Elaboración propia, validada con estudiantes y docentes de cada escuela |
+| Regla de ponderación v1 | Ver `docs/04-arquitectura-bajo-nivel.md` § 4.1 (ajustable por el administrador) |
 | Usuario administrador inicial | Variable de entorno en el primer despliegue |

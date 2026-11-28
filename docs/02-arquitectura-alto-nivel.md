@@ -1,7 +1,7 @@
 # 02 · Arquitectura de Alto Nivel
 
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
-**Versión:** 1.0 · **Fecha:** 25/11/2026
+**Versión:** 1.1 · **Fecha:** 27/11/2026 (v1.0: 25/11/2026)
 **Criterios del docente que cubre:** 3 (Arquitectura de alto nivel), 8 (Escalabilidad del frontend y backend), 10 (DNS y CDN), 11 (Caché) y 12 (CI/CD, a nivel de diseño)
 **Documentos relacionados:** `.specify/memory/constitution.md` (v1.0.0) · `docs/01-analisis-requerimientos.md`
 
@@ -128,7 +128,7 @@ flowchart LR
     end
     subgraph orientacion["Orientación vocacional"]
         catalogo["Catálogo y<br/>Comparación"]
-        evaluacion["Evaluación<br/>Vocacional"]
+        evaluacion["Evaluación y<br/>Exploración guiada"]
         motor["Motor de<br/>Recomendaciones"]
         seguimiento["Seguimiento de<br/>Intereses"]
     end
@@ -163,7 +163,7 @@ flowchart LR
 | Usuarios, Auth y Perfiles | RF-01, RF-02, RF-03 | F01 |
 | Administración | RF-22, RF-23 | F02, F12 |
 | Catálogo y Comparación | RF-08, RF-09, RF-10 | F03 |
-| Evaluación Vocacional | RF-04, RF-05 | F04 |
+| Evaluación y Exploración guiada | RF-04, RF-05, RF-24 a RF-28 | F04, F05b |
 | Motor de Recomendaciones | RF-06, RF-07, RF-19 | F05, F09 |
 | Acompañamiento y Plan de Desarrollo | RF-11, RF-12 | F06 |
 | Biblioteca y Referentes | RF-13, RF-14, RF-15 | F07 |
