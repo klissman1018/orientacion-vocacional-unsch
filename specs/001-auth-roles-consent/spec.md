@@ -10,11 +10,19 @@
 
 **Trazabilidad**: RF-01, RF-02, RF-03 · RN-01, RN-08, RN-09 · HU-01, HU-02 · RNF-06, RNF-07, RNF-08, RNF-10 · Constitución: principios II, IX, XII.
 
+## Clarifications
+
+### Session 2026-11-27
+
+- Q: ¿La eliminación de la cuenta es inmediata o tiene un periodo de gracia? → A: 7 días de gracia; la cuenta queda desactivada, el usuario puede cancelar la eliminación iniciando sesión dentro del plazo y, al vencer, los datos personales se anonimizan.
+- Q: ¿Cómo pasa un postulante a estudiante? → A: Libremente desde su perfil, sin aprobación; conserva su historial, se le pide carrera y ciclo, y el cambio queda en el registro de eventos de seguridad.
+- Q: ¿Cuál es la edad mínima y cómo se trata a los menores de 14 años? → A: Edad mínima 14 años; de 14 a 17, autodeclaración de autorización del tutor (correo del tutor opcional); menores de 14 no pueden registrarse y reciben un mensaje amable.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Registro del postulante o estudiante con consentimiento (Priority: P1)
 
-Un joven entra al sistema desde su celular, Wari le da la bienvenida y lo guía en pasos cortos: elige si es **postulante** o **estudiante**, escribe su correo y una contraseña, indica su año de nacimiento y acepta los términos de uso y la política de privacidad. Si es menor de 18 años, además declara que cuenta con la autorización de su padre, madre o tutor (y, si quiere, escribe el correo del tutor). Al terminar, su sesión queda iniciada y llega a su pantalla de inicio.
+Un joven entra al sistema desde su celular, Wari le da la bienvenida y lo guía en pasos cortos: elige si es **postulante** o **estudiante**, escribe su correo y una contraseña, indica su año de nacimiento y acepta los términos de uso y la política de privacidad. Debe tener al menos 14 años; si tiene de 14 a 17, además declara que cuenta con la autorización de su padre, madre o tutor (y, si quiere, escribe el correo del tutor). Al terminar, su sesión queda iniciada y llega a su pantalla de inicio.
 
 **Why this priority**: Sin cuentas no existe ninguna otra funcionalidad (exploración, recomendaciones, historial). Además, el consentimiento es un requisito legal previo a recolectar cualquier dato (Ley N.° 29733).
 
@@ -23,12 +31,13 @@ Un joven entra al sistema desde su celular, Wari le da la bienvenida y lo guía 
 **Acceptance Scenarios**:
 
 1. **Given** un visitante sin cuenta, **When** completa los pasos con un correo nuevo, una contraseña válida, su rol, su año de nacimiento (mayor de edad) y acepta términos y privacidad, **Then** la cuenta se crea con ese rol, queda asociada a la UNSCH, se registra el consentimiento con la versión y la fecha y hora, y entra a su inicio con la sesión iniciada.
-2. **Given** un visitante cuyo año de nacimiento indica que es menor de 18 años, **When** intenta terminar el registro sin marcar la declaración de autorización del tutor, **Then** el sistema no crea la cuenta y le explica de forma amable que necesita esa autorización.
-3. **Given** un visitante menor de edad, **When** marca la declaración del tutor y opcionalmente escribe el correo del tutor, **Then** la cuenta se crea y se registra también el consentimiento del tutor (versión, fecha y, si se dio, el correo del tutor).
-4. **Given** un visitante, **When** intenta continuar sin aceptar los términos o la política de privacidad, **Then** no puede terminar el registro y se le indica qué falta.
-5. **Given** un correo que ya tiene cuenta, **When** alguien intenta registrarse con ese correo (sin importar mayúsculas o espacios), **Then** el registro no se completa y se muestra un mensaje claro que lo invita a iniciar sesión.
-6. **Given** una contraseña de menos de 8 caracteres, o sin letras, o sin números, **When** el visitante intenta continuar, **Then** se le muestra en el mismo paso qué regla no se cumple, antes de enviar el formulario.
-7. **Given** el formulario de registro, **When** el visitante lo recorre, **Then** en ningún momento se le pide DNI, dirección ni teléfono.
+2. **Given** un visitante cuyo año de nacimiento indica que tiene de 14 a 17 años, **When** intenta terminar el registro sin marcar la declaración de autorización del tutor, **Then** el sistema no crea la cuenta y le explica de forma amable que necesita esa autorización.
+3. **Given** un visitante de 14 a 17 años, **When** marca la declaración del tutor y opcionalmente escribe el correo del tutor, **Then** la cuenta se crea y se registra también el consentimiento del tutor (versión, fecha y, si se dio, el correo del tutor).
+4. **Given** un visitante cuyo año de nacimiento indica que tiene menos de 14 años, **When** intenta continuar, **Then** no se crea la cuenta ni se guarda ningún dato, y Wari le explica con amabilidad que podrá registrarse cuando cumpla 14 años.
+5. **Given** un visitante, **When** intenta continuar sin aceptar los términos o la política de privacidad, **Then** no puede terminar el registro y se le indica qué falta.
+6. **Given** un correo que ya tiene cuenta, **When** alguien intenta registrarse con ese correo (sin importar mayúsculas o espacios), **Then** el registro no se completa y se muestra un mensaje claro que lo invita a iniciar sesión.
+7. **Given** una contraseña de menos de 8 caracteres, o sin letras, o sin números, **When** el visitante intenta continuar, **Then** se le muestra en el mismo paso qué regla no se cumple, antes de enviar el formulario.
+8. **Given** el formulario de registro, **When** el visitante lo recorre, **Then** en ningún momento se le pide DNI, dirección ni teléfono.
 
 ---
 
@@ -47,7 +56,7 @@ Un usuario registrado (de cualquier rol) inicia sesión con su correo y contrase
 3. **Given** una sesión iniciada, **When** el usuario sigue usando el sistema durante más de 15 minutos, **Then** la sesión se renueva automáticamente sin pedirle la contraseña.
 4. **Given** una sesión iniciada, **When** el usuario cierra sesión, **Then** esa sesión queda invalidada y cualquier intento de reutilizarla es rechazado y lleva a la pantalla de inicio de sesión.
 5. **Given** 5 intentos fallidos seguidos desde un mismo origen, **When** se hace un sexto intento (aunque sea correcto), **Then** se rechaza durante 15 minutos con un mensaje amable que indica cuándo puede volver a intentarlo.
-6. **Given** una cuenta suspendida o eliminada, **When** se intenta iniciar sesión con sus credenciales, **Then** el acceso se rechaza; en el caso de suspensión se informa que la cuenta está suspendida y a quién acudir.
+6. **Given** una cuenta suspendida o anonimizada, **When** se intenta iniciar sesión con sus credenciales, **Then** el acceso se rechaza; en el caso de suspensión se informa que la cuenta está suspendida y a quién acudir.
 7. **Given** un usuario con sesión iniciada en dos dispositivos, **When** cierra sesión en uno, **Then** la sesión del otro dispositivo sigue activa.
 
 ---
@@ -83,7 +92,8 @@ Después de registrarse, el postulante completa su perfil con nombres, apellidos
 2. **Given** un estudiante, **When** abre su perfil, **Then** se le piden carrera (elegida de la lista de carreras de su universidad) y ciclo (del 1 al 12), y no colegio de procedencia.
 3. **Given** un postulante, **When** abre su perfil, **Then** se le pide el colegio de procedencia, y no carrera ni ciclo.
 4. **Given** un usuario con perfil, **When** cambia sus preferencias y guarda, **Then** los cambios se reflejan de inmediato la próxima vez que abre su perfil.
-5. **Given** un dato inválido (por ejemplo, ciclo 15 o nombres vacíos con solo espacios), **When** intenta guardar, **Then** se le indica el problema en el campo y no se pierden los demás datos escritos.
+5. **Given** un postulante con perfil e historial, **When** elige "Ya ingresé, ahora soy estudiante" y confirma, **Then** su rol pasa a estudiante sin aprobación, conserva su historial, se le piden carrera y ciclo, y el cambio queda registrado.
+6. **Given** un dato inválido (por ejemplo, ciclo 15 o nombres vacíos con solo espacios), **When** intenta guardar, **Then** se le indica el problema en el campo y no se pierden los demás datos escritos.
 
 ---
 
@@ -108,25 +118,28 @@ El administrador lista los usuarios de su universidad con búsqueda y paginació
 
 ### User Story 6 - Eliminación de la cuenta (Priority: P3)
 
-El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras confirmar con su contraseña, sus datos personales se eliminan o anonimizan y ya no puede iniciar sesión.
+El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras confirmar con su contraseña, la cuenta queda desactivada durante 7 días de gracia, en los que puede arrepentirse iniciando sesión. Al vencer el plazo, sus datos personales se anonimizan de forma definitiva.
 
 **Why this priority**: Es un derecho del titular de los datos (RN-09, Ley N.° 29733), pero se usa con poca frecuencia y no bloquea el resto.
 
-**Independent Test**: Crear una cuenta con perfil completo, solicitar su eliminación, verificar que no puede iniciar sesión, que el correo queda libre para un nuevo registro y que el administrador ya no ve sus datos personales.
+**Independent Test**: Crear dos cuentas con perfil completo y solicitar la eliminación de ambas. En una, iniciar sesión dentro de los 7 días y cancelar la eliminación: la cuenta vuelve intacta. En la otra, dejar vencer el plazo y verificar que no puede iniciar sesión, que el correo queda libre para un nuevo registro y que el administrador ya no ve sus datos personales.
 
 **Acceptance Scenarios**:
 
-1. **Given** un usuario con sesión iniciada, **When** solicita eliminar su cuenta, **Then** se le explica qué se borrará y se le pide confirmar con su contraseña.
-2. **Given** la confirmación correcta, **When** se procesa la solicitud, **Then** se eliminan o anonimizan sus datos personales (correo, nombres, apellidos, año de nacimiento, colegio, preferencias, correo del tutor), se cierran todas sus sesiones y sale del sistema con un mensaje de despedida.
-3. **Given** una cuenta eliminada, **When** alguien se registra con el mismo correo, **Then** se crea una cuenta nueva sin relación con la anterior.
-4. **Given** una cuenta eliminada, **When** se consulta el registro de consentimientos, **Then** se conserva la constancia de qué versión se aceptó y cuándo, sin datos que identifiquen a la persona.
-5. **Given** el último administrador activo, **When** intenta eliminar su cuenta, **Then** la acción se rechaza con una explicación.
+1. **Given** un usuario con sesión iniciada, **When** solicita eliminar su cuenta, **Then** se le explica qué se borrará, que tiene 7 días para arrepentirse y se le pide confirmar con su contraseña.
+2. **Given** la confirmación correcta, **When** se procesa la solicitud, **Then** la cuenta pasa a estado "pendiente de eliminación", se cierran todas sus sesiones, deja de aparecer como activa ante otros usuarios y sale del sistema con un mensaje que indica la fecha en que se eliminarán sus datos.
+3. **Given** una cuenta pendiente de eliminación dentro del plazo de 7 días, **When** su titular inicia sesión con sus credenciales, **Then** se le ofrece cancelar la eliminación; si la cancela, la cuenta vuelve a estar activa con todos sus datos, y si no, no puede usar el sistema.
+4. **Given** una cuenta pendiente de eliminación, **When** vence el plazo de 7 días, **Then** se anonimizan de forma definitiva sus datos personales (correo, nombres, apellidos, año de nacimiento, colegio, preferencias, correo del tutor) y ya no puede iniciar sesión.
+5. **Given** una cuenta pendiente de eliminación, **When** alguien intenta registrarse con el mismo correo, **Then** se le indica que ese correo tiene una eliminación en curso y que puede iniciar sesión para cancelarla.
+6. **Given** una cuenta ya anonimizada, **When** alguien se registra con el mismo correo, **Then** se crea una cuenta nueva sin relación con la anterior.
+7. **Given** una cuenta anonimizada, **When** se consulta el registro de consentimientos, **Then** se conserva la constancia de qué versión se aceptó y cuándo, sin datos que identifiquen a la persona.
+8. **Given** el último administrador activo, **When** intenta eliminar su cuenta, **Then** la acción se rechaza con una explicación.
 
 ---
 
 ### Edge Cases
 
-- **Año de nacimiento límite**: quien cumple 18 en el año en curso se considera mayor de edad (se calcula con el año actual menos el año de nacimiento). Se rechazan años que impliquen menos de 12 o más de 100 años.
+- **Año de nacimiento límite**: quien cumple 18 en el año en curso se considera mayor de edad (se calcula con el año actual menos el año de nacimiento). Se rechazan años que impliquen menos de 14 o más de 100 años. Como solo se guarda el año, quien cumple 14 en el año en curso ya puede registrarse.
 - **Correo con mayúsculas o espacios**: se normaliza (sin espacios, en minúsculas) antes de comprobar que es único y al iniciar sesión.
 - **Registro interrumpido**: si el joven cierra la app a mitad del registro, no se crea ninguna cuenta ni se guarda ningún dato; al volver empieza de nuevo (los datos escritos pueden conservarse solo en su propio dispositivo).
 - **Doble envío**: si se pulsa "Crear cuenta" dos veces o dos solicitudes llegan al mismo tiempo con el mismo correo, se crea una sola cuenta.
@@ -134,7 +147,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **Conexión inestable**: si falla la red durante el registro o el inicio de sesión, se muestra un mensaje claro y se puede reintentar sin perder lo escrito.
 - **Sesión vencida por inactividad**: tras 7 días sin uso, se pide iniciar sesión de nuevo, con un mensaje amable.
 - **Bloqueo por intentos**: el bloqueo se aplica por origen y también limita los intentos contra un mismo correo, para que un atacante no pueda bloquear a un usuario legítimo de forma indefinida ni probar contraseñas desde muchos orígenes.
-- **Rol cambiado**: un postulante que ingresa a la universidad puede cambiar su rol a estudiante desde su perfil (el rol de orientador o administrador solo lo asigna un administrador).
+- **Rol cambiado**: un postulante que ingresa a la universidad cambia su rol a estudiante desde su perfil sin aprobación; conserva su historial, el colegio de procedencia se mantiene guardado y se le piden carrera y ciclo. El rol de orientador o administrador solo lo asigna un administrador.
 - **Usuario que intenta cambiarse de universidad**: no está permitido en F01; la universidad se asigna al registrarse.
 
 ## Requirements *(mandatory)*
@@ -148,7 +161,8 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **FR-003**: El sistema MUST exigir contraseñas de al menos 8 caracteres que contengan al menos una letra y al menos un número, y MUST almacenarlas de forma irreversible (nunca en texto legible).
 - **FR-004**: El sistema MUST impedir el registro sin la aceptación explícita (casilla no premarcada) de los términos de uso y de la política de privacidad.
 - **FR-005**: El sistema MUST registrar, por cada aceptación, el tipo de documento, la versión aceptada, la fecha y hora, y el origen de la solicitud.
-- **FR-006**: El sistema MUST pedir el año de nacimiento y, si el usuario es menor de 18 años, MUST exigir la declaración de que cuenta con la autorización de su padre, madre o tutor, registrándola como un consentimiento de tipo tutor; el correo del tutor MUST ser opcional.
+- **FR-005a**: El sistema MUST rechazar el registro de personas menores de 14 años (año actual menos año de nacimiento < 14) sin guardar ningún dato suyo.
+- **FR-006**: El sistema MUST pedir el año de nacimiento y, si el usuario tiene de 14 a 17 años, MUST exigir la declaración de que cuenta con la autorización de su padre, madre o tutor, registrándola como un consentimiento de tipo tutor; el correo del tutor MUST ser opcional.
 - **FR-007**: El sistema MUST NOT pedir ni almacenar DNI, dirección ni teléfono.
 - **FR-008**: Los términos de uso y la política de privacidad MUST poder leerse completos antes de aceptarlos y en todo momento desde el sistema, incluso sin sesión.
 - **FR-009**: Al publicarse una nueva versión de los términos o de la política, el sistema MUST pedir la nueva aceptación en el siguiente ingreso del usuario antes de dejarlo continuar.
@@ -161,8 +175,8 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **FR-013**: La credencial de acceso MUST tener una vigencia corta (15 minutos) y renovarse automáticamente sin pedir la contraseña mientras la sesión siga vigente; la sesión MUST expirar tras 7 días sin uso.
 - **FR-014**: Al cerrar sesión, el sistema MUST invalidar esa sesión de forma que no pueda reutilizarse.
 - **FR-015**: El sistema MUST bloquear durante 15 minutos los intentos de inicio de sesión desde un origen tras 5 intentos fallidos consecutivos, y MUST limitar también los intentos fallidos contra un mismo correo.
-- **FR-016**: El sistema MUST rechazar el inicio de sesión de cuentas suspendidas o eliminadas y MUST invalidar sus sesiones abiertas en un máximo de 15 minutos.
-- **FR-017**: El sistema MUST registrar los eventos de seguridad (inicio de sesión exitoso y fallido, bloqueo, cierre de sesión, suspensión, reactivación, eliminación de cuenta) sin incluir contraseñas.
+- **FR-016**: El sistema MUST rechazar el inicio de sesión de cuentas suspendidas o anonimizadas y MUST invalidar sus sesiones abiertas en un máximo de 15 minutos. Una cuenta pendiente de eliminación solo puede iniciar sesión para cancelar la eliminación (FR-031a).
+- **FR-017**: El sistema MUST registrar los eventos de seguridad (inicio de sesión exitoso y fallido, bloqueo, cierre de sesión, cambio de rol, suspensión, reactivación, solicitud y cancelación de eliminación, anonimización) sin incluir contraseñas.
 
 **Roles y acceso**
 
@@ -171,7 +185,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **FR-020**: El sistema MUST restringir cada pantalla y cada acción a los roles autorizados y MUST rechazar los intentos de acceso no autorizados, incluso si se accede directamente a la dirección o a la acción.
 - **FR-021**: Un usuario MUST poder consultar y modificar solo sus propios datos; el administrador puede consultar los datos de cuenta (correo, nombre, rol, estado, fechas) de los usuarios de su universidad, pero no sus preferencias ni datos de orientación.
 - **FR-022**: Al instalar el sistema MUST crearse un administrador inicial de la UNSCH, que debe cambiar su contraseña en su primer inicio de sesión.
-- **FR-023**: Un postulante MUST poder cambiar su rol a estudiante desde su perfil; ningún usuario puede asignarse el rol de orientador o administrador.
+- **FR-023**: Un postulante MUST poder cambiar su rol a estudiante desde su perfil, sin aprobación de un administrador; al hacerlo conserva todo su historial, el sistema le pide carrera y ciclo, y el cambio se registra como evento de seguridad. El cambio inverso (estudiante → postulante) no está permitido en F01, y ningún usuario puede asignarse el rol de orientador o administrador.
 
 **Perfil**
 
@@ -188,8 +202,10 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 **Eliminación de cuenta**
 
 - **FR-030**: El usuario MUST poder solicitar la eliminación de su cuenta desde su perfil, confirmándola con su contraseña.
-- **FR-031**: Al eliminar una cuenta, el sistema MUST eliminar o anonimizar de forma inmediata todos sus datos personales, cerrar todas sus sesiones y liberar el correo para un nuevo registro.
-- **FR-032**: El sistema MUST conservar la constancia de los consentimientos otorgados por una cuenta eliminada, desvinculada de cualquier dato que identifique a la persona.
+- **FR-031**: Al confirmarse la solicitud, el sistema MUST pasar la cuenta a estado "pendiente de eliminación", cerrar todas sus sesiones e impedir su uso, durante un periodo de gracia de 7 días (configurable sin cambios de código).
+- **FR-031a**: Durante el periodo de gracia, el titular MUST poder cancelar la eliminación iniciando sesión con sus credenciales; al cancelarla, la cuenta vuelve a estado activo con todos sus datos.
+- **FR-031b**: Al vencer el periodo de gracia, el sistema MUST anonimizar de forma definitiva todos los datos personales de la cuenta, sin intervención manual, y liberar el correo para un nuevo registro. El correo MUST seguir reservado mientras dure el periodo de gracia.
+- **FR-032**: El sistema MUST conservar la constancia de los consentimientos otorgados por una cuenta anonimizada, desvinculada de cualquier dato que identifique a la persona.
 
 **Multi-universidad**
 
@@ -205,7 +221,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 ### Key Entities
 
 - **Universidad**: institución a la que pertenece cada usuario (inicialmente la UNSCH). Raíz de la separación entre universidades.
-- **Usuario (cuenta)**: correo único, credencial protegida, rol (postulante, estudiante, orientador o administrador), estado (activo o suspendido), universidad, indicador de si debe cambiar su contraseña, último acceso, fechas de registro y de eliminación.
+- **Usuario (cuenta)**: correo único, credencial protegida, rol (postulante, estudiante, orientador o administrador), estado (activo, suspendido, pendiente de eliminación o anonimizado), fecha programada de anonimización (si está pendiente de eliminación), universidad, indicador de si debe cambiar su contraseña, último acceso, fechas de registro y de eliminación.
 - **Perfil**: datos del usuario que lo describen: nombres, apellidos, año de nacimiento, colegio de procedencia (postulante), carrera y ciclo (estudiante) y preferencias. Puede estar incompleto.
 - **Consentimiento**: constancia de aceptación de un documento: tipo (términos, privacidad o tutor), versión, fecha y hora, origen y, para el tipo tutor, el correo opcional del tutor.
 - **Documento legal**: términos de uso y política de privacidad, cada uno con versión vigente y fecha de publicación.
@@ -223,7 +239,7 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - **SC-005**: Tras 5 intentos fallidos seguidos, el 100 % de los intentos siguientes desde ese origen se rechaza durante 15 minutos.
 - **SC-006**: Un usuario activo puede usar el sistema durante al menos 1 hora seguida sin que se le vuelva a pedir la contraseña.
 - **SC-007**: Después de cerrar sesión, el 100 % de los intentos de reutilizar esa sesión es rechazado.
-- **SC-008**: Tras eliminar una cuenta, ningún dato personal de esa persona puede encontrarse en el sistema en uso (las copias de respaldo se depuran según su ciclo de rotación).
+- **SC-008**: Al vencer el periodo de gracia de 7 días, el 100 % de las cuentas pendientes de eliminación queda anonimizado en menos de 24 horas, y ningún dato personal de esa persona puede encontrarse en el sistema en uso (las copias de respaldo se depuran según su ciclo de rotación).
 - **SC-009**: El registro y el inicio de sesión responden en menos de 1 segundo para el usuario en el 95 % de los casos con 500 usuarios simultáneos en temporada de admisión.
 - **SC-010**: Las pantallas de registro, inicio de sesión y perfil obtienen una puntuación de accesibilidad de al menos 90 en una auditoría automatizada.
 
@@ -236,5 +252,5 @@ El usuario puede solicitar desde su perfil la eliminación de su cuenta. Tras co
 - El texto de los términos de uso y de la política de privacidad lo redacta y aprueba la universidad; el sistema solo los publica, versiona y registra su aceptación. Se carga una primera versión al instalar.
 - Los valores de seguridad (15 minutos de vigencia de la credencial corta, 7 días de inactividad, 5 intentos y 15 minutos de bloqueo, páginas de 20 usuarios) son valores por defecto razonables y configurables sin cambios de código.
 - La declaración del tutor es una declaración del propio usuario; F01 no verifica la identidad del tutor ni envía correos al tutor.
-- La eliminación de la cuenta es inmediata (sin periodo de gracia); las copias de respaldo se depuran en su ciclo normal de rotación.
+- La eliminación de la cuenta tiene un periodo de gracia de 7 días antes de la anonimización definitiva; las copias de respaldo se depuran en su ciclo normal de rotación.
 - Los usuarios acceden mayoritariamente desde un navegador moderno en el celular, con conexión 4G o variable.
