@@ -58,6 +58,10 @@ export class UsuariosRepository {
     await this.prisma.usuario.update({ where: { id }, data: { ultimoAcceso: new Date() } });
   }
 
+  async cambiarRol(cliente: Cliente, id: string, rol: Rol): Promise<void> {
+    await cliente.usuario.update({ where: { id }, data: { rol } });
+  }
+
   /** Nuevo hash de contraseña; apaga `debe_cambiar_password`. */
   async actualizarPassword(cliente: Cliente, id: string, passwordHash: string): Promise<void> {
     await cliente.usuario.update({

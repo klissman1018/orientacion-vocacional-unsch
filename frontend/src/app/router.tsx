@@ -197,13 +197,10 @@ export const rutas: RouteObject[] = [
             }),
           },
           {
-            // Provisional: el perfil completo llega con US4 (T126).
             path: 'perfil',
-            lazy: muyPronto(
-              'Tu perfil',
-              'Muy pronto podrás completar aquí tus datos, tu colegio o tu carrera.',
-              '/inicio',
-            ),
+            lazy: async () => ({
+              Component: (await import('../features/perfil/PerfilPage')).PerfilPage,
+            }),
           },
         ],
       },

@@ -367,7 +367,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T117 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts` (el avance usa `calcularAvance`, de la fase 2):
+- [x] T117 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts` (el avance usa `calcularAvance`, de la fase 2):
   - **Lectura y guardado parcial:**
     - `GET /perfil` como postulante → 200 con `avance`;
     - `PATCH { nombres }` → 200 y se conserva en un segundo `GET`;
@@ -386,21 +386,21 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - `auditoria` registra `cambio_rol`;
     - el colegio se conserva;
     - un estudiante → postulante → 422 `transicion_rol_no_permitida`.
-- [ ] T118 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
+- [x] T118 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
 
 ### Implementation for User Story 4
 
-- [ ] T119 [P] [US4] Implementar `backend/src/modules/auth/infrastructure/perfiles.repository.ts` con `obtener(usuarioId)` y `actualizarParcial(usuarioId, cambios)`.
-- [ ] T120 [US4] Implementar `backend/src/modules/auth/application/perfil.service.ts`: valida los campos según el rol, valida `carreraId` con `CatalogoFacade.validarCarrera` y devuelve el perfil con su avance.
-- [ ] T121 [US4] Implementar `backend/src/modules/auth/application/cambiar-rol.service.ts`, en una transacción: `puedeTransicionar`, actualizar el rol y opcionalmente `carreraId` y `ciclo`, registrar `cambio_rol` en auditoría, `revocarUsuarioDesde(now)` y reemitir el access token de la familia actual.
-- [ ] T122 [US4] Crear los DTOs `backend/src/modules/auth/api/dto/actualizar-perfil.dto.ts` (con `PreferenciasDto` anidado), `perfil.dto.ts` y `cambiar-rol.dto.ts`, e implementar `backend/src/modules/auth/api/perfil.controller.ts` con `GET /perfil` y `PATCH /perfil` (`@Roles(postulante, estudiante)`) y `POST /perfil/rol` (`@Roles(postulante)`).
-- [ ] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`, que recorre las páginas mientras `pagina * tamano < total`).
-- [ ] T124 [US4] Crear la página `frontend/src/features/perfil/PerfilPage.tsx` para `/perfil`:
+- [x] T119 [P] [US4] Implementar `backend/src/modules/auth/infrastructure/perfiles.repository.ts` con `obtener(usuarioId)` y `actualizarParcial(usuarioId, cambios)`.
+- [x] T120 [US4] Implementar `backend/src/modules/auth/application/perfil.service.ts`: valida los campos según el rol, valida `carreraId` con `CatalogoFacade.validarCarrera` y devuelve el perfil con su avance.
+- [x] T121 [US4] Implementar `backend/src/modules/auth/application/cambiar-rol.service.ts`, en una transacción: `puedeTransicionar`, actualizar el rol y opcionalmente `carreraId` y `ciclo`, registrar `cambio_rol` en auditoría, `revocarUsuarioDesde(now)` y reemitir el access token de la familia actual.
+- [x] T122 [US4] Crear los DTOs `backend/src/modules/auth/api/dto/actualizar-perfil.dto.ts` (con `PreferenciasDto` anidado), `perfil.dto.ts` y `cambiar-rol.dto.ts`, e implementar `backend/src/modules/auth/api/perfil.controller.ts` con `GET /perfil` y `PATCH /perfil` (`@Roles(postulante, estudiante)`) y `POST /perfil/rol` (`@Roles(postulante)`).
+- [x] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`, que recorre las páginas mientras `pagina * tamano < total`).
+- [x] T124 [US4] Crear la página `frontend/src/features/perfil/PerfilPage.tsx` para `/perfil`:
   - secciones con su propio botón "Guardar": "Sobre ti", "Tu colegio" o "Tu carrera" (selector de carrera y ciclo del 1 al 12) y "Preferencias" (modalidad, sede y notificaciones);
   - barra de avance y lista de lo que falta;
   - estados de carga, error y vacío.
-- [ ] T125 [US4] Crear el diálogo `frontend/src/features/perfil/CambiarAEstudiante.tsx` ("Ya ingresé, ahora soy estudiante": pide carrera y ciclo y confirma). Al terminar actualiza la sesión con el nuevo token y muestra a Wari celebrando, con animación breve que respeta `prefers-reduced-motion`.
-- [ ] T126 [US4] Enlazar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `/perfil` y asegurar que el avance se actualiza al guardar (invalidar `['sesion']` en `frontend/src/features/perfil/api.ts`); registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
+- [x] T125 [US4] Crear el diálogo `frontend/src/features/perfil/CambiarAEstudiante.tsx` ("Ya ingresé, ahora soy estudiante": pide carrera y ciclo y confirma). Al terminar actualiza la sesión con el nuevo token y muestra a Wari celebrando, con animación breve que respeta `prefers-reduced-motion`.
+- [x] T126 [US4] Enlazar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `/perfil` y asegurar que el avance se actualiza al guardar (invalidar `['sesion']` en `frontend/src/features/perfil/api.ts`); registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US4 funciona por sí sola sobre la base de US1 (una cuenta para editar).
 

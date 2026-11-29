@@ -156,3 +156,27 @@
   font: var(--texto-cuerpo);
   color: var(--tinta);
 }
+
+/* --- Selector: flecha propia (appearance: none quita la del sistema) --- */
+.selector {
+  padding-right: calc(var(--espacio-14) + 28px);
+  cursor: pointer;
+}
+
+.flecha {
+  position: absolute;
+  top: 50%;
+  right: var(--espacio-12);
+  width: 22px;
+  height: 22px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.flecha path {
+  fill: none;
+  stroke: var(--tinta-suave);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
