@@ -2,7 +2,7 @@
 
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
 **Versión:** 1.0 · **Fecha:** 27/11/2026
-**Prototipos aprobados:** lienzo "Orientación Vocacional UNSCH — Propuestas visuales", página *Flujo de descubrimiento* (pasos 1 a 5) y página *Didáctico · Ruta Wari*.
+**Prototipos aprobados:** lienzo "Orientación Vocacional UNSCH — Propuestas visuales", página *Flujo de descubrimiento* (pasos 1 a 5), página *Didáctico · Ruta Wari* y página *Versión PC*.
 
 > **Para los agentes (Claude Code):** este archivo es la fuente de verdad visual del frontend. Antes de crear o modificar cualquier componente o pantalla, léelo y respétalo. Si una decisión no está aquí, elige lo más coherente con estas reglas y propón agregarla a este archivo. Se complementa con los skills `frontend-design` (Anthropic) y `emil-design-eng` (Emil Kowalski).
 
@@ -253,3 +253,32 @@ npx skills@latest add emilkowalski/skills
 - `frontend-design`: evita la estética genérica al construir pantallas.
 - `emil-design-eng`, `mobile-native` y `break-ui`: movimiento, sensación nativa en el celular y pruebas con datos extremos.
 - `learn-taste`: convierte las correcciones de diseño de cada sesión en reglas nuevas para **este** archivo.
+
+---
+
+## 14. Pantallas grandes (≥ 1024 px)
+
+Prototipo aprobado: página *Versión PC* del lienzo de diseño. Requerimientos: RF-30 y RF-31 (funcionalidad F13).
+
+### 14.1 Layout de 3 columnas
+
+Se aplica en **bienvenida**, **registro** e **inicio de sesión**:
+
+| Columna | Ancho | Contenido |
+|---|---|---|
+| Izquierda · "Tu universidad" | Flexible | Foto del campus de la UNSCH, texto "Ayacucho · desde 1677" y "28 carreras te esperan" |
+| Central | 460 px fijos | El contenido actual de la pantalla (el mismo de la versión móvil) |
+| Derecha · carrusel | Flexible | Universidades públicas del Perú |
+
+### 14.2 Carrusel de universidades públicas
+
+- Cada diapositiva muestra **foto**, **ciudad**, **nombre** de la universidad y un chip **"Carrera emblemática"**.
+- Navegación con **flechas de 44 px** (objetivo táctil mínimo) y **puntos** indicadores.
+- **Avance automático cada 6 s**; se **pausa** al pasar el mouse (y al recibir foco con teclado) y se **desactiva** con `prefers-reduced-motion: reduce`.
+
+### 14.3 Reglas
+
+- Fotos **solo con licencia libre** (Wikimedia Commons CC BY o CC BY-SA) o **propias**.
+- **Crédito visible** de autor y licencia en cada foto.
+- **Nunca** logos ni escudos oficiales de las universidades.
+- En pantallas **menores de 1024 px** los paneles laterales se ocultan y solo queda la columna central.

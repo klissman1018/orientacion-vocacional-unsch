@@ -129,6 +129,8 @@ Prioridad según MoSCoW: **M** = Must (imprescindible para el MVP) · **S** = Sh
 | RF-27 | Exploración guiada | Mostrar actividades reales de cada carrera de interés, permitir votarlas (sí / no) y actualizar la compatibilidad en tiempo real | Postulante, Estudiante | M |
 | RF-28 | Exploración guiada | Presentar la carrera más compatible con la explicación del camino seguido, el ranking de las demás y los siguientes pasos (test de confirmación, ficha, mentor) | Postulante, Estudiante | M |
 | RF-29 | Administración | Gestionar las pasiones, sus palabras clave y las actividades de cada carrera | Administrador | M |
+| RF-30 | Contenido destacado | Mostrar en pantallas grandes el contenido destacado: panel de la universidad propia y carrusel de universidades públicas con foto, crédito y carrera emblemática | Postulante, Estudiante | S |
+| RF-31 | Administración | Gestionar el contenido destacado: imagen, crédito del autor, licencia, URL de la fuente, orden y estado activo | Administrador | S |
 
 > **Cambio v1.1 (27/11/2026):** tras validar los prototipos, el flujo principal pasa a ser la **exploración guiada** (RF-24 a RF-29): el joven parte de lo que le apasiona y llega a su carrera compatible votando carreras y actividades. El test RIASEC (RF-04, RF-05) se mantiene como **paso de confirmación** opcional y baja a prioridad *Should*.
 >
@@ -258,8 +260,9 @@ Cada funcionalidad pasará por el ciclo completo de Spec Kit: `/speckit-specify`
 | F10 | Notificaciones asíncronas (BullMQ + correo) | RF-20 | S | Versión 1.2 |
 | F11 | Reportes del orientador | RF-21 | S | Versión 1.2 |
 | F12 | Gestión multi-universidad | RF-23 | C | Futuro |
+| F13 | Contenido destacado (versión PC: panel de la universidad y carrusel de universidades públicas) | RF-30, RF-31 | S | Después de F01 |
 
-**Justificación del orden:** F01 y F02 son la base de la que dependen las demás (usuarios y datos de catálogo). F03 a F05 forman el flujo de valor principal del postulante (elegir lo que le apasiona, explorar carreras y actividades y recibir su carrera compatible), que también es el escenario crítico para las pruebas E2E y de carga. Las funcionalidades del estudiante, la comunidad y los reportes se agregan después sobre una base ya probada.
+**Justificación del orden:** F01 y F02 son la base de la que dependen las demás (usuarios y datos de catálogo). F03 a F05 forman el flujo de valor principal del postulante (elegir lo que le apasiona, explorar carreras y actividades y recibir su carrera compatible), que también es el escenario crítico para las pruebas E2E y de carga. Las funcionalidades del estudiante, la comunidad y los reportes se agregan después sobre una base ya probada. F13 se implementa después de F01 porque complementa sus pantallas de bienvenida, registro e inicio de sesión en pantallas grandes (`DESIGN.md` §14).
 
 ---
 
