@@ -108,7 +108,7 @@ Las decisiones y las diferencias con la propuesta base están justificadas en [r
 | VII. Caché en dos niveles | Reglas de caché del borde según docs/02 §7 y caché de Redis de F01 | ✅ |
 | VIII. Pruebas obligatorias | Pruebas para todo cambio de código. La CI de los PR se mantiene y se le suma gitleaks; humo y carga con k6 | ✅ |
 | IX. Seguridad y privacidad | HTTPS con **Full (strict)** y vigilancia del certificado de origen (R-11), WAF, límite de peticiones, CORS por entorno, secretos fuera del repositorio, datos sintéticos en staging, respaldos cifrados y retención de 30 días reflejada en la política de privacidad | ✅ |
-| X. Observabilidad | Logs JSON con `requestId` (Railway), Sentry en los tres servicios, `/health` como healthcheck y monitor externo. Las métricas siguen en `/metrics` con token | ✅ |
+| X. Observabilidad | Logs JSON con `requestId` (Railway), Sentry en los tres servicios, `/health` como healthcheck, monitor externo y heartbeat del worker. Latencia, tasa de error y throughput tienen fuente documentada: logs HTTP de Railway, Better Stack, Sentry y `/metrics` bajo demanda (R-15) | ✅ |
 | XI. Recomendaciones explicables | No aplica | — |
 | XII. Experiencia de usuario | Aviso visible de staging accesible (contraste AA, `role="status"`), sin cambios en los flujos | ✅ |
 | Restricciones tecnológicas | Railway, Cloudflare, Docker y GitHub Actions, como dice la lista. El cambio de Pages a Workers se justifica aquí y en R-01. Better Stack (gratuito) se añade solo para el monitor externo, que la constitución no cubría | ⚠️ → justificado |
@@ -166,11 +166,13 @@ infra/
 
 docker/respaldo/
 ├── Dockerfile                # postgres:16-alpine + age + rclone
-└── respaldar.sh              # pg_dump → age → R2 + sha256 → heartbeat
+├── respaldar.sh              # pg_dump → age → R2 + sha256 → heartbeat
+└── restaurar.sh              # R2 → sha256 → age -d → pg_restore (restauración real como servicio temporal)
 
 backend/
 ├── test/registro.e2e-spec.ts # límite de registro: la petición 61 por IP → 429 (antes la 11)
-├── Dockerfile                # + ARG APP_VERSION; prisma CLI disponible en runtime
+├── Dockerfile                # + ARG APP_VERSION; prisma CLI disponible en runtime; incluye dist/scripts/
+├── tsconfig.scripts.json     # compila prisma/seed.ts y scripts/*.ts a dist/scripts/*.js (operaciones puntuales, R-04)
 ├── package.json              # prisma → dependencies
 ├── scripts/reconciliar-eliminaciones.ts
 └── src/
@@ -180,7 +182,7 @@ backend/
     ├── shared/seguridad/ip-cliente.ts                # CF-Connecting-IP / XFF (loadtest) / trust proxy
     ├── shared/redis/                                  # family=0 en ioredis
     ├── shared/observabilidad/error-prueba.controller.ts  # GET /api/v1/__error-prueba, solo con SENTRY_ENVIRONMENT=staging
-    └── worker.ts / jobs                               # salida por inactividad (WORKER_REPOSO_MIN)
+    └── worker.ts / jobs                               # salida por inactividad (WORKER_REPOSO_MIN) y heartbeat (WORKER_HEARTBEAT_URL)
     └── modules/auth/…                                 # eventos de log cuenta.eliminacion_solicitada / cuenta.anonimizada (solo usuarioId)
 
 frontend/
@@ -188,6 +190,7 @@ frontend/
 ├── public/_headers           # caché inmutable de /assets/* y cabeceras de seguridad (CSP…)
 └── src/shared/
     ├── config/entorno.ts     # host → URL de la API, entorno y versión
+    ├── http/apiClient.ts     # sin Authorization en las rutas públicas (caché del borde, FR-025)
     ├── ui/AvisoStaging.tsx   # aviso visible de "Entorno de pruebas"
     ├── observabilidad/sentry.ts
     └── app/recarga-chunk.ts  # vite:preloadError → recarga única

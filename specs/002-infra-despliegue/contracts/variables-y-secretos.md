@@ -1,5 +1,19 @@
 # Contrato: variables de entorno e inventario de secretos
 
+## 0. Nombres canónicos de los entornos
+
+Cada sistema usa su propio nombre, y las reglas de configuración comparan el valor **exacto**:
+
+| Sistema | Producción | Staging |
+|---|---|---|
+| Railway (entorno) | `production` | `staging` |
+| GitHub Environments | `production` | `staging` |
+| `NODE_ENV` de la API | `production` | `production` (`loadtest` en la prueba de carga) |
+| `SENTRY_ENVIRONMENT` y `entorno.ts` del frontend | `produccion` | `staging` |
+| `ENTORNO` del humo (`humo.spec.ts`) | `produccion` | `staging` |
+| Workers de Cloudflare | `impulsov` | `impulsov-staging` |
+| Texto y documentación | producción | staging |
+
 🔒 = secreto: variable sellada en Railway o secreto de un GitHub Environment. Los valores **nunca** van al repositorio. Cada entorno tiene valores propios y distintos (FR-033). En Railway, `${{servicio.VAR}}` es una referencia entre servicios.
 
 ## 1. Railway · servicio `api`
@@ -51,6 +65,7 @@ Las mismas variables que `api` (con referencias compartidas), excepto:
 | `WORKER_HEALTH_PORT` | `${{PORT}}` | igual |
 | Healthcheck | `/health` | igual |
 | `WORKER_REPOSO_MIN` | (vacío: nunca sale) | `15` |
+| `WORKER_HEARTBEAT_URL` 🔒 | URL del heartbeat del worker en Better Stack | (vacío: sin heartbeat) |
 | *Serverless* | no | sí |
 | Reinicio | `ON_FAILURE` | `ON_FAILURE` (la salida 0 por inactividad no reinicia) |
 | Dominio público | ninguno | ninguno |

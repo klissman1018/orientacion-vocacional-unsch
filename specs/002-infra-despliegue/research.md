@@ -82,7 +82,21 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 - **Variables**:
   - Por entorno, con referencias entre servicios: `DATABASE_URL=${{postgres.DATABASE_URL}}?connection_limit=10` y `REDIS_URL=${{redis.REDIS_URL}}?family=0`.
   - Los secretos van como variables selladas (*sealed*) de Railway. Inventario en [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md).
-- **Base de datos sin acceso público**: se desactiva el *TCP proxy* público de PostgreSQL y Redis en producción. Las migraciones (comando previo), el worker y el respaldo usan la red privada. Para inspeccionar la base, el dueño usa `railway connect` de forma temporal.
+- **Base de datos sin acceso público**: se desactiva el *TCP proxy* público de PostgreSQL y Redis en los dos entornos. Las migraciones (comando previo), el worker y el respaldo usan la red privada.
+- **Operaciones puntuales** (sin acceso público a la base, `railway run`, que ejecuta en la máquina local, no sirve):
+  - Los scripts puntuales se compilan a `dist/scripts/*.js` **dentro de la imagen**, con `backend/tsconfig.scripts.json`, porque `tsx` es una dependencia de desarrollo y no está en la imagen:
+    - `seed.js` (desde `prisma/seed.ts`);
+    - `publicar-documento-legal.js`;
+    - `anonimizar-ahora.js`;
+    - `limpiar-usuarios-prueba.js`;
+    - `reconciliar-eliminaciones.js`.
+  - Se ejecutan **dentro del contenedor `api`** del entorno, en la red privada, con sus variables:
+    - `railway ssh --service api --environment <entorno> -- node dist/scripts/<script>.js …`;
+    - o, si `railway ssh` no está disponible con el token del workflow, como comando puntual de Railway (un servicio temporal con la misma imagen y ese comando de inicio, que se borra al terminar).
+    
+    T007 verifica cuál de los dos funciona con un *project token*.
+  - Para inspeccionar la base se usa el mismo camino (scripts de solo lectura). No se abre el TCP proxy.
+  - Los scripts `npm run db:seed`, `legal:publicar` y demás siguen existiendo para desarrollo con `tsx`.
 - **Red privada e IPv6**: en entornos antiguos de Railway la red privada era solo IPv6. ioredis necesita `family=0` (en la URL u opción) para resolver `redis.railway.internal` en ambos casos. Se añade a la configuración de Redis de la API y del worker.
 
 ## R-05 · Despliegue con la API GraphQL de Railway
@@ -176,7 +190,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 
 - **Decisión**: dos piezas, con un modo de solo lectura para producción.
   - `tests/k6/humo.js` (k6, 1 usuario virtual, sin umbrales de carga):
-    - En staging: `GET /health` (con `database` y `redis` en `up`), `GET /carreras/opciones`, `GET /documentos-legales/vigentes`, registro de `smoke-<sha>-<n>@prueba.local`, `GET /auth/sesion`, `POST /auth/refresh`, `POST /cuenta/eliminacion` (la cuenta queda pendiente de eliminación y se anonimiza a los 7 días) y `POST /auth/logout`.
+    - En staging: `GET /health` (con `database` y `redis` en `up`), `GET /carreras/opciones`, `GET /documentos-legales/vigentes`, registro de `smoke-<sha>-<n>@prueba.local`, `GET /auth/sesion`, `POST /auth/logout`, `POST /auth/login` (inicio de sesión, FR-014), `GET /auth/sesion`, `POST /auth/refresh`, `POST /cuenta/eliminacion` (la cuenta queda pendiente de eliminación y se anonimiza a los 7 días) y `POST /auth/logout`.
     - En producción (`-e MODO=lectura`): solo los `GET` públicos y `/health`.
   - `frontend/e2e/humo.spec.ts` (Playwright, Pixel 7, `BASE_URL` externo):
     - la página principal carga con su `<h1>`, `/ingresar` carga, el primer paso del registro carga sin errores de consola y las llamadas a la API van al host correcto;
@@ -184,6 +198,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
     - Solo lectura en los dos entornos.
   - Salud del worker: el despliegue de Railway terminó en `SUCCESS`, lo que exige superar el healthcheck. Su `/health` está en la red privada y no se expone.
 - **Por qué**: cubre FR-014 y FR-010a, y la prueba de humo de producción nunca escribe (spec, casos borde).
+- **Riesgo**: el humo y la carga salen desde las IP de los runners de GitHub. El *Security Level* o las protecciones contra bots de Cloudflare podrían desafiarlas (403 o páginas de *challenge*). Si ocurre, se añade una regla personalizada de *Skip* para la cabecera secreta del humo (`x-humo`, un secreto por entorno), igual que la de la carga. El runbook lo documenta.
 - **Alternativas**: solo `curl`, que no detecta un bundle roto ni una CSP mal configurada.
 
 ## R-10 · Borde: Cloudflare, plan gratuito
@@ -326,6 +341,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 
 - **API** (`http_request_cache_settings`):
   1. `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes")`:
+     - solo si la petición **no** trae `Authorization`: `and not any(http.request.headers.names[*] eq "authorization")` (FR-025). Si ese campo no está disponible en el plan gratuito, se usa `len(http.request.headers["authorization"]) eq 0`; se comprueba al aplicar;
      - **elegible para caché**;
      - TTL en el borde y en el navegador: "respetar el origen";
      - la clave incluye la consulta (paginación).
@@ -346,7 +362,9 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 - **Medición (SC-004)**:
   - catálogo y documentos legales: `cf-cache-status: HIT` en peticiones repetidas;
   - estáticos: `cache-control: …immutable` y respuesta del borde (`cf-ray`, sin origen);
-  - sesión, perfil, refresh y errores: nunca `HIT`.
+  - sesión, perfil, refresh y errores: nunca `HIT`;
+  - el catálogo pedido **con** `Authorization`: nunca `HIT`.
+- **Frontend**: `apiClient` no envía `Authorization` a las rutas públicas (catálogo y documentos legales), aunque haya sesión. Así esas peticiones siguen siendo aptas para la caché y el token no viaja donde no hace falta.
   
   `tests/validacion/borde-f02.mjs` lo comprueba.
 
@@ -364,12 +382,21 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 - **Disponibilidad**: **Better Stack Uptime**, plan gratuito (10 monitores y heartbeats, comprobación cada 3 minutos, aviso por correo):
   - `https://impulsov.com`, que debe contener "Ruta Wari";
   - `https://api.impulsov.com/health`, que debe responder 200 con `"status":"ok"`;
-  - el heartbeat del respaldo, con periodo de 24 h y 2 h de gracia.
+  - el heartbeat del respaldo, con periodo de 24 h y 2 h de gracia;
+  - el heartbeat del **worker** de producción: el worker hace un `GET` a `WORKER_HEARTBEAT_URL` cada 5 minutos mientras sus conexiones a Redis y PostgreSQL están sanas. Better Stack avisa si no llega en 10 minutos. En staging no se configura, porque duerme.
   
   Staging no se monitorea, porque duerme. El correo de aviso es el del equipo (configurado por el dueño). Con comprobaciones cada 3 minutos y confirmación desde varias regiones, el aviso llega en menos de 5 minutos (SC-008).
   - *Riesgo de términos*: el plan gratuito es para proyectos personales o no comerciales. Un proyecto académico de la UNSCH encaja, pero si la universidad lo adopta formalmente se pasaría a UptimeRobot (también gratuito y no comercial, con comprobaciones cada 5 minutos) o a un plan de pago.
-- **Página de salud (US6, escenario 4)**: la página de estado gratuita de Better Stack para producción.
-- **Métricas**: `/metrics` sigue protegido por token y además se bloquea en el borde (R-10). Hoy nadie lo consulta; se dejará al alcance de un colector por la red privada cuando haga falta.
+- **Página de estado (US6, escenario 4)**: la página gratuita de Better Stack para producción. Muestra la aplicación, la API (cuya salud incluye la base y Redis) y el heartbeat del worker.
+- **Métricas** (principio X: latencia, tasa de error y throughput). No se añade un colector; cada métrica tiene una fuente consultable, documentada en el runbook:
+
+| Métrica | Fuente principal | Complemento |
+|---|---|---|
+| Latencia | Logs HTTP de Railway (duración y estado por petición y réplica) y el campo `responseTime` de los logs de acceso de la API (pino) | Tiempo de respuesta de Better Stack desde fuera (gráfico por monitor) |
+| Tasa de error | Logs HTTP de Railway filtrados por estado 5xx, y Sentry (errores no controlados por versión) | Better Stack (caídas) |
+| Throughput | Panel de métricas de Railway (red y peticiones por servicio) y conteo de los logs HTTP por intervalo | `/metrics` (prom-client) consultado bajo demanda dentro del contenedor (`railway ssh` → `curl localhost:$PORT/metrics` con el token) |
+
+  `/metrics` sigue protegido por token y además se bloquea en el borde (R-10). Un colector (por ejemplo, Grafana Cloud gratuito por la red privada) queda para cuando haga falta.
 
 ## R-16 · Pestañas abiertas durante un despliegue
 
@@ -456,7 +483,7 @@ Estimación por servicio con los precios de Hobby: 10 USD por GB de RAM al mes y
   - **El repositorio es público y los logs de Actions también**: el workflow nunca imprime datos y **nunca sube el volcado como artefacto**.
 - **RTO real**: el runbook describe la restauración en producción:
   1. crear un PostgreSQL nuevo en Railway;
-  2. ejecutar `pg_restore` desde el servicio `respaldo` con `railway run`;
+  2. ejecutar `restaurar.sh` como **servicio temporal** con la imagen `respaldo` en el entorno `production` (red privada), con la clave privada como variable sellada temporal, y borrar el servicio y la variable al terminar;
   3. cambiar la referencia `DATABASE_URL`, redesplegar y reconciliar.
   
   Se estima en menos de 1 h. El ensayo mide la parte técnica, y el registro se guarda en `docs/operacion/restauraciones.md`.

@@ -29,7 +29,7 @@ F02 **no cambia el esquema de la base de datos**. Las "entidades" de esta funcio
 | Servicio | Plataforma | Entornos | Réplicas | Healthcheck | Duerme |
 |---|---|---|---|---|---|
 | `api` | Railway (imagen `…/api@sha256`) | ambos | prod 2 · staging 1 (2 en la prueba de carga) | `GET /health` → 200 | staging |
-| `worker` | Railway (misma imagen, `node dist/worker.js`) | ambos | 1 | `GET /health` en `PORT` | staging (salida por inactividad) |
+| `worker` | Railway (misma imagen, `node dist/worker.js`) | ambos | 1 | `GET /health` en `PORT`; en producción, heartbeat a Better Stack cada 5 min | staging (salida por inactividad) |
 | `postgres` | Railway, PostgreSQL 16 | ambos | 1 | de Railway | staging |
 | `redis` | Railway, Redis 7 (`noeviction`) | ambos | 1 | de Railway | staging |
 | `respaldo` | Railway cron (`…/respaldo@sha256`) | production | — | heartbeat de Better Stack | — (se ejecuta y termina) |

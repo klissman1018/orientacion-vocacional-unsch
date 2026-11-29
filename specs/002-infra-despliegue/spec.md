@@ -137,7 +137,7 @@ Si el sitio o la API dejan de responder, el responsable recibe un aviso en pocos
 1. **Given** producción, **When** el sitio o la API dejan de responder (o su salud informa que la base de datos o Redis están caídos) durante más de 3 minutos, **Then** el responsable recibe un aviso por correo en menos de 5 minutos, y otro cuando se recupera.
 2. **Given** un error no controlado en la API, el worker o el frontend, **When** ocurre, **Then** aparece en el monitoreo de errores con el entorno, la versión desplegada y el `requestId`, sin correos, contraseñas, tokens ni otros datos personales.
 3. **Given** una petición con su `requestId`, **When** el responsable lo busca en los logs, **Then** encuentra todas las líneas de esa petición, aunque la hayan atendido réplicas distintas, durante al menos 7 días.
-4. **Given** una página de estado o de salud, **When** se consulta, **Then** muestra para cada entorno si la API, el worker, la base de datos y Redis responden.
+4. **Given** la página de estado de producción, **When** se consulta, **Then** muestra si la aplicación y la API responden, con la base de datos y Redis incluidos en la salud de la API, y si el worker envía su señal periódica (heartbeat). Staging no se monitorea porque duerme.
 
 ---
 
@@ -183,9 +183,9 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 - **Prueba de humo que deja datos**: las cuentas que crea la prueba de humo en staging se identifican (`smoke-*@prueba.local`) y se eliminan al terminar o en la siguiente ejecución; la prueba de humo en producción solo lee (salud, página principal y catálogo), nunca crea cuentas.
 - **Caída del proveedor del borde o de la red de distribución**: fuera del alcance de mitigación (una sola región, sin multiproveedor); se documenta como riesgo aceptado.
 - **Staging dormido**: la primera petición tras el reposo puede tardar más (arranque en frío); no cuenta como caída ni para la prueba de carga, que se ejecuta con staging ya despierto y precalentado. Durante la sesión de usabilidad (T166) staging se despierta antes de empezar.
-- **Usuario en una pestaña abierta durante un despliegue**: los archivos de la versión anterior siguen disponibles el tiempo suficiente para que la pestaña no se rompa al cargar una pantalla diferida; al recargar recibe la versión nueva.
+- **Usuario en una pestaña abierta durante un despliegue**: si una pantalla diferida de la versión anterior ya no existe, la aplicación se recarga una sola vez con la versión nueva y el usuario conserva su sesión.
 - **Respuesta de error en una ruta cacheable** (por ejemplo, el catálogo responde 500): no se guarda en caché del borde.
-- **Petición autenticada a una ruta pública cacheable**: el borde no sirve ni guarda una versión personalizada.
+- **Petición autenticada a una ruta pública cacheable**: la aplicación no envía el token a las rutas públicas. Si alguien envía una petición con `Authorization` a esas rutas, el borde no la guarda en caché.
 - **Compromiso de un secreto**: procedimiento de rotación inmediata y, para la clave de firma de tokens, cierre de todas las sesiones.
 - **Respaldo restaurado sobre la base equivocada**: el procedimiento restaura siempre en una base nueva y solo después se cambia la conexión; nunca se sobrescribe la base en uso.
 - **Costo por encima del presupuesto** (por ejemplo, staging olvidado con la capacidad de la prueba de carga): hay alertas de gasto en cada plataforma con límite mensual.

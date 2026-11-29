@@ -41,7 +41,7 @@ node infra/cloudflare/certificado-origen.mjs api.impulsov.com api-staging.impuls
 
 | # | Acción | Resultado esperado |
 |---|---|---|
-| 1 | Merge a `main` de un PR con un cambio visible (por ejemplo, un texto de la bienvenida) | `deploy.yml` termina en verde. El resumen muestra `promovida` y una duración < 15 min. El cambio se ve en `https://impulsov.com` |
+| 1 | Merge a `main` de un PR con un cambio visible (por ejemplo, un texto de la bienvenida) | `deploy.yml` termina en verde. El resumen muestra `promovida` y una duración < 15 min. El cambio se ve en `https://impulsov.com`. Tras una semana: al menos 9 de cada 10 ejecuciones de `deploy.yml` terminan en < 15 min (SC-001) |
 | 2 | `curl -s https://api.impulsov.com/health` y la versión en Sentry/logs | `status: ok`; `APP_VERSION` = SHA del merge |
 | 3 | Desplegar una rama de prueba con la API rota al arrancar (`workflow_dispatch` con `sha` de esa rama) | Falla en `staging.api`; producción sigue con el SHA anterior; se abre el issue `despliegue-fallido` |
 | 4 | Igual, con una migración inválida | Falla en el comando previo de staging; el esquema de producción no cambia (`prisma migrate status`, desde el runbook) |
@@ -49,13 +49,14 @@ node infra/cloudflare/certificado-origen.mjs api.impulsov.com api-staging.impuls
 | 6 | Igual, con un fallo que solo aparece en la comprobación de producción (variable de prueba `HUMO_FORZAR_FALLO=1` en el environment `production`) | Se ejecuta `revertir`: la API, el worker y el frontend vuelven a la versión anterior en menos de 10 min; resultado `revertida`; issue abierto |
 | 7 | Dos merges seguidos | La segunda ejecución espera a la primera (concurrencia `deploy`) |
 | 8 | Reversión manual según el runbook | La versión anterior queda activa en menos de 10 min (FR-015) |
+| 9 | Igual que la fila 3, con un **build roto** (por ejemplo, un error de tipos en una rama de prueba) | Falla en `construir`; ni staging ni producción cambian; issue abierto |
 
 ## 4. Entornos, HTTPS y borde (US1, US4 · SC-004, SC-005)
 
 ```bash
 node tests/validacion/borde-f02.mjs                     # tabla de contracts/borde-cloudflare.md §8 (filas 1–6 y 8–10)
 node tests/validacion/borde-f02.mjs --incluir-limite    # fila 7: 429 del borde, solo contra staging
-node tests/validacion/borde-f02.mjs --ssllabs           # fila 11: calificación A o A+ (tarda unos minutos)
+node tests/validacion/borde-f02.mjs --ssllabs           # fila 11: calificación A o A+ en los 4 hosts de los dos entornos (tarda unos minutos)
 ```
 
 Además, desde un **celular con datos móviles**:
@@ -63,7 +64,7 @@ Además, desde un **celular con datos móviles**:
 2. Registrarse con una cuenta de prueba en **staging**, cerrar la pestaña, volver y seguir con la sesión iniciada (refresh entre `staging.impulsov.com` y `api-staging.impulsov.com`).
 3. Abrir `https://impulsov.com`: no hay sesión (FR-004), y no se ve el aviso de entorno de pruebas, que en staging sí aparece.
 
-**Caché (SC-004)**: el script hace 20 peticiones repetidas al catálogo y a los documentos legales, y espera al menos 18 `HIT`. Ninguna respuesta de `/auth/*`, `/perfil` o `/admin/*` es `HIT`.
+**Caché (SC-004)**: el script hace 20 peticiones repetidas al catálogo y a los documentos legales, y espera al menos 18 `HIT`. Ninguna respuesta de `/auth/*`, `/perfil` o `/admin/*` es `HIT`, y tampoco el catálogo pedido con `Authorization` (fila 12).
 
 ## 5. Escalabilidad y disponibilidad (US3 · SC-009)
 

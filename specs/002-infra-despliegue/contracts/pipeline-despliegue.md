@@ -77,7 +77,7 @@ Variables de entorno: `RAILWAY_TOKEN` (*project token* del entorno), `RAILWAY_PR
   3. Cambia en Railway las variables de `api` (`NODE_ENV=loadtest`, `LOGIN_LOCK_DISABLED=true`), escala a 2 réplicas y despierta.
   4. Ejecuta `k6 run tests/k6/auth.js -e BASE_URL=https://api-staging.impulsov.com -e ORIGEN=https://staging.impulsov.com -e CABECERA_CARGA=…`.
   5. Ejecuta `k6` sobre el catálogo con y sin caché (sin y con `cache-control: no-cache` en la petición).
-- **Siempre** (`if: always()`): borra la regla, restaura las variables y 1 réplica, y borra las cuentas `k6-*@prueba.local` con `railway run` y `limpiar-usuarios-prueba.ts --patron k6-`.
+- **Siempre** (`if: always()`): borra la regla, restaura las variables y 1 réplica, y borra las cuentas `k6-*@prueba.local` ejecutando `node dist/scripts/limpiar-usuarios-prueba.js --patron k6- --confirmar` **dentro del contenedor `api` de staging** (`railway ssh`, o el comando puntual de R-04).
 - **Salida**: resumen de k6 como artefacto (sin datos personales: solo métricas).
 
 ## `despertar-staging.yml` y `dormir-staging.yml`

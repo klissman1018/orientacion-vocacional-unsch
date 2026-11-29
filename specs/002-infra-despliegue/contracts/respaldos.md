@@ -51,7 +51,7 @@
 | 4. `prisma migrate status` | "Database schema is up to date" con las migraciones de `main` (o solo las posteriores pendientes, informadas) |
 | 5. `psql -f tests/validacion/restauracion.sql` | Todas las comprobaciones en `true`; solo se imprimen conteos y booleanos |
 | 6. API en `127.0.0.1:3700` → `GET /health` y `GET /api/v1/carreras/opciones` | 200 |
-| 7. `reconciliar-eliminaciones.ts --vencidas [--ids archivo]` | Anonimiza las vencidas; en el ensayo `--ids` va vacío y se informa "0 reconciliadas" |
+| 7. `node dist/scripts/reconciliar-eliminaciones.js --vencidas [--ids archivo]` (compilado en el runner) | Anonimiza las vencidas; en el ensayo `--ids` va vacío y se informa "0 reconciliadas" |
 | 8. Limpieza | El volcado descifrado se borra (`shred`) y el runner es efímero |
 
 **Salidas**: objeto usado, antigüedad del respaldo (RPO observado), duración por etapa y total (RTO del ensayo), y resultado. El dueño copia la fila a `docs/operacion/restauraciones.md`.
@@ -72,11 +72,15 @@ Solo devuelven conteos o booleanos.
 ## 5. Restauración real en producción (resumen del runbook)
 
 1. **[DUEÑO]** Crear un servicio PostgreSQL 16 nuevo (`postgres-restaurada`) en el entorno `production`. La base en uso **nunca** se sobrescribe.
-2. Restaurar el respaldo elegido con `railway run` desde la imagen `respaldo`, que tiene `age`, `rclone` y `pg_restore`, y la clave privada introducida en ese momento.
+2. Restaurar el respaldo elegido **dentro de Railway** (red privada; la base no tiene acceso público):
+   - crear un **servicio temporal** `restauracion` en `production` con la imagen `respaldo` y el comando de inicio `restaurar.sh <objeto>`;
+   - la clave privada de age y el token de lectura de R2 van como variables selladas temporales;
+   - `restaurar.sh` descarga, verifica el `.sha256`, descifra y ejecuta `pg_restore` en `postgres-restaurada`;
+   - al terminar se borran el servicio y sus variables.
 3. Ejecutar las comprobaciones de §4.
 4. Preparar la lista de ids que pidieron su eliminación o fueron anonimizados después del respaldo:
    - leerla de la base dañada, si todavía se puede;
    - o sacarla de los eventos `cuenta.eliminacion_solicitada` y `cuenta.anonimizada` de los logs de Railway (7 días), que F02 añade a la API y al worker con solo el `usuarioId`.
-5. Ejecutar `reconciliar-eliminaciones.ts --vencidas --ids <lista>`.
+5. Ejecutar `node dist/scripts/reconciliar-eliminaciones.js --vencidas --ids <lista>` dentro del contenedor `api` apuntado a `postgres-restaurada` (`railway ssh`, o el comando puntual de R-04), antes de cambiar el tráfico.
 6. Cambiar la referencia `DATABASE_URL` de `api`, `worker` y `respaldo` a `postgres-restaurada` y redesplegar. Comprobar el humo en modo lectura.
 7. Registrar el incidente y los tiempos. Objetivo: ≤ 4 h (RTO).

@@ -59,7 +59,7 @@ No hay registros de más de un nivel de subdominio.
 
 | ref | Expresión | Acción |
 |---|---|---|
-| `cache-publico-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes")` | `cache: true`; `edge_ttl.mode = respect_origin`; `browser_ttl.mode = respect_origin` |
+| `cache-publico-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes") and not any(http.request.headers.names[*] eq "authorization")` | `cache: true`; `edge_ttl.mode = respect_origin`; `browser_ttl.mode = respect_origin` |
 | `sin-cache-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and not (<expresión anterior>)` | `cache: false` |
 
 Frontend (Workers, `frontend/public/_headers`):
@@ -72,6 +72,8 @@ Frontend (Workers, `frontend/public/_headers`):
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Content-Type-Options: nosniff
 ```
+La disponibilidad de `http.request.headers.names` en las reglas de caché del plan gratuito se comprueba al aplicar. Alternativa: `len(http.request.headers["authorization"]) eq 0`. Además, el frontend nunca envía `Authorization` a estas rutas.
+
 `index.html` conserva el valor por defecto de Workers (`public, max-age=0, must-revalidate`). La CSP exacta se valida con las E2E y el humo, y `style-src 'unsafe-inline'` se elimina si el build no lo necesita.
 
 ## 7. Transformaciones
@@ -99,6 +101,7 @@ Cloudflare elimina la cabecera `X-Origen-Borde` que envíe un cliente, porque la
 | 8 | `https://staging.impulsov.com/` | `x-robots-tag: noindex, nofollow` |
 | 9 | `https://api.impulsov.com/metrics` | 403 del borde |
 | 10 | Petición directa al destino de Railway con `Host: api.impulsov.com` y sin `X-Origen-Borde` a `/api/v1/carreras/opciones` | 403 `origen_no_permitido`; `/health` → 200 |
-| 11 | SSL Labs (`api.ssllabs.com/api/v3/analyze`) sobre `impulsov.com` y `api.impulsov.com` | Calificación `A` o `A+` (SC-005) |
+| 11 | SSL Labs (`api.ssllabs.com/api/v3/analyze`) sobre `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com` | Calificación `A` o `A+` en los cuatro (SC-005) |
+| 12 | `GET https://api.impulsov.com/api/v1/carreras/opciones` × 3 con `Authorization: Bearer x` | Ninguna con `cf-cache-status: HIT` (FR-025) |
 
 La prueba 7 solo se ejecuta contra staging y con la opción `--incluir-limite`, para no bloquear la IP del equipo en producción.
