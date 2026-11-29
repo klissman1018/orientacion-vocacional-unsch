@@ -48,14 +48,14 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 **Purpose**: carpetas, herramientas, gobernanza y cuentas.
 
-- [ ] T001 [DUEÑO] Aprobar y aplicar la enmienda MINOR v1.1.0 → v1.2.0 (**aprobada por el dueño el 2026-11-29 con el texto de R-20, sin cambios**; la aplica el agente) de [research R-20](./research.md) en `.specify/memory/constitution.md`, con su *Sync Impact Report*:
+- [x] T001 [DUEÑO] Aprobar y aplicar la enmienda MINOR v1.1.0 → v1.2.0 (**aprobada por el dueño el 2026-11-29 con el texto de R-20, sin cambios**; la aplica el agente) de [research R-20](./research.md) en `.specify/memory/constitution.md`, con su *Sync Impact Report*:
   - Flujo de trabajo: promoción de `main` a staging y luego a producción.
   - Principio IV y Restricciones Tecnológicas: Cloudflare Workers (archivos estáticos) en lugar de Pages; R2 también para respaldos cifrados.
   - "Last Amended" con la fecha de hoy.
   - Revisar las plantillas de `.specify/templates/`.
-- [ ] T002 [P] Crear `infra/railway/`, `infra/cloudflare/`, `infra/respaldos/`, `docker/respaldo/` y `docs/operacion/`. Escribir `docs/operacion/runbook.md` con el índice y la sección "Tareas del dueño de las cuentas", una casilla por cada tarea [DUEÑO] de este archivo (T005, T006, T022, T023, T024, T037, T041, T042, T064, T081, T090, T091, T093, T102, T111), con pasos numerados y capturas opcionales.
-- [ ] T003 [P] Añadir bloques en `eslint.config.mjs` para `infra/**/*.mjs` (globales de Node, `no-console` desactivado), igual que `docker/**/*.mjs`. Añadir a `package.json` raíz el script `test:infra` (`node --test infra/`).
-- [ ] T004 [P] Añadir `wrangler` (versión exacta) a las `devDependencies` de `frontend/package.json` y decidir sus scripts de instalación en `allowScripts` del `package.json` raíz (`workerd`, `esbuild`). Ejecutar `npm audit --omit=dev` y actualizar `docs/seguridad-dependencias.md` con las dependencias nuevas.
+- [x] T002 [P] Crear `infra/railway/`, `infra/cloudflare/`, `infra/respaldos/`, `docker/respaldo/` y `docs/operacion/`. Escribir `docs/operacion/runbook.md` con el índice y la sección "Tareas del dueño de las cuentas", una casilla por cada tarea [DUEÑO] de este archivo (T005, T006, T022, T023, T024, T037, T041, T042, T064, T081, T090, T091, T093, T102, T111), con pasos numerados y capturas opcionales.
+- [x] T003 [P] Añadir bloques en `eslint.config.mjs` para `infra/**/*.mjs` (globales de Node, `no-console` desactivado), igual que `docker/**/*.mjs`. Añadir a `package.json` raíz el script `test:infra` (`node --test "infra/**/*.test.mjs"`: con un patrón explícito, Node 22 y 24 buscan las pruebas de forma recursiva y terminan en 0 si aún no hay ninguna).
+- [x] T004 [P] Añadir `wrangler` (versión exacta) a las `devDependencies` de `frontend/package.json` y decidir sus scripts de instalación en `allowScripts` del `package.json` raíz (`workerd`, `esbuild`). Ejecutar `npm audit --omit=dev` y actualizar `docs/seguridad-dependencias.md` con las dependencias nuevas.
 - [ ] T005 [DUEÑO] Crear o confirmar las cuentas según `docs/operacion/runbook.md`:
   - **Railway**, plan Hobby, con los límites de uso: alerta de correo en 10 USD y límite duro en 15 USD.
   - **Cloudflare**: zona `impulsov.com` activa y el `Account ID`.

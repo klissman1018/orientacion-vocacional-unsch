@@ -114,6 +114,12 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
     rules: { 'no-console': 'off' },
   },
+  // Scripts de infraestructura (infra/, Node 22 ESM sin dependencias): CLI con salida por consola.
+  {
+    files: ['infra/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'no-console': 'off' },
+  },
   // Pruebas de carga: corren en k6 (no en Node), con sus propias variables globales.
   {
     files: ['tests/k6/**/*.js'],

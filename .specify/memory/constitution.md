@@ -1,32 +1,39 @@
 <!--
 Sync Impact Report
 ===================
-Version change: 1.0.0 → 1.1.0 (MINOR: expansión material de guías existentes)
+Version change: 1.1.0 → 1.2.0 (MINOR: expansión material de guías existentes)
 
 Principios modificados (sin renombrar):
-  IV.   Escalabilidad Horizontal — se añade la excepción de latencia p95 < 1 s para
-        los endpoints que calculan hashes de contraseñas (registro, inicio de sesión,
-        cambio de contraseña); la meta general p95 < 500 ms se mantiene.
-  VIII. Pruebas Obligatorias — las pruebas unitarias usan Jest en el backend y Vitest
-        en el frontend; los umbrales de k6 reflejan la excepción del Principio IV.
+  IV.   Escalabilidad Horizontal — la SPA se publica en Cloudflare Workers como
+        archivos estáticos (Workers Static Assets) en lugar de Cloudflare Pages.
+  VI.   Gestión de Datos — Cloudflare R2 guarda también los respaldos cifrados de
+        la base de datos.
 
+Secciones modificadas:
+  Restricciones Tecnológicas — "Cloudflare Pages (frontend)" → "Cloudflare Workers
+        (archivos estáticos del frontend)"; R2 también para respaldos cifrados.
+  Flujo de Trabajo de Desarrollo — el despliegue automático deja de ser "desde las
+        ramas correspondientes": cada merge a `main` se despliega en `staging` (con
+        migraciones y prueba de humo) y, solo si pasa, la misma versión se promueve
+        a `producción`; si cualquier paso falla, producción conserva su versión.
+
+Principio IX: sin cambios (se mantiene SSL Full Strict).
 Secciones añadidas: ninguna
 Secciones eliminadas: ninguna
+
+Motivo: specs/002-infra-despliegue/research.md R-01 y R-20 (Cloudflare recomienda
+Workers Static Assets para SPA nuevas; promoción staging → producción desde `main`).
+Aprobada por el dueño del proyecto el 2026-11-29.
 
 Templates revisados para consistencia:
   ✅ .specify/templates/plan-template.md — genérico; sin cambios necesarios.
   ✅ .specify/templates/spec-template.md — genérico; sin cambios necesarios.
   ✅ .specify/templates/tasks-template.md — genérico; sin cambios necesarios.
   ✅ .specify/templates/checklist-template.md — genérico; sin cambios necesarios.
-  ⚠ specs/001-auth-roles-consent/plan.md — su "Complexity Tracking" justifica como
-     desviaciones lo que ahora está permitido (Vitest, p95 < 1 s); conviene
-     actualizar la Constitution Check a v1.1.0 y vaciar esa tabla.
-  ⚠ specs/001-auth-roles-consent/research.md (R-02, R-16) — remiten a Complexity
-     Tracking; actualizar la referencia a la constitución v1.1.0.
-  ⚠ docs/02-arquitectura-alto-nivel.md (CI: "Jest + cobertura") y
-     docs/04-arquitectura-bajo-nivel.md §10 (pirámide de pruebas) — mencionar
-     Vitest en el frontend y la excepción de latencia.
-  ⚠ docs/01-analisis-requerimientos.md RNF-01 — añadir la excepción p95 < 1 s.
+  ⚠ docs/02-arquitectura-alto-nivel.md (§5, §8, §9, ADR-002) — menciona Cloudflare
+     Pages y el pipeline anterior; se actualiza en F02 (tasks.md, fase Polish).
+  ⚠ specs/001-auth-roles-consent/plan.md — "Target Platform" menciona Cloudflare
+     Pages; es histórico de F01 y no requiere cambio.
 
 Follow-up TODOs: ninguno en este archivo.
 -->
@@ -76,7 +83,8 @@ atender cualquier petición sin afinidad de sesión.
 
 El backend corre con múltiples réplicas en contenedores Docker sobre Railway.
 El frontend es una SPA de React + Vite, compilada de forma estática y
-desplegada en Cloudflare Pages. Toda configuración de entorno (credenciales,
+publicada en Cloudflare Workers como archivos estáticos (Workers Static
+Assets). Toda configuración de entorno (credenciales,
 endpoints, feature flags) se provee mediante variables de entorno, siguiendo
 los principios de la metodología de las doce factores (12-factor app). La
 meta de capacidad del sistema es soportar 500 usuarios concurrentes durante
@@ -111,7 +119,8 @@ base de datos MUST usar un pool. Las consultas de solo lectura pesadas
 (catálogo, reportes) se diseñan para poder apuntar a una réplica de lectura.
 El sistema MUST contar con respaldos automáticos. Los archivos binarios
 (imágenes, materiales de biblioteca) se almacenan en Cloudflare R2; NUNCA en
-el sistema de archivos del contenedor.
+el sistema de archivos del contenedor. Los respaldos de la base de datos se
+guardan cifrados en Cloudflare R2, fuera del proveedor de la base de datos.
 
 **Rationale**: El contenedor del backend es efímero y sin estado persistente
 local; cualquier archivo guardado en su sistema de archivos se pierde al
@@ -218,7 +227,8 @@ herramienta que influye en decisiones importantes.
 - **Control de versiones y CI**: GitHub + GitHub Actions.
 - **Infraestructura de ejecución**: Railway para backend, base de datos y Redis.
 - **Borde y red**: Cloudflare para DNS, CDN, caché de edge, HTTPS/WAF, Cloudflare
-  Pages (frontend) y Cloudflare R2 (almacenamiento de archivos).
+  Workers (archivos estáticos del frontend) y Cloudflare R2 (almacenamiento de
+  archivos y respaldos cifrados de la base de datos).
 - **Estructura de repositorio**: monorepo con las carpetas `frontend/`,
   `backend/`, `tests/k6/` y `docs/`.
 
@@ -234,8 +244,10 @@ fases. Cada funcionalidad se desarrolla en una rama propia y se integra a
 `main` mediante Pull Request. El pipeline de CI en GitHub Actions MUST ejecutar
 lint, pruebas unitarias, pruebas de integración y pruebas E2E antes de permitir
 el merge; un PR con el pipeline en rojo NUNCA se fusiona. El sistema opera con
-dos entornos, `staging` y `producción`, con despliegue automático desde las
-ramas correspondientes. Los mensajes de commit MUST seguir la convención
+dos entornos, `staging` y `producción`. Cada merge a `main` se despliega
+automáticamente en `staging` (con sus migraciones y una prueba de humo) y, solo
+si pasa, se promueve la misma versión a `producción`; si cualquier paso falla,
+producción conserva su versión. Los mensajes de commit MUST seguir la convención
 Conventional Commits.
 
 ## Governance
@@ -260,5 +272,5 @@ revisar la consistencia de `plan-template.md`, `spec-template.md`,
 Todo Pull Request MUST verificar cumplimiento con esta constitución como parte
 de su revisión; una violación no justificada bloquea el merge.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-27
+**Version**: 1.2.0 | **Ratified**: 2026-11-25 | **Last Amended**: 2026-11-29
 </content>
