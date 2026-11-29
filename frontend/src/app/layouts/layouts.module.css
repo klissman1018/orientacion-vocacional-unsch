@@ -1,0 +1,160 @@
+/* --- Común: una columna para el celular (360–430 px), centrada en pantallas más anchas --- */
+.pantalla {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-bloque);
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--espacio-12) var(--margen-pantalla) var(--espacio-22);
+  /* Respeta la muesca y los bordes redondeados del celular. */
+  padding-left: max(var(--margen-pantalla), env(safe-area-inset-left));
+  padding-right: max(var(--margen-pantalla), env(safe-area-inset-right));
+}
+
+/* --- Usuario: deja espacio para la navegación inferior fija --- */
+.conNavegacion {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom) + var(--espacio-22));
+}
+
+.navegacion {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  background: var(--fondo);
+  border-top: var(--borde-ancho) solid var(--borde);
+  padding: var(--espacio-8) var(--margen-pantalla)
+    calc(var(--espacio-8) + env(safe-area-inset-bottom));
+}
+
+.listaNavegacion {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--espacio-8);
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.itemNavegacion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 72px;
+  min-height: 56px;
+  padding: var(--espacio-4) var(--espacio-8);
+  border: var(--borde-ancho) solid transparent;
+  border-radius: var(--radio-opcion);
+  color: var(--tinta-suave);
+  font: 800 13px / 1.2 var(--fuente);
+  text-decoration: none;
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.itemNavegacion:active {
+  transform: scale(0.96);
+}
+
+.itemNavegacion svg {
+  width: 26px;
+  height: 26px;
+  color: var(--icono-inactivo);
+}
+
+.itemNavegacion svg :global(*) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Activo: fondo naranja-50 y borde (DESIGN.md §5), más el texto en naranja. */
+.itemNavegacion[aria-current='page'] {
+  background: var(--naranja-50);
+  border-color: var(--naranja-100);
+  color: var(--naranja-texto);
+}
+
+.itemNavegacion[aria-current='page'] svg {
+  color: var(--naranja-texto);
+}
+
+/* --- Administración: cabecera y área más ancha para la tabla desde 768 px --- */
+.cabecera {
+  border-bottom: var(--borde-ancho) solid var(--borde);
+  background: var(--fondo);
+}
+
+.barraCabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--espacio-10) var(--margen-pantalla);
+}
+
+.marca {
+  font: var(--texto-etiqueta);
+  letter-spacing: var(--espaciado-etiqueta);
+  text-transform: uppercase;
+  color: var(--morado-600);
+}
+
+.enlacesCabecera {
+  display: flex;
+  gap: var(--espacio-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlaceCabecera {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--area-tactil);
+  padding: 0 var(--espacio-12);
+  border-radius: var(--radio-boton-pequeno);
+  color: var(--tinta-suave);
+  font: 800 14px / 1 var(--fuente);
+  text-decoration: none;
+}
+
+.enlaceCabecera[aria-current='page'] {
+  background: var(--naranja-50);
+  color: var(--naranja-texto);
+}
+
+.contenidoAdmin {
+  max-width: 960px;
+}
+
+/* Enlace para saltar la cabecera con el teclado; aparece solo al enfocarlo. */
+.saltar {
+  position: absolute;
+  top: var(--espacio-8);
+  left: var(--espacio-8);
+  z-index: 20;
+  padding: var(--espacio-10) var(--espacio-14);
+  background: var(--fondo);
+  border: var(--borde-ancho) solid var(--turquesa-500);
+  border-radius: var(--radio-boton-pequeno);
+  transform: translateY(-200%);
+}
+
+.saltar:focus {
+  transform: none;
+}

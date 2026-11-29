@@ -696,17 +696,17 @@ flowchart TB
 flowchart TB
     e2e["E2E · Playwright<br/>flujos críticos completos<br/>(pocas, lentas)"]
     integ["Integración · Supertest + PostgreSQL y Redis reales<br/>endpoints, repositorios, colas"]
-    unit["Unitarias · Jest<br/>dominio: motor, calculador de puntajes, explicador, reglas<br/>(muchas, rápidas)"]
-    k6["Carga · k6<br/>p95 < 500 ms con 500 usuarios"]
+    unit["Unitarias · Jest (backend) y Vitest (frontend)<br/>dominio: motor, calculador de puntajes, explicador, reglas<br/>(muchas, rápidas)"]
+    k6["Carga · k6<br/>p95 < 500 ms con 500 usuarios<br/>(< 1 s en registro, login y cambio de contraseña)"]
     e2e --- integ --- unit
     k6 -.- integ
 ```
 
 | Nivel | Ejemplos concretos | Criterio |
 |---|---|---|
-| Unitarias | Similitud coseno, pesos que suman 1, top 3 factores, puntajes RIASEC, validación de la regla | 5 |
+| Unitarias | Backend con Jest: similitud coseno, pesos que suman 1, top 3 factores, puntajes RIASEC, validación de la regla. Frontend con Vitest: esquemas de formularios y cliente HTTP | 5 |
 | Integración | `POST /auth/login` correcto e incorrecto, `UPSERT` de respuestas, *cache-aside* con Redis, aprobación transaccional | 5 |
 | E2E | Registro → test → recomendaciones → comparar carreras | 6 |
-| Carga | Catálogo con y sin caché, resolución del test, recomendaciones en pico | 13 |
+| Carga | Catálogo con y sin caché, resolución del test, recomendaciones en pico; umbral p95 < 500 ms, salvo registro, inicio de sesión y cambio de contraseña (p95 < 1 s) | 13 |
 
 El detalle de cada prueba se definirá en el `tasks.md` de cada funcionalidad durante el ciclo SDD.

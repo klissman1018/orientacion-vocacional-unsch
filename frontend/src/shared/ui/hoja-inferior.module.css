@@ -1,0 +1,122 @@
+/* Hoja inferior (bottom sheet) sobre un <dialog> nativo. */
+.hoja {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: var(--borde-ancho) solid var(--borde);
+  border-bottom: 0;
+  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  overflow: hidden;
+  /* Sube desde abajo (DESIGN.md §9): ease-out al entrar, más rápido al salir. */
+  transform: translateY(0);
+  transition:
+    transform var(--duracion-entrada) var(--ease-out),
+    overlay var(--duracion-entrada) allow-discrete,
+    display var(--duracion-entrada) allow-discrete;
+}
+
+.hoja:not([open]) {
+  transform: translateY(100%);
+  transition-duration: var(--duracion-salida);
+}
+
+@starting-style {
+  .hoja[open] {
+    transform: translateY(100%);
+  }
+}
+
+.hoja::backdrop {
+  background: rgb(46 42 59 / 0.45);
+  opacity: 1;
+  transition:
+    opacity var(--duracion-entrada) ease,
+    overlay var(--duracion-entrada) allow-discrete,
+    display var(--duracion-entrada) allow-discrete;
+}
+
+.hoja:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .hoja[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  max-height: 88dvh;
+}
+
+.asa {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin-top: var(--espacio-10);
+  border-radius: var(--radio-completo);
+  background: var(--borde-fuerte);
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+  padding: var(--espacio-8) var(--margen-pantalla) var(--espacio-10);
+  border-bottom: var(--borde-ancho) solid var(--borde);
+}
+
+.titulo {
+  font: var(--texto-h2);
+}
+
+.cerrar {
+  flex: none;
+  min-width: var(--area-tactil);
+  min-height: var(--area-tactil);
+  padding: 0 var(--espacio-12);
+  border: var(--borde-ancho) solid var(--borde);
+  border-bottom-width: 4px;
+  border-bottom-color: var(--borde-fuerte);
+  border-radius: var(--radio-boton-pequeno);
+  background: var(--fondo);
+  font: 800 14px / 1 var(--fuente);
+}
+
+.cuerpo {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--espacio-16) var(--margen-pantalla)
+    calc(var(--espacio-22) + env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hoja,
+  .hoja:not([open]) {
+    transform: none;
+    transition:
+      opacity var(--duracion-entrada) ease,
+      overlay var(--duracion-entrada) allow-discrete,
+      display var(--duracion-entrada) allow-discrete;
+  }
+
+  .hoja:not([open]) {
+    opacity: 0;
+  }
+
+  @starting-style {
+    .hoja[open] {
+      transform: none;
+      opacity: 0;
+    }
+  }
+}

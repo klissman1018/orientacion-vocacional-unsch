@@ -2,7 +2,7 @@
 
 **Proyecto:** Sistema Inteligente de Orientación Vocacional y Académico — UNSCH
 **Versión:** 1.0 · **Fecha:** 27/11/2026
-**Prototipos aprobados:** lienzo "Orientación Vocacional UNSCH — Propuestas visuales", página *Flujo de descubrimiento* (pasos 1 a 5) y página *Didáctico · Ruta Wari*.
+**Prototipos aprobados:** lienzo "Orientación Vocacional UNSCH — Propuestas visuales", página *Flujo de descubrimiento* (pasos 1 a 5), página *Didáctico · Ruta Wari* y página *Versión PC*.
 
 > **Para los agentes (Claude Code):** este archivo es la fuente de verdad visual del frontend. Antes de crear o modificar cualquier componente o pantalla, léelo y respétalo. Si una decisión no está aquí, elige lo más coherente con estas reglas y propón agregarla a este archivo. Se complementa con los skills `frontend-design` (Anthropic) y `emil-design-eng` (Emil Kowalski).
 
@@ -121,7 +121,7 @@ Nunca menos de 12 px. Nunca peso menor a 600.
 | **Pestañas** | Altura 44 px, activa con subrayado naranja de 4 px y texto `--naranja-texto` | Ficha de carrera |
 | **Burbuja de Wari** | Wari a la izquierda (62–84 px) y burbuja con borde de 2 px y radio 16 | Inicio, preguntas, pasos |
 | **Nodo de la ruta** | Círculo de 60 px con borde inferior de 6 px; completado = turquesa ✓, actual = naranja ▶ más grande con halo, bloqueado = gris 🔒 | Inicio |
-| **Navegación inferior** | 4 iconos de 26 px en áreas de 56 × 48 px; el activo con fondo naranja-50 y borde | Inicio |
+| **Navegación inferior** | Iconos de 26 px con texto visible debajo (Inicio, Perfil, Cuenta), en áreas de al menos 72 × 56 px; el activo con fondo naranja-50, borde y texto `--naranja-texto` | Inicio |
 
 ---
 
@@ -139,6 +139,16 @@ Mascota original del proyecto, inspirada en la vicuña de Ayacucho (Reserva Naci
 - Aparece como máximo **una vez por pantalla**.
 - Nunca regaña ni se muestra triste por una respuesta.
 - Se dibuja como SVG propio, con `role="img"` y `aria-label`.
+
+**Colores del pelaje** (tonos de la vicuña; el chullo usa los tokens de la sección 2):
+
+| Token | Hex | Uso |
+|---|---|---|
+| `--wari-pelaje` | `#D99A5B` | Cabeza y cuello |
+| `--wari-pelaje-oscuro` | `#B8773D` | Orejas |
+| `--wari-pelaje-claro` | `#F7E6CF` | Hocico, interior de las orejas y pecho |
+
+Son exclusivos de Wari: no se usan en otros componentes.
 
 ---
 
@@ -211,6 +221,7 @@ Mascota original del proyecto, inspirada en la vicuña de Ayacucho (Reserva Naci
   --tinta: #2E2A3B; --tinta-suave: #5E5870; --tinta-tenue: #6E6880; --icono-inactivo: #8C849E;
   --borde: #EEEAF3; --borde-fuerte: #D9D3E3; --fondo: #FFFFFF; --fondo-sutil: #FAF9FC;
   --sobre-naranja: #2A1A10; --sobre-turquesa: #06312C;
+  --wari-pelaje: #D99A5B; --wari-pelaje-oscuro: #B8773D; --wari-pelaje-claro: #F7E6CF;
 
   /* Tipografía */
   --fuente: 'Nunito', system-ui, sans-serif;
@@ -242,3 +253,32 @@ npx skills@latest add emilkowalski/skills
 - `frontend-design`: evita la estética genérica al construir pantallas.
 - `emil-design-eng`, `mobile-native` y `break-ui`: movimiento, sensación nativa en el celular y pruebas con datos extremos.
 - `learn-taste`: convierte las correcciones de diseño de cada sesión en reglas nuevas para **este** archivo.
+
+---
+
+## 14. Pantallas grandes (≥ 1024 px)
+
+Prototipo aprobado: página *Versión PC* del lienzo de diseño. Requerimientos: RF-30 y RF-31 (funcionalidad F13).
+
+### 14.1 Layout de 3 columnas
+
+Se aplica en **bienvenida**, **registro** e **inicio de sesión**:
+
+| Columna | Ancho | Contenido |
+|---|---|---|
+| Izquierda · "Tu universidad" | Flexible | Foto del campus de la UNSCH, texto "Ayacucho · desde 1677" y "28 carreras te esperan" |
+| Central | 460 px fijos | El contenido actual de la pantalla (el mismo de la versión móvil) |
+| Derecha · carrusel | Flexible | Universidades públicas del Perú |
+
+### 14.2 Carrusel de universidades públicas
+
+- Cada diapositiva muestra **foto**, **ciudad**, **nombre** de la universidad y un chip **"Carrera emblemática"**.
+- Navegación con **flechas de 44 px** (objetivo táctil mínimo) y **puntos** indicadores.
+- **Avance automático cada 6 s**; se **pausa** al pasar el mouse (y al recibir foco con teclado) y se **desactiva** con `prefers-reduced-motion: reduce`.
+
+### 14.3 Reglas
+
+- Fotos **solo con licencia libre** (Wikimedia Commons CC BY o CC BY-SA) o **propias**.
+- **Crédito visible** de autor y licencia en cada foto.
+- **Nunca** logos ni escudos oficiales de las universidades.
+- En pantallas **menores de 1024 px** los paneles laterales se ocultan y solo queda la columna central.

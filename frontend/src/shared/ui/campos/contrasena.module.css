@@ -1,0 +1,95 @@
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-10);
+}
+
+/* Botón dentro del campo, con área táctil de 44 × 44 px. */
+.mostrar {
+  position: absolute;
+  top: 50%;
+  right: var(--espacio-4);
+  display: grid;
+  place-items: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  transform: translateY(-50%);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radio-boton-pequeno);
+  color: var(--tinta-suave);
+}
+
+.mostrar[aria-pressed='true'] {
+  color: var(--turquesa-texto);
+}
+
+.icono {
+  width: 24px;
+  height: 24px;
+}
+
+.icono path,
+.icono circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reglas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.regla {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-8);
+  font: var(--texto-pequeno);
+  color: var(--tinta-suave);
+  transition: color 150ms ease;
+}
+
+.regla[data-cumple] {
+  color: var(--turquesa-texto);
+}
+
+/* Pendiente: punto gris. Cumplida: círculo turquesa con ✓ (forma distinta, no solo color). */
+.marca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radio-completo);
+  background: var(--borde);
+  transition: background-color 150ms ease;
+}
+
+.marca svg {
+  width: 14px;
+  height: 14px;
+}
+
+.marca circle {
+  fill: var(--icono-inactivo);
+}
+
+.marca path {
+  fill: none;
+  stroke: var(--sobre-turquesa);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.regla[data-cumple] .marca {
+  background: var(--turquesa-500);
+}

@@ -312,7 +312,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     dev[Push / Pull Request] --> lint[Lint + type-check]
-    lint --> unit[Pruebas unitarias<br/>Jest + cobertura]
+    lint --> unit[Pruebas unitarias<br/>Jest backend + cobertura<br/>Vitest frontend]
     unit --> integ[Pruebas de integración<br/>Supertest + PostgreSQL y Redis<br/>como servicios de GitHub Actions]
     integ --> build[Build frontend y<br/>imagen Docker backend]
     build --> e2e[Pruebas E2E<br/>Playwright]
@@ -331,7 +331,7 @@ El detalle de los workflows se definirá en la funcionalidad de infraestructura,
 
 | Atributo (RNF) | Escenario | Tácticas principales |
 |---|---|---|
-| Rendimiento (RNF-01, RNF-11) | 500 usuarios consultan el catálogo y resuelven el test; p95 < 500 ms | Caché de borde y Redis, índices, paginación, code splitting |
+| Rendimiento (RNF-01, RNF-11) | 500 usuarios consultan el catálogo y resuelven el test; p95 < 500 ms (registro, inicio de sesión y cambio de contraseña: p95 < 1 s por el costo de bcrypt) | Caché de borde y Redis, índices, paginación, code splitting |
 | Escalabilidad (RNF-02, RNF-03) | Pico en temporada de admisión | Réplicas sin estado, worker separado, CDN |
 | Disponibilidad (RNF-04) | Falla una réplica de la API | Health checks, varias réplicas, apagado ordenado |
 | Seguridad (RNF-06, RNF-07) | Intento de fuerza bruta en el login | WAF y rate limiting en Cloudflare y en Redis, bcrypt, JWT de vida corta |

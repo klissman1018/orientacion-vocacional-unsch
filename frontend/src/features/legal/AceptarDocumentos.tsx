@@ -1,0 +1,123 @@
+import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
+import { useAuth } from '../../app/auth/contexto';
+import { inicioPorRol, volverSeguro } from '../../app/auth/redirecciones';
+import { mensajeDeError } from '../../shared/errores/mensajes';
+import { ErrorApi } from '../../shared/http/problema';
+import type { TipoDocumentoLegal } from '../../shared/http/tipos';
+import { Aviso } from '../../shared/ui/Aviso';
+import { BotonPrimario } from '../../shared/ui/boton/BotonPrimario';
+import { Casilla } from '../../shared/ui/campos/Casilla';
+import { HojaInferior } from '../../shared/ui/HojaInferior';
+import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
+import { ContenidoLegal } from './ContenidoLegal';
+import { describirVersion, NOMBRE_DOCUMENTO, useAceptarDocumentos, useVigentes } from './api';
+import estilos from './legal.module.css';
+
+/**
+ * `/aceptar-documentos`: se publicó una versión nueva de los términos o de la política y hay que
+ * aceptarla antes de seguir (FR-009).
+ */
+export function AceptarDocumentos() {
+  const { usuario, iniciarSesion } = useAuth();
+  const navigate = useNavigate();
+  const [parametros] = useSearchParams();
+  const vigentes = useVigentes(usuario?.universidad.slug);
+  const aceptar = useAceptarDocumentos();
+  const [marcados, setMarcados] = useState<Partial<Record<TipoDocumentoLegal, boolean>>>({});
+  const [faltantes, setFaltantes] = useState(false);
+  const [abierto, setAbierto] = useState<TipoDocumentoLegal | null>(null);
+
+  if (!usuario) return null;
+  const pendientes = usuario.documentosPendientes;
+  const documentoAbierto = abierto ? vigentes.data?.[abierto] : undefined;
+
+  const continuar = () => {
+    const todosMarcados = pendientes.every(({ tipo }) => marcados[tipo]);
+    if (!todosMarcados) {
+      setFaltantes(true);
+      return;
+    }
+    const { terminos, privacidad } = vigentes.data ?? {};
+    if (!terminos || !privacidad) return;
+    aceptar.mutate(
+      { terminosVersion: terminos.version, privacidadVersion: privacidad.version },
+      {
+        onSuccess: (sesion) => {
+          iniciarSesion(sesion);
+          void navigate(volverSeguro(parametros.get('volver'), inicioPorRol(sesion.usuario.rol)), {
+            replace: true,
+          });
+        },
+        onError: (error) => {
+          // Se publicó otra versión mientras tanto: se recargan y se vuelve a pedir.
+          if (error instanceof ErrorApi && error.code === 'version_desactualizada') {
+            setMarcados({});
+            void vigentes.refetch();
+          }
+        },
+      },
+    );
+  };
+
+  return (
+    <div className={estilos.pagina}>
+      <BurbujaWari como="h1">
+        Actualizamos nuestras reglas. Revisemos juntos los cambios.
+      </BurbujaWari>
+
+      {vigentes.isPending && <Aviso variante="carga" titulo="Cargando los documentos…" />}
+      {vigentes.isError && (
+        <Aviso
+          variante="error"
+          titulo="No pudimos cargar los documentos. Revisa tu internet e inténtalo otra vez."
+          onReintentar={() => void vigentes.refetch()}
+        />
+      )}
+
+      {vigentes.data && (
+        <ul className={estilos.lista}>
+          {pendientes.map(({ tipo }) => {
+            const documento = vigentes.data[tipo];
+            return (
+              <li key={tipo} className={estilos.tarjeta}>
+                {documento && <p className={estilos.meta}>{describirVersion(documento)}</p>}
+                <Casilla
+                  checked={marcados[tipo] ?? false}
+                  onChange={(e) => setMarcados((m) => ({ ...m, [tipo]: e.target.checked }))}
+                  error={
+                    faltantes && !marcados[tipo] ? 'Marca esta casilla para continuar.' : undefined
+                  }
+                >
+                  Acepto la nueva versión de {NOMBRE_DOCUMENTO[tipo]}
+                </Casilla>
+                <button
+                  type="button"
+                  className={estilos.leer}
+                  aria-haspopup="dialog"
+                  onClick={() => setAbierto(tipo)}
+                >
+                  Leer el texto completo
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {aceptar.isError && <Aviso variante="error" titulo={mensajeDeError(aceptar.error)} />}
+
+      <BotonPrimario onClick={continuar} cargando={aceptar.isPending} disabled={!vigentes.data}>
+        Aceptar y continuar
+      </BotonPrimario>
+
+      <HojaInferior
+        abierta={documentoAbierto !== undefined}
+        onCerrar={() => setAbierto(null)}
+        titulo={documentoAbierto?.titulo ?? ''}
+      >
+        {documentoAbierto && <ContenidoLegal markdown={documentoAbierto.contenido} />}
+      </HojaInferior>
+    </div>
+  );
+}

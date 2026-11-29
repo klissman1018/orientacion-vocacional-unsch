@@ -1,0 +1,23 @@
+# Dependencias y artefactos generados
+node_modules/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+*.min.js
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Prisma: migraciones SQL generadas
+backend/prisma/migrations/
+
+# Documentación y herramientas de especificación (no son código del proyecto)
+.specify/
+.claude/
+.agents/
+specs/
+docs/
+DESIGN.md
+skills-lock.json

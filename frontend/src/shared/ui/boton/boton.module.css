@@ -1,0 +1,128 @@
+/*
+ * Botones con "profundidad física" (DESIGN.md §4): el borde inferior más grueso y oscuro
+ * simula volumen. Al presionar, el botón baja 3 px y el borde se reduce a 2 px: el borde
+ * inferior queda en su sitio, como una tecla. `margin-bottom` compensa los 3 px que pierde
+ * la caja para que lo que está debajo no salte.
+ */
+.boton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-10);
+  width: 100%;
+  min-height: var(--alto-boton);
+  padding: var(--espacio-12) var(--espacio-18);
+  border: var(--borde-ancho) solid transparent;
+  border-bottom-width: var(--profundidad);
+  border-radius: var(--radio-boton);
+  font: var(--texto-boton);
+  text-align: center;
+  text-decoration: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.boton:active:not(:disabled, [aria-busy='true']) {
+  transform: translateY(var(--desplazamiento-presion));
+  border-bottom-width: var(--profundidad-presionada);
+  margin-bottom: var(--desplazamiento-presion);
+}
+
+/* --- Primario: la única acción naranja de la pantalla --- */
+.primario {
+  background: var(--naranja-500);
+  border-color: var(--naranja-500);
+  border-bottom-color: var(--naranja-700);
+  /* Nunca blanco sobre naranja: no alcanza AA (DESIGN.md §2.2). */
+  color: var(--sobre-naranja);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* --- Secundario: neutro --- */
+.secundario {
+  background: var(--fondo);
+  border-color: var(--borde);
+  border-bottom-color: var(--borde-fuerte);
+  color: var(--tinta);
+}
+
+/* El hover solo existe con puntero fino; en el celular el toque dejaría el estado "pegado". */
+@media (hover: hover) and (pointer: fine) {
+  .primario:hover:not(:disabled, [aria-busy='true']) {
+    background: #ff9852;
+  }
+
+  .secundario:hover:not(:disabled, [aria-busy='true']) {
+    background: var(--fondo-sutil);
+  }
+}
+
+/* --- Deshabilitado: sin profundidad; el texto explica qué falta --- */
+.boton:disabled:not([aria-busy='true']) {
+  background: var(--borde);
+  border-color: var(--borde);
+  color: var(--tinta-tenue);
+  border-bottom-width: var(--borde-ancho);
+  /* Mantiene el alto exterior del botón habilitado. */
+  margin-top: calc(var(--profundidad) - var(--borde-ancho));
+  cursor: not-allowed;
+}
+
+/* --- Cargando: conserva el ancho; el texto queda para los lectores de pantalla --- */
+.boton[aria-busy='true'] {
+  cursor: progress;
+}
+
+.contenido {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--espacio-10);
+  transition: opacity 150ms ease;
+}
+
+.boton[aria-busy='true'] .contenido {
+  opacity: 0;
+}
+
+.indicador {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.giro {
+  width: 22px;
+  height: 22px;
+  animation: girar 700ms linear infinite;
+}
+
+.giro circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 40 60;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* El indicador sigue diciendo "estoy trabajando", pero con un pulso de opacidad. */
+  .giro {
+    animation: pulso 1.2s ease-in-out infinite;
+  }
+
+  @keyframes pulso {
+    50% {
+      opacity: 0.4;
+    }
+  }
+}

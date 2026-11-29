@@ -24,12 +24,12 @@
 
 ## 2. Vista general por dominios
 
-El modelo tiene **45 tablas** agrupadas según los módulos de la arquitectura. Para que los diagramas sean legibles, se presentan por dominio; las relaciones entre dominios se indican con la tabla de origen.
+El modelo tiene **46 tablas** agrupadas según los módulos de la arquitectura. Para que los diagramas sean legibles, se presentan por dominio; las relaciones entre dominios se indican con la tabla de origen.
 
 ```mermaid
 flowchart LR
     U[Usuarios y perfiles<br/>6 tablas] --> E[Evaluación y motor<br/>9 tablas]
-    C[Catálogo<br/>9 tablas] --> E
+    C[Catálogo<br/>10 tablas] --> E
     C --> B[Biblioteca, acompañamiento<br/>y referentes · 7 tablas]
     U --> B
     U --> M[Comunidad, notificaciones<br/>y auditoría · 6 tablas]
@@ -59,6 +59,7 @@ erDiagram
     carreras ||--o{ carrera_dimensiones : "tiene perfil"
     universidades ||--o{ habilidades : define
     universidades ||--o{ intereses : define
+    universidades ||--o{ contenidos_destacados : publica
 
     universidades {
         uuid id PK
@@ -123,8 +124,26 @@ erDiagram
         enum dimension PK "R, I, A, S, E, C"
         decimal peso "0 a 1"
     }
+    contenidos_destacados {
+        uuid id PK
+        uuid universidad_id FK
+        enum tipo "universidad_propia, universidad_publica"
+        text titulo
+        text subtitulo
+        text ciudad
+        text carrera_emblematica
+        text imagen_key "objeto en R2"
+        text credito_autor
+        text licencia "CC BY, CC BY-SA o propia"
+        text url_fuente
+        int orden
+        bool activo
+        timestamptz updated_at
+    }
 ```
 
+> **Contenido destacado (RF-30, RF-31):** `universidad_id` es la universidad (tenant) que publica el contenido. Las filas `universidad_propia` alimentan el panel "Tu universidad" y las `universidad_publica` el carrusel de pantallas grandes (`DESIGN.md` §14); el nombre de cada universidad pública va en `titulo`. `credito_autor`, `licencia` y `url_fuente` son obligatorios para mostrar el crédito visible de cada foto.
+>
 > **Modelo RIASEC (Holland):** cada carrera tiene un perfil de 6 dimensiones (Realista, Investigador, Artístico, Social, Emprendedor, Convencional). El motor compara ese perfil con los puntajes del usuario.
 
 ### 3.2 Dominio Usuarios y perfiles
@@ -528,6 +547,7 @@ erDiagram
 | | `areas_profesionales`, `cursos_referencia` | Especializaciones y cursos de cada carrera | RF-08, RF-11 |
 | | `habilidades`, `intereses` | Catálogos configurables | RF-02, RF-22 |
 | | `carrera_habilidades`, `carrera_dimensiones` | Perfil de cada carrera para el motor | RF-06 |
+| | `contenidos_destacados` | Panel de la universidad propia y carrusel de universidades públicas (versión PC) | RF-30, RF-31 |
 | Usuarios | `usuarios`, `perfiles` | Cuenta, rol y datos del perfil | RF-01, RF-02 |
 | | `perfil_intereses`, `perfil_habilidades` | Intereses y habilidades declarados | RF-02, RF-18 |
 | | `consentimientos` | Aceptación de términos, privacidad y consentimiento del tutor | RF-03, RNF-08 |

@@ -1,0 +1,82 @@
+# Entorno local de desarrollo.
+#   docker compose up -d                     -> PostgreSQL 16 (:5432) y Redis 7 (:6379)
+#   docker compose --profile replicas up -d  -> además 2 réplicas de la API detrás de nginx (:8080)
+# El perfil "replicas" necesita backend/Dockerfile (T157) y docker/nginx-replicas.conf (T158).
+name: orientacion
+
+x-api-replica: &api-replica
+  build:
+    context: ./backend
+    dockerfile: Dockerfile
+  image: orientacion-api:local
+  profiles: [replicas]
+  env_file: .env
+  environment:
+    NODE_ENV: ${NODE_ENV:-development}
+    PORT: '3000'
+    DATABASE_URL: postgresql://orientacion:orientacion@postgres:5432/orientacion?schema=public&connection_limit=10
+    REDIS_URL: redis://redis:6379
+    TRUST_PROXY_HOPS: '1'
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: orientacion
+      POSTGRES_PASSWORD: orientacion
+      POSTGRES_DB: orientacion
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U orientacion -d orientacion']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api-1:
+    <<: *api-replica
+    container_name: orientacion-api-1
+
+  api-2:
+    <<: *api-replica
+    container_name: orientacion-api-2
+
+  nginx:
+    image: nginx:1.27-alpine
+    profiles: [replicas]
+    ports:
+      - '8080:80'
+    volumes:
+      - ./docker/nginx-replicas.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-1
+      - api-2
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:

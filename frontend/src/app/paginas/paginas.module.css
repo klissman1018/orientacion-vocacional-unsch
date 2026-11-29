@@ -1,0 +1,27 @@
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-22);
+  padding-top: var(--espacio-22);
+}
+
+.textos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
+}
+
+.detalle {
+  color: var(--tinta-suave);
+}
+
+.centro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: var(--margen-pantalla);
+}

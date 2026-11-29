@@ -1,0 +1,185 @@
+# Integración continua (constitución, flujo de trabajo): todo PR hacia main debe pasar lint,
+# pruebas unitarias, de integración, build y E2E antes de hacer merge (research R-20).
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un nuevo push al mismo PR cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  # Variables de la API para las pruebas; ninguna es un secreto real.
+  NODE_ENV: test
+  JWT_SECRET: secreto-de-ci-solo-para-pruebas-0123456789
+  COOKIE_SECURE: 'false'
+  BCRYPT_COST: '4'
+  CORS_ORIGINS: http://localhost:4173
+  UNIVERSIDAD_POR_DEFECTO: unsch
+  ADMIN_INICIAL_EMAIL: admin.ci@orientacion.local
+  ADMIN_INICIAL_PASSWORD: AdminCi2026
+
+jobs:
+  lint:
+    name: Lint (ESLint, Prettier y tipos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      # El cliente de Prisma genera los tipos que usa el backend.
+      - run: npm run db:generate -w backend
+      - name: ESLint
+        run: npx eslint . --max-warnings=0
+      - name: Prettier
+        run: npx prettier --check .
+      - name: tsc --noEmit (backend y frontend)
+        run: npm run typecheck --workspaces
+
+  unit:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - name: Backend (Jest con cobertura ≥ 70 % en dominio y aplicación)
+        run: npm run test:unit -w backend -- --coverage
+      - name: Frontend (Vitest)
+        run: npm run test:unit -w frontend
+      - name: Subir cobertura del backend
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-backend
+          path: backend/coverage/unit
+          retention-days: 7
+          if-no-files-found: ignore
+
+  integration:
+    name: Pruebas de integración (PostgreSQL y Redis reales)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: orientacion
+          POSTGRES_PASSWORD: orientacion
+          POSTGRES_DB: orientacion_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U orientacion -d orientacion_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://orientacion:orientacion@localhost:5432/orientacion_test?schema=public&connection_limit=5
+      TEST_REDIS_URL: redis://localhost:6379
+      DATABASE_URL: postgresql://orientacion:orientacion@localhost:5432/orientacion_test?schema=public&connection_limit=5
+      REDIS_URL: redis://localhost:6379
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - name: Migraciones (prisma migrate deploy)
+        run: npm run db:migrate:deploy -w backend
+      # El globalSetup de Jest vuelve a aplicar las migraciones (sin cambios) y siembra la BD.
+      - name: Supertest
+        run: npm run test:integration -w backend
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - name: Backend
+        run: npm run build -w backend
+      - name: Frontend
+        run: npm run build -w frontend
+
+  e2e:
+    name: E2E (Playwright, Pixel 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [build]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: orientacion
+          POSTGRES_PASSWORD: orientacion
+          POSTGRES_DB: orientacion_e2e
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U orientacion -d orientacion_e2e"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://orientacion:orientacion@localhost:5432/orientacion_e2e?schema=public&connection_limit=10
+      REDIS_URL: redis://localhost:6379
+      PORT: '3000'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate -w backend
+      - name: Migraciones
+        run: npm run db:migrate:deploy -w backend
+      - name: Seed
+        run: npm run db:seed -w backend
+      - name: Build (API y frontend)
+        run: npm run build -w backend && npm run build -w frontend
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+      # Playwright levanta la API compilada y `vite preview` (frontend/playwright.config.ts).
+      - name: Playwright
+        run: npm run test:e2e -w frontend
+      - name: Subir el reporte de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 14
+          if-no-files-found: ignore
