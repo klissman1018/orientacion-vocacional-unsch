@@ -10,6 +10,17 @@
 
 **Trazabilidad**: docs/02 §5–§9 (entornos, escalabilidad, caché en dos niveles, DNS/CDN, CI/CD) · RNF-01, RNF-02, RNF-03, RNF-04, RNF-06, RNF-11, RNF-14 · Constitución v1.1.0: principios IV, VI, VII, IX, X y flujo de trabajo · F01: SC-009 (carga), quickstart §4.3, T166 (la sesión de usabilidad se hace en staging).
 
+## Clarifications
+
+### Session 2026-11-29
+
+- Q: ¿Dónde se guardan los respaldos fuera del proveedor de la base? → A: En un bucket privado de Cloudflare R2 dedicado a respaldos. R2 entra en el alcance de F02 solo para eso, no para archivos de usuarios.
+- Q: ¿Staging está siempre encendido? → A: No. Staging MUST poder dormir cuando no se usa para reducir costos, y despertar solo al recibir tráfico o un despliegue.
+- Q: ¿Staging puede contener datos reales de producción, por ejemplo durante el ensayo de restauración? → A: No. Staging solo tiene datos sintéticos. El ensayo restaura en una base temporal privada, se verifica con consultas y con una API temporal no pública, y después se borra.
+- Q: Si la topología exigida no cabe en 10 USD al mes, ¿qué se prioriza? → A: Se mantiene la topología (2 réplicas, worker separado y servicios administrados). El objetivo sigue siendo de 5 a 10 USD, con un techo aceptado de 15 USD al mes y una alerta de gasto al llegar a 10 USD.
+- Q: Si la comprobación posterior al despliegue en producción falla, ¿qué ocurre? → A: Se revierten automáticamente la API, el worker y el frontend a la versión anterior, sin revertir las migraciones (son compatibles hacia atrás), y se avisa al equipo.
+- Q: ¿Qué limita el borde en `/api/v1/auth/*`, si muchos jóvenes comparten IP (CGNAT de las operadoras, wifi del colegio)? → A: Solo los `POST` de inicio de sesión, registro y cambio de contraseña, con un umbral alto contra inundaciones (del orden de 300 por minuto por IP). `sesion` y `refresh` quedan fuera; la protección fina contra la fuerza bruta sigue en la API (F01).
+
 **Actores**:
 - **Usuarios finales** (postulantes, estudiantes, orientadores y administradores de F01): usan el sistema en `impulsov.com`.
 - **Equipo de desarrollo**: integra cambios a `main` y necesita que lleguen solos a producción.
@@ -50,9 +61,10 @@ Un integrante del equipo hace merge de un Pull Request a `main`. Sin tocar nada 
 1. **Given** un PR con la CI en verde, **When** se hace merge a `main`, **Then** la nueva versión está en producción en menos de 15 minutos sin intervención manual.
 2. **Given** un despliegue a staging que falla (build, migración, arranque o prueba de humo), **When** termina el proceso, **Then** producción no cambió (ni código, ni frontend, ni esquema de base de datos) y el equipo recibe un aviso con el paso fallido.
 3. **Given** que staging pasó, **When** la nueva versión de la API en producción no supera su chequeo de salud, **Then** las réplicas anteriores siguen atendiendo y no hay corte para los usuarios.
-4. **Given** un despliegue en curso, **When** se hace otro merge a `main`, **Then** los despliegues no se mezclan: corren en orden y las migraciones nunca se ejecutan en paralelo sobre la misma base.
-5. **Given** una versión en producción con un defecto detectado después, **When** el equipo decide volver atrás, **Then** puede restaurar la versión anterior de la API, el worker y el frontend en menos de 10 minutos siguiendo un procedimiento documentado.
-6. **Given** un despliegue a producción, **When** cambia la API y el frontend, **Then** el frontend nuevo no queda publicado apuntando a una API que aún no tiene los cambios que necesita.
+4. **Given** que la nueva versión ya atiende en producción, **When** falla la comprobación de solo lectura posterior al despliegue (aplicación, catálogo o salud del worker), **Then** la API, el worker y el frontend vuelven solos a la versión anterior, las migraciones aplicadas se conservan y el equipo recibe el aviso.
+5. **Given** un despliegue en curso, **When** se hace otro merge a `main`, **Then** los despliegues no se mezclan: corren en orden y las migraciones nunca se ejecutan en paralelo sobre la misma base.
+6. **Given** una versión en producción con un defecto detectado después, **When** el equipo decide volver atrás, **Then** puede restaurar la versión anterior de la API, el worker y el frontend en menos de 10 minutos siguiendo un procedimiento documentado.
+7. **Given** un despliegue a producción, **When** cambia la API y el frontend, **Then** el frontend nuevo no queda publicado apuntando a una API que aún no tiene los cambios que necesita.
 
 ---
 
@@ -81,11 +93,11 @@ Un atacante intenta adivinar contraseñas enviando cientos de peticiones por min
 
 **Why this priority**: Complementa las defensas de F01 (bloqueo por intentos y límite por IP en la API). Es exigido por la constitución (WAF y SSL estricto), pero la API ya tiene protección propia, por eso va después del despliegue y la capacidad.
 
-**Independent Test**: Desde una sola IP, superar el límite de peticiones a `/api/v1/auth/*` y comprobar la respuesta 429 del borde; enviar una petición con un patrón de inyección y comprobar que se bloquea; pasar una prueba pública de SSL y obtener A o superior.
+**Independent Test**: Desde una sola IP, superar el límite de peticiones `POST` de inicio de sesión, registro o cambio de contraseña y comprobar la respuesta 429 del borde; enviar una petición con un patrón de inyección y comprobar que se bloquea; pasar una prueba pública de SSL y obtener A o superior.
 
 **Acceptance Scenarios**:
 
-1. **Given** una IP que supera el límite de peticiones por minuto a `/api/v1/auth/*`, **When** envía la siguiente, **Then** el borde responde 429 sin que la petición llegue a la API, y la IP vuelve a ser atendida cuando pasa la ventana.
+1. **Given** una IP que supera el límite del borde (del orden de 300 `POST` por minuto a inicio de sesión, registro o cambio de contraseña), **When** envía la siguiente, **Then** el borde responde 429 sin que la petición llegue a la API, y la IP vuelve a ser atendida cuando pasa la ventana.
 2. **Given** una petición con un patrón de ataque cubierto por las reglas administradas del firewall de aplicaciones, **When** llega al borde, **Then** se bloquea y queda registrada.
 3. **Given** los dominios públicos, **When** se evalúan con una prueba pública de configuración SSL/TLS, **Then** obtienen calificación A o superior, con TLS 1.2 como mínimo y HSTS activo.
 4. **Given** la conexión entre el borde y los servidores de origen, **When** se inspecciona, **Then** va cifrada y el borde valida el certificado del origen (modo estricto).
@@ -100,13 +112,13 @@ Cada día se guarda automáticamente una copia de la base de datos de producció
 
 **Why this priority**: El sistema guarda datos personales de menores (Ley N.° 29733); perderlos o no poder recuperarlos es grave, pero es un riesgo de baja frecuencia frente a no estar en línea.
 
-**Independent Test**: Tomar el respaldo más reciente, restaurarlo en una base nueva y vacía, apuntar staging a ella y comprobar que las cuentas, perfiles y consentimientos están; medir el tiempo total.
+**Independent Test**: Tomar el respaldo más reciente, restaurarlo en una base temporal privada y vacía, levantar contra ella una API temporal no pública y comprobar con consultas y con la API que las cuentas, perfiles y consentimientos están; medir el tiempo total y borrar la base temporal al terminar.
 
 **Acceptance Scenarios**:
 
 1. **Given** producción en marcha, **When** pasa un día, **Then** existe un respaldo nuevo de la base fuera del proveedor de la base de datos, y el más antiguo que supera el plazo de retención se elimina.
 2. **Given** que el respaldo diario falla, **When** termina el intento, **Then** el responsable recibe un aviso el mismo día.
-3. **Given** un respaldo, **When** se ensaya la restauración en una base nueva, **Then** el sistema funciona con esos datos y el ensayo queda registrado con su duración (≤ 4 h) y la antigüedad de los datos recuperados (≤ 24 h).
+3. **Given** un respaldo, **When** se ensaya la restauración en una base temporal privada, **Then** el sistema funciona con esos datos, la base temporal se borra al terminar y el ensayo queda registrado con su duración (≤ 4 h) y la antigüedad de los datos recuperados (≤ 24 h).
 4. **Given** el almacenamiento de respaldos, **When** alguien sin las credenciales de operación intenta leerlo, **Then** no puede; los respaldos están cifrados y no son públicos.
 5. **Given** una restauración desde un respaldo de ayer, **When** el sistema vuelve a funcionar, **Then** las cuentas que pidieron su eliminación o fueron anonimizadas después de ese respaldo vuelven a quedar eliminadas o anonimizadas (no se "resucitan" datos personales que el usuario pidió borrar).
 
@@ -170,6 +182,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 - **Migración que pasa en staging pero falla en producción** (por datos que solo existen allí): producción sigue con la versión anterior del código, que es compatible con el esquema anterior; las migraciones deben ser compatibles hacia atrás con la versión que sigue corriendo durante el despliegue (agregar antes de quitar).
 - **Prueba de humo que deja datos**: las cuentas que crea la prueba de humo en staging se identifican (`smoke-*@prueba.local`) y se eliminan al terminar o en la siguiente ejecución; la prueba de humo en producción solo lee (salud, página principal y catálogo), nunca crea cuentas.
 - **Caída del proveedor del borde o de la red de distribución**: fuera del alcance de mitigación (una sola región, sin multiproveedor); se documenta como riesgo aceptado.
+- **Staging dormido**: la primera petición tras el reposo puede tardar más (arranque en frío); no cuenta como caída ni para la prueba de carga, que se ejecuta con staging ya despierto y precalentado. Durante la sesión de usabilidad (T166) staging se despierta antes de empezar.
 - **Usuario en una pestaña abierta durante un despliegue**: los archivos de la versión anterior siguen disponibles el tiempo suficiente para que la pestaña no se rompa al cargar una pantalla diferida; al recargar recibe la versión nueva.
 - **Respuesta de error en una ruta cacheable** (por ejemplo, el catálogo responde 500): no se guarda en caché del borde.
 - **Petición autenticada a una ruta pública cacheable**: el borde no sirve ni guarda una versión personalizada.
@@ -199,6 +212,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 - **FR-008**: Producción MUST recibir exactamente la misma versión construida que se probó en staging (no una reconstrucción distinta).
 - **FR-009**: Si cualquier paso falla, el proceso MUST detenerse, producción MUST conservar su versión anterior de código, frontend y esquema, y el equipo MUST recibir un aviso con el paso fallido.
 - **FR-010**: El despliegue en producción MUST ser sin corte: las réplicas nuevas solo reciben tráfico al superar su chequeo de salud y las anteriores terminan sus peticiones en curso antes de apagarse.
+- **FR-010a**: Tras desplegar en producción MUST ejecutarse una comprobación de solo lectura (página principal, catálogo público y salud de la API y del worker). Si falla, la API, el worker y el frontend MUST volver automáticamente a la versión anterior, sin revertir las migraciones (FR-012), y el equipo MUST recibir un aviso. La versión revertida queda registrada en la ejecución de despliegue.
 - **FR-011**: Los despliegues MUST ejecutarse en serie por entorno; dos ejecuciones de migraciones nunca corren a la vez sobre la misma base.
 - **FR-012**: Las migraciones MUST ser compatibles hacia atrás con la versión de la API que sigue corriendo durante el despliegue; el procedimiento de contribución MUST documentar esta regla.
 - **FR-013**: En cada entorno, el frontend MUST publicarse después de que la API de esa versión esté sana.
@@ -209,7 +223,8 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 **Escalabilidad y servicios**
 
 - **FR-017**: En producción, la API MUST correr con al menos 2 réplicas sin estado detrás de un balanceador, con chequeo de salud; el worker MUST correr como un servicio separado; PostgreSQL y Redis MUST ser servicios administrados por el proveedor.
-- **FR-018**: Staging MUST tener la misma topología (API, worker, PostgreSQL y Redis administrados) y MUST poder ajustarse temporalmente a la capacidad de producción para la prueba de carga; fuera de ella puede operar con capacidad mínima.
+- **FR-018**: Staging MUST tener la misma topología (API, worker, PostgreSQL y Redis administrados) y MUST poder ajustarse temporalmente a la capacidad de producción para la prueba de carga; fuera de ella opera con capacidad mínima.
+- **FR-018a**: Los servicios de staging MUST poder dormir cuando no reciben tráfico y despertar solos con la primera petición o con un despliegue. El proceso de despliegue MUST despertar staging y esperar a que esté sano antes de migrar y ejecutar la prueba de humo; ese tiempo de arranque cuenta dentro de los 15 minutos de SC-001. Las tareas programadas del worker de staging (por ejemplo, la anonimización de F01) pueden retrasarse mientras duerme.
 - **FR-019**: Cada réplica MUST limitar su número de conexiones a la base de datos para que la suma de réplicas, worker y tareas de migración no supere el máximo del servicio administrado.
 - **FR-020**: La API MUST identificar la IP real del cliente a partir de la información del borde (para el bloqueo por intentos y el límite por IP de F01) y MUST ignorar esa información cuando no venga del borde.
 
@@ -218,7 +233,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 - **FR-021**: El DNS del dominio MUST estar administrado por el proveedor del borde, con todas las direcciones públicas pasando por su proxy.
 - **FR-022**: El cifrado entre el borde y el origen MUST ser en modo estricto (certificado válido en el origen); TLS mínimo 1.2; HSTS activo con al menos 6 meses de duración e incluyendo subdominios; compresión activa.
 - **FR-023**: El firewall de aplicaciones MUST tener activas las reglas administradas disponibles en el plan contratado que cubran inyección SQL, XSS y patrones OWASP comunes.
-- **FR-024**: El borde MUST limitar las peticiones a `/api/v1/auth/*` por IP (referencia de docs/02 §8: del orden de 100 por minuto), respondiendo 429; el límite MUST calibrarse para no bloquear un aula de 40 estudiantes que se registran a la vez desde la misma IP.
+- **FR-024**: El borde MUST limitar por IP solo los `POST` de inicio de sesión, registro y cambio de contraseña (`/api/v1/auth/*`), con un umbral contra inundaciones del orden de 300 peticiones por minuto, respondiendo 429. `GET /auth/sesion` y `POST /auth/refresh` MUST quedar fuera de esa regla. El umbral MUST permitir que un aula de 40 estudiantes se registre a la vez desde la misma IP. La protección fina contra la fuerza bruta (bloqueo por cuenta y límite de registros por IP) sigue en la API de F01. Esto reemplaza el valor de referencia de docs/02 §8 (100 por minuto en todo `/auth/*`), que el plan debe actualizar.
 - **FR-025**: Las reglas de caché del borde MUST seguir docs/02 §7:
   - archivos estáticos versionados de la aplicación: inmutables, 1 año;
   - página de entrada de la aplicación: siempre revalidada;
@@ -230,10 +245,11 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 
 **Respaldos**
 
-- **FR-028**: La base de datos de producción MUST respaldarse automáticamente al menos una vez al día (RPO ≤ 24 h) en un almacenamiento de un proveedor distinto del de la base de datos, cifrado y privado.
+- **FR-028**: La base de datos de producción MUST respaldarse automáticamente al menos una vez al día (RPO ≤ 24 h) en un bucket privado de Cloudflare R2 dedicado solo a respaldos (proveedor distinto del de la base de datos), con los respaldos cifrados antes de subirlos y credenciales de acceso limitadas a ese bucket.
 - **FR-029**: Los respaldos MUST conservarse 30 días y eliminarse automáticamente después; la política de privacidad y el registro de operación MUST reflejar que los datos de una cuenta eliminada pueden permanecer en respaldos hasta 30 días.
 - **FR-030**: Un fallo del respaldo diario MUST generar un aviso al responsable el mismo día.
 - **FR-031**: MUST existir un procedimiento de restauración documentado que restaure en una base nueva, reconcilie las eliminaciones y anonimizaciones posteriores al respaldo, y deje el sistema operativo en menos de 4 horas (RTO ≤ 4 h).
+- **FR-031a**: Staging MUST contener solo datos sintéticos; nunca se copian ni restauran en él datos de producción. Los ensayos de restauración MUST hacerse en una base temporal privada, verificarse con consultas y con una API temporal no accesible públicamente, y borrarse al terminar, junto con cualquier copia local del respaldo descifrado.
 - **FR-032**: La restauración MUST ensayarse al menos una vez antes de cerrar F02, registrando fecha, respaldo usado, duración y resultado; y luego al menos una vez por semestre.
 
 **Secretos**
@@ -245,7 +261,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 
 **Observabilidad**
 
-- **FR-037**: Un monitor externo MUST comprobar cada 1 a 5 minutos la aplicación y la salud de la API de producción (y de staging, con menor prioridad), y avisar por correo al responsable en menos de 5 minutos de una caída y cuando se recupera.
+- **FR-037**: Un monitor externo MUST comprobar cada 1 a 5 minutos la aplicación y la salud de la API de producción (staging no se monitorea porque duerme cuando no se usa), y avisar por correo al responsable en menos de 5 minutos de una caída y cuando se recupera.
 - **FR-038**: Los errores no controlados de la API, el worker y el frontend de ambos entornos MUST reportarse al monitoreo de errores con entorno y versión, sin datos personales (correos, contraseñas, tokens, IP completas, contenido de formularios).
 - **FR-039**: Los logs JSON de cada servicio MUST poder consultarse por texto, `requestId`, servicio y rango de fechas durante al menos 7 días.
 - **FR-040**: El endpoint de métricas MUST seguir protegido por su token y MUST NOT ser accesible sin él desde Internet.
@@ -253,7 +269,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 **Carga y costos**
 
 - **FR-041**: La prueba de 500 usuarios de F01 (quickstart §4.3) MUST ejecutarse en staging con la capacidad de producción y sus resultados MUST documentarse en el repositorio; MUST incluir una medición del catálogo con y sin caché del borde (docs/02 §7). Nunca se ejecuta contra producción.
-- **FR-042**: El costo mensual recurrente de ambos entornos (sin el dominio) MUST estimarse y documentarse con un objetivo de 5 a 10 USD, con alertas de gasto en cada plataforma de pago; los costos puntuales de la prueba de carga se registran aparte.
+- **FR-042**: El costo mensual recurrente de ambos entornos (sin el dominio) MUST estimarse y documentarse con un objetivo de 5 a 10 USD y un techo de 15 USD. Cada plataforma de pago MUST tener una alerta de gasto al llegar a 10 USD y, si la plataforma lo permite, un límite duro en 15 USD. La topología de FR-017 no se recorta para cumplir el objetivo; los costos puntuales de la prueba de carga se registran aparte.
 - **FR-043**: La documentación de operación (manual de despliegue, reversión, restauración, rotación de secretos, respuesta a avisos y costos) MUST estar en el repositorio y permitir a una persona del equipo que no hizo F02 ejecutar cada procedimiento.
 
 ### Key Entities
@@ -272,7 +288,7 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 ### Measurable Outcomes
 
 - **SC-001**: De merge a `main` a versión nueva en producción en menos de 15 minutos, sin intervención manual, en al menos 9 de cada 10 despliegues de una semana normal.
-- **SC-002**: En el 100 % de los despliegues fallidos de prueba (al menos uno provocado en cada paso: build, migración, arranque y prueba de humo), producción conserva su versión y el equipo recibe el aviso.
+- **SC-002**: En el 100 % de los despliegues fallidos de prueba (al menos uno provocado en cada paso: build, migración, arranque, prueba de humo en staging y comprobación posterior en producción), producción termina sirviendo la versión anterior en menos de 10 minutos y el equipo recibe el aviso.
 - **SC-003**: Con 500 usuarios simultáneos en staging: p95 < 500 ms en las operaciones sin hash de contraseña, p95 < 1 s en registro, inicio de sesión y cambio de contraseña, y menos del 1 % de peticiones fallidas.
 - **SC-004**: Los archivos estáticos versionados y el catálogo público se sirven desde la caché del borde: tras la primera petición, al menos el 90 % de las peticiones repetidas a esos recursos durante su tiempo de vida son aciertos de caché; ninguna respuesta personal o autenticada aparece como acierto de caché.
 - **SC-005**: Las direcciones públicas de ambos entornos obtienen calificación **A o superior** en una prueba pública de SSL/TLS.
@@ -280,17 +296,17 @@ El equipo ejecuta en staging la prueba completa de 500 usuarios simultáneos des
 - **SC-007**: Al menos una restauración de respaldo ensayada y documentada, con datos de antigüedad ≤ 24 h y sistema operativo en ≤ 4 h.
 - **SC-008**: Una caída simulada de la API de producción genera un aviso en menos de 5 minutos.
 - **SC-009**: Con una réplica de la API de producción detenida, el 99 % de las peticiones durante esa ventana se responden con éxito.
-- **SC-010**: El costo mensual recurrente documentado de ambos entornos está entre 5 y 10 USD (sin el dominio).
+- **SC-010**: El costo mensual recurrente medido de ambos entornos (sin el dominio ni la prueba de carga) no supera los 15 USD, con un objetivo de 5 a 10 USD; la alerta de 10 USD está configurada.
 - **SC-011**: Un integrante del equipo que no participó en F02 completa una reversión de versión y un ensayo de restauración solo con la documentación.
 
 ## Assumptions
 
 - **Plataformas** (fijadas por la constitución, sección Restricciones Tecnológicas, y docs/02 ADR-006/ADR-007): el borde, DNS, CDN, firewall y hosting del frontend son de Cloudflare (plan gratuito); la API, el worker, PostgreSQL y Redis corren en Railway; la CI/CD usa GitHub Actions. La elección de herramientas concretas dentro de estas plataformas (y el almacenamiento externo de respaldos) corresponde al plan.
-- **Presupuesto frente a capacidad**: el objetivo de 5 a 10 USD obliga a que staging opere con capacidad mínima (puede quedar en reposo cuando no se usa) y a que la capacidad de producción en staging solo se active durante la prueba de carga; ese costo puntual se documenta aparte (FR-042). Si la topología mínima de producción (2 réplicas, worker, PostgreSQL y Redis administrados) excede los 10 USD, el plan debe documentarlo y proponer la alternativa más cercana antes de implementar.
+- **Presupuesto frente a capacidad**: el objetivo de 5 a 10 USD obliga a que staging opere con capacidad mínima y duerma cuando no se usa (FR-018a) y a que la capacidad de producción en staging solo se active durante la prueba de carga; ese costo puntual se documenta aparte (FR-042). Si la topología mínima de producción (2 réplicas, worker, PostgreSQL y Redis administrados) excede los 10 USD, se acepta hasta un techo de 15 USD sin reducir la topología; el plan documenta la estimación por servicio.
 - **Rama de despliegue**: el flujo pedido (merge a `main` → staging → producción) reemplaza el texto de la constitución "despliegue automático desde las ramas correspondientes"; se asume que el plan propondrá la enmienda PATCH de redacción correspondiente.
 - **Prueba de carga y bloqueo por intentos**: la prueba de 500 usuarios se ejecuta con el perfil `loadtest` de F01 (bloqueo por intentos desactivado solo en ese perfil), y con los límites del borde para `/api/v1/auth/*` ajustados o exceptuados para la máquina de carga durante la prueba, tal como prevé el quickstart §4.3; al terminar se restauran.
 - **Staging es público**: la sesión de usabilidad (T166) se hace desde los celulares de los participantes, así que staging no se protege con inicio de sesión del borde; se protege con `noindex`, el aviso visible y datos separados.
-- **Archivos en R2**: F01 no maneja archivos de usuario; el bucket y el subdominio de archivos de docs/02 §8 quedan para la funcionalidad que los necesite.
+- **R2 solo para respaldos**: F02 crea únicamente el bucket de respaldos. F01 no maneja archivos de usuario; el bucket y el subdominio de archivos de docs/02 §8 quedan para la funcionalidad que los necesite.
 - **Réplica de lectura de PostgreSQL**: no se incluye (docs/02 la muestra como opción); se agregará cuando una funcionalidad la necesite.
 - **Avisos**: llegan por correo a la cuenta del equipo; los canales adicionales (chat, SMS) quedan fuera del alcance.
 - **Retención**: respaldos 30 días; logs consultables al menos 7 días (lo que ofrezca el plan de la plataforma); errores según el plan gratuito del monitoreo de errores.
