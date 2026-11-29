@@ -105,7 +105,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
   - **Cambiar la imagen de un servicio en un entorno**: `serviceInstanceUpdate(serviceId, environmentId, input: { source: { image } })` (por verificar, ver abajo).
   - **Desplegar**: `serviceInstanceDeployV2(serviceId, environmentId)`, que devuelve el id del despliegue.
   - **Esperar**: `deployment(id) { status }` hasta llegar a `SUCCESS`. Se falla con `FAILED`, `CRASHED`, `REMOVED`, o si se supera el tiempo límite.
-  - **Despliegue vigente antes de cambiar**: `deployments(input: { serviceId, environmentId, status: { successfulOnly: true } }, first: 1)`.
+  - **Despliegue vigente antes de cambiar**: `deployments(input: { serviceId, environmentId, status: { in: [SUCCESS, SLEEPING] } }, first: 1)` (corregido en T007).
   - **Revertir**: `deploymentRollback(id)` sobre el despliegue anterior (`canRollback: true`). Restaura la referencia de imagen y las variables.
 - **Tokens**:
   - Un **project token** por entorno (`Project-Access-Token`); cada uno solo vale para su entorno.
@@ -113,6 +113,15 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 - **Por verificar al implementar** (primera tarea, con `railway api describe ServiceInstanceUpdateInput` y una prueba en staging):
   - si `source.image` y `preDeployCommand` se pueden cambiar por la API;
   - si un *project token* puede ejecutar `serviceInstanceUpdate`.
+- **Resultado de T007, parte 1: esquema vivo** (introspección pública de `backboard.railway.com/graphql/v2`, 2026-11-29):
+  - `serviceInstanceUpdate(serviceId: String!, environmentId: String, input: ServiceInstanceUpdateInput!): Boolean!`. `input` acepta `source: { image, repo }`, `preDeployCommand: [String]` (**lista**, no texto), `startCommand`, `healthcheckPath`, `healthcheckTimeout`, `numReplicas`, `sleepApplication` (*serverless*), `region`, `drainingSeconds`, `overlapSeconds` y `restartPolicyType`. El camino principal es viable en el esquema.
+  - `serviceInstanceDeployV2(serviceId: String!, environmentId: String!, commitSha: String): String!` devuelve el id del despliegue.
+  - `deploymentRollback(id: String!): Boolean!` devuelve un booleano, no el despliegue nuevo, así que `revertir` espera con `deployments(first: 1)` el despliegue creado después.
+  - `DeploymentStatus`: `BUILDING`, `CRASHED`, `DEPLOYING`, `FAILED`, `INITIALIZING`, `NEEDS_APPROVAL`, `QUEUED`, `REMOVED`, `REMOVING`, `SKIPPED`, `SLEEPING`, `SUCCESS` y `WAITING`. En staging, un despliegue sano y dormido queda en `SLEEPING`: `vigente` acepta `SUCCESS` y `SLEEPING`.
+  - **Corrección**: el filtro no es `status: { successfulOnly: true }`, sino `deployments(first: 1, input: { serviceId, environmentId, status: { in: [SUCCESS, SLEEPING] } })`.
+  - `serviceInstance(serviceId, environmentId)` expone los campos que contrasta `verificar`: `numReplicas`, `healthcheckPath`, `preDeployCommand`, `startCommand`, `sleepApplication`, `region` y `source`.
+  - `serviceInstanceRedeploy(serviceId, environmentId)` existe; lo usa `despertar-staging.yml`.
+- **Resultado de T007, parte 2: con el *project token* de staging**: pendiente. Hay que probar `projectToken`, leer `serviceInstance`, una escritura idempotente con `serviceInstanceUpdate` y `deployments` con el filtro corregido. `railway ssh` (R-04) solo se puede probar cuando `api` tenga un despliegue en marcha (T031).
 - **Alternativa si no se puede**:
   - Los servicios apuntan a una etiqueta por entorno (`:staging` y `:production`). La CI reetiqueta el digest probado con `crane tag` y ejecuta `serviceInstanceRedeploy`.
   - La reversión vuelve a etiquetar el digest anterior y redespliega.
