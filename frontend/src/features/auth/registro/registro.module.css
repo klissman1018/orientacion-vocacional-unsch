@@ -1,0 +1,143 @@
+.registro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-18);
+  flex: 1;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-10);
+}
+
+.volver {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  margin-left: calc(var(--espacio-10) * -1);
+  border-radius: var(--radio-boton-pequeno);
+  color: var(--tinta-suave);
+}
+
+.volver svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.barra {
+  flex: 1;
+}
+
+/* Un paso: título (Wari), campos y, al fondo, la acción principal. */
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-18);
+  flex: 1;
+}
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-16);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.opciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.ayuda {
+  color: var(--tinta-suave);
+}
+
+/* La acción principal queda abajo, al alcance del pulgar. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin-top: auto;
+  padding-top: var(--espacio-8);
+}
+
+/* Bloque del tutor: aparece solo de 14 a 17 años, con una entrada breve. */
+.tutor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-10);
+  padding: var(--espacio-14) var(--espacio-16);
+  border: var(--borde-ancho) solid var(--morado-50);
+  border-radius: var(--radio-tarjeta);
+  background: var(--fondo-sutil);
+  animation: aparecer var(--duracion-entrada) var(--ease-out);
+}
+
+.etiquetaTutor {
+  font: var(--texto-etiqueta);
+  letter-spacing: var(--espaciado-etiqueta);
+  text-transform: uppercase;
+  color: var(--morado-600);
+}
+
+.documento {
+  display: flex;
+  flex-direction: column;
+}
+
+.leer {
+  align-self: flex-start;
+  min-height: var(--area-tactil);
+  margin-left: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--naranja-texto);
+  font: 800 14px / 1.2 var(--fuente);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutor {
+    animation: desvanecer var(--duracion-entrada) ease;
+  }
+
+  @keyframes desvanecer {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+/* --- Pantalla para menores de 14 --- */
+.menor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-22);
+  flex: 1;
+  padding-top: var(--espacio-22);
+}

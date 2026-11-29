@@ -2,8 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import type { EstadoCuenta, Rol, Usuario } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { v7 as uuidv7 } from 'uuid';
-import { TokensService } from '../../src/modules/auth/application/tokens.service';
-import { RefreshTokensRepository } from '../../src/modules/auth/infrastructure/refresh-tokens.repository';
+import { SesionService } from '../../src/modules/auth/application/sesion.service';
 import { NOMBRE_COOKIE_REFRESH } from '../../src/shared/auth/cookie-refresh';
 import { PrismaService } from '../../src/shared/prisma/prisma.service';
 
@@ -106,31 +105,18 @@ export async function iniciarSesionComo(
   opciones: Omit<OpcionesUsuario, 'rol'> = {},
 ): Promise<SesionDePrueba> {
   const creado = await crearUsuario(app, { ...opciones, rol });
-  const tokens = app.get(TokensService);
-  const refresh = tokens.generarRefresh();
-  const familia = await app.get(RefreshTokensRepository).crearFamilia({
-    usuarioId: creado.usuario.id,
-    tokenHash: refresh.hash,
-    expiraAt: tokens.expiracionRefresh(),
-    familiaExpiraAt: tokens.expiracionFamilia(),
-    userAgent: 'supertest',
-  });
-  const { accessToken } = await tokens.firmarAcceso({
-    usuarioId: creado.usuario.id,
-    universidadId: creado.usuario.universidadId,
-    rol,
-    sid: familia.familiaId,
-    scope: creado.usuario.estado === 'pendiente_eliminacion' ? 'cancelar_eliminacion' : 'app',
-    debeCambiarPassword: creado.usuario.debeCambiarPassword,
-    documentosPendientes: opciones.aceptarDocumentos === false ? 1 : 0,
-  });
+  // Igual que el inicio de sesión real: familia de refresh tokens y access token con los
+  // pendientes leídos de la BD.
+  const { sesion, refreshToken, sid } = await app
+    .get(SesionService)
+    .abrirSesion(creado.usuario.id, 'supertest');
 
   return {
     ...creado,
-    accessToken,
-    refreshToken: refresh.token,
-    cookie: `${NOMBRE_COOKIE_REFRESH}=${refresh.token}`,
-    sid: familia.familiaId,
+    accessToken: sesion.accessToken,
+    refreshToken,
+    cookie: `${NOMBRE_COOKIE_REFRESH}=${refreshToken}`,
+    sid,
   };
 }
 

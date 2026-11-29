@@ -146,8 +146,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       ...(resuelto.extra ?? {}),
     };
 
-    if (resuelto.retryAfter !== undefined)
+    // @nestjs/throttler usa `Retry-After-{nombre}` en los límites con nombre (registro, login);
+    // los clientes solo entienden `Retry-After`.
+    if (error instanceof ThrottlerException && resuelto.retryAfter === undefined) {
+      const conSufijo = res.getHeaderNames().find((h) => h.startsWith('retry-after'));
+      const segundos = conSufijo ? Number(res.getHeader(conSufijo)) : Number.NaN;
+      if (Number.isFinite(segundos) && segundos > 0) resuelto.retryAfter = Math.ceil(segundos);
+    }
+    if (resuelto.retryAfter !== undefined) {
       res.setHeader('Retry-After', String(resuelto.retryAfter));
+    }
     res
       .status(resuelto.status)
       .setHeader('Cache-Control', 'no-store')

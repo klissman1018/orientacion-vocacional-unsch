@@ -16,6 +16,7 @@ import { PrismaClient, type TipoDocumentoLegal } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { esCorreoValido, normalizarCorreo } from '../src/modules/auth/domain/correo';
 import { validarContrasena } from '../src/modules/auth/domain/politica-contrasena';
+import { tituloDeMarkdown } from '../src/modules/auth/application/documentos-legales.cache';
 import { CARRERAS_UNSCH, CARRERAS_VERIFICADAS } from './seed-data/carreras-unsch';
 
 export const UNIVERSIDAD_UNSCH = {
@@ -42,12 +43,6 @@ export interface ResumenSeed {
   carreras: number;
   documentosCreados: number;
   administrador: 'creado' | 'existente';
-}
-
-/** Título del documento: el primer encabezado `# ` del Markdown. */
-export function tituloDe(contenido: string, porDefecto: string): string {
-  const linea = contenido.split(/\r?\n/).find((l) => l.startsWith('# '));
-  return linea ? linea.slice(2).trim() : porDefecto;
 }
 
 function leerAdministrador(entorno: EntornoSeed): {
@@ -128,7 +123,12 @@ export async function sembrar(
     });
     if (!existente) {
       await prisma.documentoLegal.create({
-        data: { ...clave, titulo: tituloDe(contenido, tipo), contenido, publicadoAt: new Date() },
+        data: {
+          ...clave,
+          titulo: tituloDeMarkdown(contenido, tipo),
+          contenido,
+          publicadoAt: new Date(),
+        },
       });
       documentosCreados++;
     } else if (existente.contenido !== contenido) {

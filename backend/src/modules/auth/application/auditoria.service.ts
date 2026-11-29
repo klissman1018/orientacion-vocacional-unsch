@@ -1,7 +1,7 @@
-import { isIP } from 'node:net';
 import { Injectable } from '@nestjs/common';
 import type { AccionAuditoria, Prisma } from '@prisma/client';
 import { obtenerContexto } from '../../../shared/tenant/contexto-peticion';
+import { ipValida } from '../../../shared/tenant/ip';
 import { AuditoriaRepository, type ClienteAuditoria } from '../infrastructure/auditoria.repository';
 
 export interface DatosAuditoria {
@@ -50,13 +50,6 @@ function buscarClaveProhibida(valor: unknown): string | undefined {
     if (encontrada) return encontrada;
   }
   return undefined;
-}
-
-/** Normaliza la IP de Express (`::ffff:1.2.3.4`) y descarta valores que no son una IP. */
-function ipValida(ip: string | undefined): string | null {
-  if (!ip) return null;
-  const limpia = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
-  return isIP(limpia) ? limpia : null;
 }
 
 /** Registro de eventos de seguridad y administración (FR-017). */

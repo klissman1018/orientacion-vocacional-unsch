@@ -112,6 +112,11 @@ export default tseslint.config(
     files: ['frontend/src/**/*.{ts,tsx}', 'frontend/e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
   },
+  // En las E2E, la consola es parte del informe (por ejemplo, la duración del registro).
+  {
+    files: ['frontend/e2e/**/*.ts'],
+    rules: { 'no-console': 'off' },
+  },
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },

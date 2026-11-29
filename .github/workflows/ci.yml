@@ -173,9 +173,8 @@ jobs:
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
       # Playwright levanta la API compilada y `vite preview` (frontend/playwright.config.ts).
-      # --pass-with-no-tests: las primeras pruebas E2E llegan con US1 (T069); quitarlo entonces.
       - name: Playwright
-        run: npm run test:e2e -w frontend -- --pass-with-no-tests
+        run: npm run test:e2e -w frontend
       - name: Subir el reporte de Playwright
         if: always()
         uses: actions/upload-artifact@v4

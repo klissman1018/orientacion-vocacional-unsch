@@ -185,9 +185,9 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 > Escribirlas primero y comprobar que fallan.
 
-- [ ] T064 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-edad.spec.ts` (año actual inyectado: 2012 → 14 años, permitido con tutor; 2013 → `menor_de_14`; 2008 → adulto; 1925 → inválido; casos del archivo de fixtures).
-- [ ] T065 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/consentimientos.spec.ts` (`documentosPendientes(vigentes, aceptados)` devuelve solo los tipos cuya última versión aceptada es menor que la vigente).
-- [ ] T066 [P] [US1] Escribir la prueba de integración `backend/test/registro.e2e-spec.ts`:
+- [x] T064 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-edad.spec.ts` (año actual inyectado: 2012 → 14 años, permitido con tutor; 2013 → `menor_de_14`; 2008 → adulto; 1925 → inválido; casos del archivo de fixtures).
+- [x] T065 [P] [US1] Escribir la prueba unitaria `backend/src/modules/auth/domain/consentimientos.spec.ts` (`documentosPendientes(vigentes, aceptados)` devuelve solo los tipos cuya última versión aceptada es menor que la vigente).
+- [x] T066 [P] [US1] Escribir la prueba de integración `backend/test/registro.e2e-spec.ts`:
   - **Casos de éxito:**
     - adulto → 201 con `SesionDto`, cookie `rt` y 2 consentimientos con `version_documento` y `aceptado_at`;
     - 2010 con tutor y `emailTutor` → 3 consentimientos;
@@ -204,46 +204,46 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
   - **Concurrencia y límites:**
     - dos peticiones simultáneas con el mismo correo → una 201 y una 409;
     - el registro número 11 en un minuto → 429.
-- [ ] T067 [P] [US1] Escribir la prueba de integración `backend/test/consentimientos.e2e-spec.ts`: `GET /documentos-legales/vigentes` es público y tiene `Cache-Control: public, s-maxage=600`; tras insertar `terminos` v2, `GET /auth/sesion` muestra `documentosPendientes`, `GET /perfil` responde 403 `consentimiento_requerido`, `POST /consentimientos` con v2 → 204, y el token renovado ya no tiene pendientes y se conservan las filas anteriores.
-- [ ] T068 [P] [US1] Escribir la prueba Vitest `frontend/src/features/auth/registro/PasoDatos.test.tsx`: la casilla de tutor aparece solo si la edad es de 14 a 17; las casillas de términos y privacidad empiezan sin marcar; con 2013 se navega a `/registro/menor` sin llamar a la API.
-- [ ] T069 [P] [US1] Escribir la prueba E2E `frontend/e2e/registro-menor.spec.ts` (Pixel 7): Bienvenida → rol postulante → correo y contraseña → año 2010, tutor, términos y privacidad → `/inicio` con el saludo de Wari, más axe sin violaciones serious ni critical en cada paso. Mide la duración desde la carga de `/` hasta que `/inicio` es visible y falla si supera **60 s** (SC-001); registra la duración en el reporte con `testInfo.annotations`. Segundo caso: con el año 2013 llega a `/registro/menor`.
+- [x] T067 [P] [US1] Escribir la prueba de integración `backend/test/consentimientos.e2e-spec.ts`: `GET /documentos-legales/vigentes` es público y tiene `Cache-Control: public, s-maxage=600`; tras insertar `terminos` v2, `GET /auth/sesion` muestra `documentosPendientes`, `GET /perfil` responde 403 `consentimiento_requerido`, `POST /consentimientos` con v2 → 200 con `SesionDto` (ver contracts/api-v1.md), y el token renovado ya no tiene pendientes y se conservan las filas anteriores.
+- [x] T068 [P] [US1] Escribir la prueba Vitest `frontend/src/features/auth/registro/PasoDatos.test.tsx`: la casilla de tutor aparece solo si la edad es de 14 a 17; las casillas de términos y privacidad empiezan sin marcar; con 2013 se navega a `/registro/menor` sin llamar a la API.
+- [x] T069 [P] [US1] Escribir la prueba E2E `frontend/e2e/registro-menor.spec.ts` (Pixel 7): Bienvenida → rol postulante → correo y contraseña → año 2010, tutor, términos y privacidad → `/inicio` con el saludo de Wari, más axe sin violaciones serious ni critical en cada paso. Mide la duración desde la carga de `/` hasta que `/inicio` es visible y falla si supera **60 s** (SC-001); registra la duración en el reporte con `testInfo.annotations`. Segundo caso: con el año 2013 llega a `/registro/menor`.
 
 ### Implementation for User Story 1
 
-- [ ] T070 [P] [US1] Implementar `backend/src/modules/auth/domain/politica-edad.ts` con `evaluarEdad(anioNacimiento, anioActual)` → `'menor_de_14' | 'requiere_tutor' | 'adulto' | 'invalido'`, y `anioActualLima(now)`.
-- [ ] T071 [P] [US1] Implementar `backend/src/modules/auth/domain/consentimientos.ts` con `documentosPendientes` y `consentimientosDeRegistro(edad, versiones, emailTutor)`.
-- [ ] T072 [P] [US1] Implementar `backend/src/modules/auth/infrastructure/documentos-legales.repository.ts` (`vigentes(universidadId)`, la versión mayor con `publicado_at <= now()`) y `backend/src/modules/auth/infrastructure/consentimientos.repository.ts` (`insertarVarios` y `ultimasAceptadas(usuarioId)`).
-- [ ] T073 [US1] Implementar `backend/src/modules/auth/infrastructure/usuarios.repository.ts`: `crearConPerfil(tx, datos)`, `buscarPorEmail` y `buscarPorId` con su perfil.
-- [ ] T074 [US1] Implementar `backend/src/modules/auth/application/documentos-legales.service.ts`: vigentes con `CacheService` (clave `legal:{universidadId}:vigentes`, 10 min) e invalidación al publicar.
-- [ ] T075 [US1] Implementar `backend/src/modules/auth/application/sesion.service.ts`:
+- [x] T070 [P] [US1] Implementar `backend/src/modules/auth/domain/politica-edad.ts` con `evaluarEdad(anioNacimiento, anioActual)` → `'menor_de_14' | 'requiere_tutor' | 'adulto' | 'invalido'`, y `anioActualLima(now)`.
+- [x] T071 [P] [US1] Implementar `backend/src/modules/auth/domain/consentimientos.ts` con `documentosPendientes` y `consentimientosDeRegistro(edad, versiones, emailTutor)`.
+- [x] T072 [P] [US1] Implementar `backend/src/modules/auth/infrastructure/documentos-legales.repository.ts` (`vigentes(universidadId)`, la versión mayor con `publicado_at <= now()`) y `backend/src/modules/auth/infrastructure/consentimientos.repository.ts` (`insertarVarios` y `ultimasAceptadas(usuarioId)`).
+- [x] T073 [US1] Implementar `backend/src/modules/auth/infrastructure/usuarios.repository.ts`: `crearConPerfil(tx, datos)`, `buscarPorEmail` y `buscarPorId` con su perfil.
+- [x] T074 [US1] Implementar `backend/src/modules/auth/application/documentos-legales.service.ts`: vigentes con `CacheService` (clave `legal:{universidadId}:vigentes`, 10 min) e invalidación al publicar.
+- [x] T075 [US1] Implementar `backend/src/modules/auth/application/sesion.service.ts`:
   - `abrirSesion(usuario, ua)` crea la familia y devuelve `SesionDto` y la cookie;
   - `construirUsuarioSesion(usuarioId)` devuelve `UsuarioSesionDto` con `documentosPendientes` y el avance real del perfil calculado con `calcularAvance` (fase 2), que es `null` para orientador y administrador.
-- [ ] T076 [US1] Implementar `backend/src/modules/auth/application/registrar.service.ts`:
+- [x] T076 [US1] Implementar `backend/src/modules/auth/application/registrar.service.ts`:
   - normaliza el correo y evalúa la edad **antes** de cualquier escritura;
   - compara las versiones vigentes;
   - hace bcrypt con `BCRYPT_COST`;
   - crea usuario, perfil, consentimientos y auditoría `registro` en una transacción `$transaction`;
   - si el correo pertenece a una cuenta `pendiente_eliminacion`, responde 409 `eliminacion_en_curso`;
   - termina con `abrirSesion`.
-- [ ] T077 [US1] Implementar `backend/src/modules/auth/application/consentimientos.service.ts`: `aceptar(usuarioId, versiones)` inserta solo los pendientes, registra `consentimiento_aceptado` y devuelve un access token nuevo sin `pend.docs`.
-- [ ] T078 [US1] Crear los DTOs `backend/src/modules/auth/api/dto/registro.dto.ts` (con anidado `consentimientos`), `sesion.dto.ts`, `usuario-sesion.dto.ts` y `aceptar-consentimientos.dto.ts`, con class-validator según [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y anotaciones `@ApiProperty`.
-- [ ] T079 [US1] Implementar en `backend/src/modules/auth/api/auth.controller.ts` los endpoints `POST /auth/registro` (`@Public`, `@Throttle({ registro: 10/min })`, 201, cookie) y `GET /auth/sesion` (`@Roles(todos)`, `@PermitirPendientes`, `@PermitirScope`).
-- [ ] T080 [US1] Implementar `backend/src/modules/auth/api/legal.controller.ts` con `GET /documentos-legales/vigentes` (`@Public`, `@PoliticaCache({ edge: 600, swr: 60 })`) y `POST /consentimientos` (`@Roles(todos)`, `@PermitirPendientes`), y registrar los controladores en `backend/src/modules/auth/auth.module.ts`.
-- [ ] T081 [US1] Implementar el script `backend/scripts/publicar-documento-legal.ts` (`--tipo`, `--archivo`, `--universidad`): inserta la versión siguiente e invalida la caché de Redis. Añadir `backend/prisma/legal/terminos-v2.md` como ejemplo para el quickstart.
-- [ ] T082 [P] [US1] Crear `frontend/src/features/auth/api.ts` (`registrar` y `obtenerSesion`) y `frontend/src/features/legal/api.ts` (`obtenerVigentes` y `aceptarDocumentos`) con TanStack Query.
-- [ ] T083 [P] [US1] Crear la página `frontend/src/features/auth/Bienvenida.tsx`: `BurbujaWari` con "¡Hola! Soy Wari. Descubramos juntos tu camino.", CREAR MI CUENTA (primario), "Ya tengo cuenta" (secundario) y enlaces a los documentos legales.
-- [ ] T084 [US1] Crear `frontend/src/features/auth/registro/RegistroLayout.tsx` y `frontend/src/features/auth/registro/borrador.ts`: estado compartido de los 3 pasos, guardado en `sessionStorage` **sin la contraseña** y borrado al terminar; el foco va al `<h1>` al cambiar de paso.
-- [ ] T085 [P] [US1] Crear `frontend/src/features/auth/registro/PasoRol.tsx`: dos `OpcionTarjeta`, "Estoy por postular" y "Ya estudio en la universidad".
-- [ ] T086 [P] [US1] Crear `frontend/src/features/auth/registro/PasoCuenta.tsx`: correo y `CampoContrasena`, con React Hook Form y `zodResolver` usando `reglas.ts`.
-- [ ] T087 [US1] Crear `frontend/src/features/auth/registro/PasoDatos.tsx`:
+- [x] T077 [US1] Implementar `backend/src/modules/auth/application/consentimientos.service.ts`: `aceptar(usuarioId, versiones)` inserta solo los pendientes, registra `consentimiento_aceptado` y devuelve un access token nuevo sin `pend.docs`.
+- [x] T078 [US1] Crear los DTOs `backend/src/modules/auth/api/dto/registro.dto.ts` (con anidado `consentimientos`), `sesion.dto.ts`, `usuario-sesion.dto.ts` y `aceptar-consentimientos.dto.ts`, con class-validator según [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y anotaciones `@ApiProperty`.
+- [x] T079 [US1] Implementar en `backend/src/modules/auth/api/auth.controller.ts` los endpoints `POST /auth/registro` (`@Public`, `@Throttle({ registro: 10/min })`, 201, cookie) y `GET /auth/sesion` (`@Roles(todos)`, `@PermitirPendientes`, `@PermitirScope`).
+- [x] T080 [US1] Implementar `backend/src/modules/auth/api/legal.controller.ts` con `GET /documentos-legales/vigentes` (`@Public`, `@PoliticaCache({ edge: 600, swr: 60 })`) y `POST /consentimientos` (`@Roles(todos)`, `@PermitirPendientes`), y registrar los controladores en `backend/src/modules/auth/auth.module.ts`.
+- [x] T081 [US1] Implementar el script `backend/scripts/publicar-documento-legal.ts` (`--tipo`, `--archivo`, `--universidad`): inserta la versión siguiente e invalida la caché de Redis. Añadir `backend/prisma/legal/terminos-v2.md` como ejemplo para el quickstart.
+- [x] T082 [P] [US1] Crear `frontend/src/features/auth/api.ts` (`registrar` y `obtenerSesion`) y `frontend/src/features/legal/api.ts` (`obtenerVigentes` y `aceptarDocumentos`) con TanStack Query.
+- [x] T083 [P] [US1] Crear la página `frontend/src/features/auth/Bienvenida.tsx`: `BurbujaWari` con "¡Hola! Soy Wari. Descubramos juntos tu camino.", CREAR MI CUENTA (primario), "Ya tengo cuenta" (secundario) y enlaces a los documentos legales.
+- [x] T084 [US1] Crear `frontend/src/features/auth/registro/RegistroLayout.tsx` y `frontend/src/features/auth/registro/borrador.ts`: estado compartido de los 3 pasos, guardado en `sessionStorage` **sin la contraseña** y borrado al terminar; el foco va al `<h1>` al cambiar de paso.
+- [x] T085 [P] [US1] Crear `frontend/src/features/auth/registro/PasoRol.tsx`: dos `OpcionTarjeta`, "Estoy por postular" y "Ya estudio en la universidad".
+- [x] T086 [P] [US1] Crear `frontend/src/features/auth/registro/PasoCuenta.tsx`: correo y `CampoContrasena`, con React Hook Form y `zodResolver` usando `reglas.ts`.
+- [x] T087 [US1] Crear `frontend/src/features/auth/registro/PasoDatos.tsx`:
   - selector del año de nacimiento;
   - casilla de tutor y correo del tutor opcional (solo de 14 a 17 años);
   - casillas de términos y privacidad, cada una con enlace que abre el documento en una hoja inferior accesible (`role="dialog"`);
   - CREAR MI CUENTA envía el registro, traduce los errores con `mensajes.ts`, muestra el estado de error de red con "Reintentar" sin perder lo escrito, llama a `iniciarSesion` y navega a `/inicio`.
-- [ ] T088 [P] [US1] Crear `frontend/src/features/auth/registro/RegistroMenor.tsx`: Wari con "Para usar Ruta Wari necesitas tener al menos 14 años. ¡Te esperamos pronto!" y un botón para volver al inicio.
-- [ ] T089 [P] [US1] Crear `frontend/src/features/legal/DocumentoLegal.tsx` para `/legal/terminos` y `/legal/privacidad`: react-markdown, versión y fecha, y estados de carga y error.
-- [ ] T090 [P] [US1] Crear `frontend/src/features/legal/AceptarDocumentos.tsx`: lista de documentos pendientes, enlaces al texto completo, casillas, ACEPTAR Y CONTINUAR, y luego actualizar la sesión y volver a la ruta pedida.
-- [ ] T091 [US1] Crear `frontend/src/features/inicio/InicioUsuario.tsx` para `/inicio`: `BurbujaWari` con "¡Hola, {nombre}!" (o "¡Hola!" si aún no hay nombre), tarjeta turquesa con el avance **real** del perfil (`usuario.perfil.porcentaje` y la lista de `faltantes`; recién registrado muestra 0 %) con "Completar mi perfil", tarjeta "Muy pronto: descubre tu carrera" y estados de carga y error. Registrar las rutas de US1 en `frontend/src/app/router.tsx`.
+- [x] T088 [P] [US1] Crear `frontend/src/features/auth/registro/RegistroMenor.tsx`: Wari con "Para usar Ruta Wari necesitas tener al menos 14 años. ¡Te esperamos pronto!" y un botón para volver al inicio.
+- [x] T089 [P] [US1] Crear `frontend/src/features/legal/DocumentoLegal.tsx` para `/legal/terminos` y `/legal/privacidad`: react-markdown, versión y fecha, y estados de carga y error.
+- [x] T090 [P] [US1] Crear `frontend/src/features/legal/AceptarDocumentos.tsx`: lista de documentos pendientes, enlaces al texto completo, casillas, ACEPTAR Y CONTINUAR, y luego actualizar la sesión y volver a la ruta pedida.
+- [x] T091 [US1] Crear `frontend/src/features/inicio/InicioUsuario.tsx` para `/inicio`: `BurbujaWari` con "¡Hola, {nombre}!" (o "¡Hola!" si aún no hay nombre), tarjeta turquesa con el avance **real** del perfil (`usuario.perfil.porcentaje` y la lista de `faltantes`; recién registrado muestra 0 %) con "Completar mi perfil", tarjeta "Muy pronto: descubre tu carrera" y estados de carga y error. Registrar las rutas de US1 en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US1 funciona por sí sola: registro, consentimiento e inicio, con T064–T069 en verde.
 

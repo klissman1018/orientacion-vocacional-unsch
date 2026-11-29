@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter, Outlet, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
+import { Bienvenida } from '../features/auth/Bienvenida';
 import type { Rol } from '../shared/http/tipos';
 import { AuthProvider } from './auth/AuthProvider';
 import { RutaProtegida } from './auth/RutaProtegida';
@@ -19,6 +20,12 @@ const LayoutAdmin = lazy(() =>
 
 export const ROLES_USUARIO: readonly Rol[] = ['postulante', 'estudiante'];
 export const ROLES_ADMIN: readonly Rol[] = ['administrador'];
+export const TODOS_LOS_ROLES: readonly Rol[] = [
+  'postulante',
+  'estudiante',
+  'orientador',
+  'administrador',
+];
 
 /** Proveedor de sesión dentro del router (usa `useNavigate`) y `Suspense` para las secciones lazy. */
 function RaizApp() {
@@ -44,8 +51,74 @@ export const rutas: RouteObject[] = [
       {
         element: <LayoutPublico />,
         children: [
-          // `/`, `/registro/*`, `/ingresar` y `/legal/*` (US1 y US2).
+          // La bienvenida va en el paquete principal: es la primera pantalla (LCP).
+          { index: true, element: <Bienvenida /> },
+          {
+            path: 'registro',
+            lazy: async () => ({
+              Component: (await import('../features/auth/registro/RegistroLayout')).RegistroLayout,
+            }),
+            children: [
+              { index: true, element: <Navigate to="rol" replace /> },
+              {
+                path: 'rol',
+                lazy: async () => ({
+                  Component: (await import('../features/auth/registro/PasoRol')).PasoRol,
+                }),
+              },
+              {
+                path: 'cuenta',
+                lazy: async () => ({
+                  Component: (await import('../features/auth/registro/PasoCuenta')).PasoCuenta,
+                }),
+              },
+              {
+                path: 'datos',
+                lazy: async () => ({
+                  Component: (await import('../features/auth/registro/PasoDatos')).PasoDatos,
+                }),
+              },
+            ],
+          },
+          {
+            path: 'registro/menor',
+            lazy: async () => ({
+              Component: (await import('../features/auth/registro/RegistroMenor')).RegistroMenor,
+            }),
+          },
+          {
+            path: 'legal/terminos',
+            lazy: async () => {
+              const { DocumentoLegal } = await import('../features/legal/DocumentoLegal');
+              return { Component: () => <DocumentoLegal tipo="terminos" /> };
+            },
+          },
+          {
+            path: 'legal/privacidad',
+            lazy: async () => {
+              const { DocumentoLegal } = await import('../features/legal/DocumentoLegal');
+              return { Component: () => <DocumentoLegal tipo="privacidad" /> };
+            },
+          },
+          // `/ingresar` (US2).
           { path: '*', element: <NoEncontrado /> },
+        ],
+      },
+      {
+        // Pantallas que se permiten con pendientes (cualquier rol con sesión).
+        element: (
+          <RutaProtegida roles={TODOS_LOS_ROLES}>
+            <LayoutPublico />
+          </RutaProtegida>
+        ),
+        children: [
+          {
+            path: 'aceptar-documentos',
+            lazy: async () => ({
+              Component: (await import('../features/legal/AceptarDocumentos')).AceptarDocumentos,
+            }),
+          },
+          // `/cambiar-contrasena` (US2) y `/cancelar-eliminacion` (US6).
         ],
       },
       {
@@ -54,8 +127,15 @@ export const rutas: RouteObject[] = [
             <LayoutUsuario />
           </RutaProtegida>
         ),
-        // `/inicio`, `/perfil` y `/cuenta` (US1, US4 y US2).
-        children: [],
+        children: [
+          {
+            path: 'inicio',
+            lazy: async () => ({
+              Component: (await import('../features/inicio/InicioUsuario')).InicioUsuario,
+            }),
+          },
+          // `/perfil` (US4) y `/cuenta` (US2).
+        ],
       },
       {
         element: (

@@ -1,0 +1,106 @@
+.bienvenida {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--espacio-22);
+  flex: 1;
+  padding-top: var(--espacio-18);
+}
+
+.presentacion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-18);
+  /* Un solo momento de entrada para toda la pantalla (DESIGN.md §9). */
+  animation: entrar var(--duracion-entrada) var(--ease-out);
+}
+
+.titulo {
+  font: var(--texto-display);
+  letter-spacing: -0.3px;
+}
+
+.lema {
+  color: var(--tinta-suave);
+}
+
+.ruta {
+  width: 100%;
+  max-width: 300px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.camino {
+  fill: none;
+  stroke: var(--borde-fuerte);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 10;
+}
+
+.nodoHecho {
+  fill: var(--turquesa-500);
+  stroke: var(--turquesa-700);
+  stroke-width: 3;
+}
+
+.nodoAhora {
+  fill: var(--naranja-500);
+  stroke: var(--naranja-700);
+  stroke-width: 3;
+}
+
+.nodoLuego {
+  fill: var(--borde);
+  stroke: var(--borde-fuerte);
+  stroke-width: 3;
+}
+
+.marca {
+  fill: none;
+  stroke: var(--sobre-turquesa);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.play {
+  fill: var(--sobre-naranja);
+}
+
+.punto {
+  fill: var(--icono-inactivo);
+}
+
+/* Acciones abajo, al alcance del pulgar. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+}
+
+.legal {
+  font: var(--texto-pequeno);
+  color: var(--tinta-suave);
+  text-align: center;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .presentacion {
+    animation: aparecer var(--duracion-entrada) ease;
+  }
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
+}

@@ -114,7 +114,9 @@ Query: `universidad` (slug; por defecto `UNIVERSIDAD_POR_DEFECTO`).
 
 ### `POST /consentimientos` · autenticado (permitido con pendientes)
 
-Request: `{ "terminosVersion": 2, "privacidadVersion": 1 }`. Solo se insertan los documentos pendientes. **204** · 409 `version_desactualizada`.
+Request: `{ "terminosVersion": 2, "privacidadVersion": 1 }`. Solo se insertan los documentos pendientes. **200** `SesionDto` con un access token nuevo sin `pend.docs` (la misma familia de refresh; no cambia la cookie), para que la persona continúe sin volver a ingresar · 409 `version_desactualizada`.
+
+> Cambio respecto a la versión anterior de este contrato (204 sin cuerpo): con un 204, el access token seguía marcando documentos pendientes y todas las rutas respondían 403 hasta el siguiente refresh. Es el mismo criterio que `POST /perfil/rol`.
 
 ---
 

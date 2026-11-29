@@ -1,0 +1,55 @@
+import type { EvaluacionEdad } from './politica-edad';
+
+export type TipoDocumento = 'terminos' | 'privacidad';
+export type TipoConsentimientoDominio = TipoDocumento | 'tutor';
+
+export interface VersionDocumento {
+  tipo: TipoDocumento;
+  version: number;
+}
+
+/** Última versión aceptada de cada documento (ausente = nunca aceptado). */
+export type VersionesAceptadas = Partial<Record<TipoDocumento, number>>;
+
+export interface ConsentimientoNuevo {
+  tipo: TipoConsentimientoDominio;
+  /** Versión del documento aceptado; en `tutor`, la de la política de privacidad vigente. */
+  version: number;
+  emailTutor: string | null;
+}
+
+/**
+ * Documentos que la persona debe aceptar (FR-009): los vigentes cuya versión es mayor que la
+ * última que aceptó. Conserva el orden de `vigentes`.
+ */
+export function documentosPendientes(
+  vigentes: readonly VersionDocumento[],
+  aceptadas: VersionesAceptadas,
+): VersionDocumento[] {
+  return vigentes
+    .filter(({ tipo, version }) => (aceptadas[tipo] ?? 0) < version)
+    .map(({ tipo, version }) => ({ tipo, version }));
+}
+
+/**
+ * Consentimientos que crea el registro: términos y privacidad siempre; de 14 a 17 años, además
+ * el del tutor con su correo opcional (FR-006). Un menor de 14 o una edad inválida no se
+ * registran: la capa de aplicación los rechaza antes de llegar aquí.
+ */
+export function consentimientosDeRegistro(
+  evaluacion: EvaluacionEdad,
+  versiones: Record<TipoDocumento, number>,
+  emailTutor?: string | null,
+): ConsentimientoNuevo[] {
+  if (evaluacion !== 'adulto' && evaluacion !== 'requiere_tutor') {
+    throw new Error(`No se puede registrar con la evaluación de edad "${evaluacion}".`);
+  }
+  const base: ConsentimientoNuevo[] = [
+    { tipo: 'terminos', version: versiones.terminos, emailTutor: null },
+    { tipo: 'privacidad', version: versiones.privacidad, emailTutor: null },
+  ];
+  if (evaluacion === 'requiere_tutor') {
+    base.push({ tipo: 'tutor', version: versiones.privacidad, emailTutor: emailTutor ?? null });
+  }
+  return base;
+}
