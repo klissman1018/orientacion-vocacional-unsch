@@ -77,7 +77,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `api`, `worker`, `postgres` (imagen 16 fijada) y `redis`, con el TCP proxy público desactivado;
   - un *project token* por entorno;
   - los GitHub Environments `staging` y `production` (solo la rama `main`), con `RAILWAY_TOKEN` y las variables de ids.
-- [ ] T007 Verificar contra el esquema vivo de Railway (`railway api describe ServiceInstanceUpdateInput` y una prueba en staging con el token del entorno):
+- [x] T007 Verificar contra el esquema vivo de Railway (`railway api describe ServiceInstanceUpdateInput` y una prueba en staging con el token del entorno):
   - si `serviceInstanceUpdate` acepta `source.image` y `preDeployCommand`;
   - si un *project token* puede usarlo;
   - si `railway ssh --service api --environment staging -- node -e "console.log(1)"` funciona con el *project token* (operaciones puntuales, R-04), o si hace falta el comando puntual de Railway.

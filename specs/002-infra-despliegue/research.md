@@ -121,7 +121,13 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
   - **Corrección**: el filtro no es `status: { successfulOnly: true }`, sino `deployments(first: 1, input: { serviceId, environmentId, status: { in: [SUCCESS, SLEEPING] } })`.
   - `serviceInstance(serviceId, environmentId)` expone los campos que contrasta `verificar`: `numReplicas`, `healthcheckPath`, `preDeployCommand`, `startCommand`, `sleepApplication`, `region` y `source`.
   - `serviceInstanceRedeploy(serviceId, environmentId)` existe; lo usa `despertar-staging.yml`.
-- **Resultado de T007, parte 2: con el *project token* de staging**: pendiente. Hay que probar `projectToken`, leer `serviceInstance`, una escritura idempotente con `serviceInstanceUpdate` y `deployments` con el filtro corregido. `railway ssh` (R-04) solo se puede probar cuando `api` tenga un despliegue en marcha (T031).
+- **Resultado de T007, parte 2: con el *project token* de staging** (sondeo del dueño, 2026-11-29):
+  - `projectToken { projectId environmentId }` → ok. El token identifica su entorno, así que `railway.mjs` puede comprobar que `RAILWAY_ENVIRONMENT_ID` coincide antes de escribir.
+  - Lectura de `serviceInstance` → ok. Sin despliegues, los campos de configuración vienen en `null`: `numReplicas`, `healthcheckPath`, `preDeployCommand`, `region`, `source` y `latestDeployment`. `region` es `null` aunque el panel muestre US East: el valor por defecto no se refleja en el campo. Por eso `verificar` no informa diferencias de región mientras sea `null` y lo vuelve a comprobar tras el primer despliegue (T031).
+  - Escritura `serviceInstanceUpdate(input: { healthcheckPath: "/health" })` → `true`: un *project token* puede cambiar la configuración del servicio.
+  - `deployments` con `status: { in: [SUCCESS, SLEEPING] }` → la consulta es válida, con 0 resultados.
+  - **Decisión**: el **camino principal** de R-05 (`serviceInstanceUpdate` con `source.image` y `serviceInstanceDeployV2`). La alternativa con `crane` y etiquetas por entorno queda descartada mientras T031 no demuestre lo contrario. La primera llamada real con `source.image` se hace en T031; si falla, se aplica la alternativa y se registra en `checklists/validacion-f02.md`.
+  - `railway ssh` (R-04): todavía no se puede probar porque no hay despliegues. Se comprueba en T031. Hasta entonces, el camino documentado sigue siendo `railway ssh`, con el comando puntual como alternativa.
 - **Alternativa si no se puede**:
   - Los servicios apuntan a una etiqueta por entorno (`:staging` y `:production`). La CI reetiqueta el digest probado con `crane tag` y ejecuta `serviceInstanceRedeploy`.
   - La reversión vuelve a etiquetar el digest anterior y redespliega.
