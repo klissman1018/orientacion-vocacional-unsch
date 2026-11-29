@@ -1,0 +1,47 @@
+.contenedor {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--espacio-10);
+}
+
+.burbuja {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: var(--espacio-12) var(--espacio-14);
+  background: var(--fondo);
+  border: var(--borde-ancho) solid var(--borde);
+  border-radius: var(--radio-boton);
+  /* Esquina inferior izquierda más cerrada: la burbuja "sale" de Wari. */
+  border-bottom-left-radius: 6px;
+}
+
+/* Colita hacia Wari: dos triángulos (borde y relleno) para mantener el borde de 2 px. */
+.burbuja::before,
+.burbuja::after {
+  content: '';
+  position: absolute;
+  bottom: 10px;
+  width: 0;
+  height: 0;
+  border-style: solid;
+}
+
+.burbuja::before {
+  left: -11px;
+  border-width: 7px 11px 7px 0;
+  border-color: transparent var(--borde) transparent transparent;
+}
+
+.burbuja::after {
+  left: -8px;
+  border-width: 5.5px 8.5px 5.5px 0;
+  border-color: transparent var(--fondo) transparent transparent;
+  bottom: 11.5px;
+}
+
+.texto {
+  font: var(--texto-pregunta);
+  color: var(--tinta);
+  overflow-wrap: anywhere;
+}

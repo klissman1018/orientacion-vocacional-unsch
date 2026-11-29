@@ -145,26 +145,26 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Frontend · shared y app
 
-- [ ] T050 [P] Crear `frontend/src/shared/ui/tokens.css` con todos los tokens de color, tipografía, espaciado, radios y bordes de DESIGN.md §2–4, y `frontend/src/shared/ui/global.css` (reset, `body` con `--fondo`, Nunito 600–900 desde `@fontsource/nunito`, foco visible, `prefers-reduced-motion`).
-- [ ] T051 [P] Crear `frontend/src/shared/ui/wari/Wari.tsx` (vicuña en SVG con chullo naranja, franja turquesa y pompón amarillo; prop `expresion: 'normal' | 'celebra'`; `role="img"`; `aria-label="Wari, la vicuña guía"`) y `frontend/src/shared/ui/wari/BurbujaWari.tsx` (Wari a la izquierda y burbuja con borde de 2 px y radio de 16 px).
-- [ ] T052 [P] Crear `frontend/src/shared/ui/boton/BotonPrimario.tsx`, `BotonSecundario.tsx` y `boton.module.css` (borde inferior de 5 px con `--naranja-700`, texto `--sobre-naranja` en MAYÚSCULAS, `:active` con `translateY(3px)`, alto mínimo de 52 px, estado `cargando` con `aria-busy`).
-- [ ] T053 [P] Crear `frontend/src/shared/ui/campos/CampoTexto.tsx`, `Casilla.tsx` y `campos.module.css` (`label` asociado, error con `aria-describedby` y `role="alert"`, fondo `--fondo-sutil`, alto ≥ 48 px y `font-size` ≥ 16 px para que iOS no haga zoom).
-- [ ] T054 [P] Crear `frontend/src/shared/ui/Aviso.tsx` (variantes `carga`, `error` con botón "Reintentar", `vacio` y `exito`), `frontend/src/shared/ui/BarraPasos.tsx` ("PASO n DE 3" y barra turquesa) y `frontend/src/shared/ui/OpcionTarjeta.tsx` (radio accesible y estado elegido con borde e icono, no solo color).
-- [ ] T055 Crear `frontend/src/shared/validacion/reglas.ts` con los esquemas Zod de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y los mensajes en español, y la prueba `frontend/src/shared/validacion/reglas.test.ts`, que recorre `tests/fixtures/reglas-validacion.json`.
-- [ ] T056 [P] Crear `frontend/src/shared/ui/campos/CampoContrasena.tsx`: botón mostrar u ocultar con `aria-pressed` y lista de reglas ("Al menos 8 caracteres", "Al menos una letra", "Al menos un número") que se marcan en vivo con `validarContrasena` de `reglas.ts` y se anuncian con `aria-live="polite"`.
-- [ ] T057 Implementar el cliente HTTP en `frontend/src/shared/http/`:
+- [x] T050 [P] Crear `frontend/src/shared/ui/tokens.css` con todos los tokens de color, tipografía, espaciado, radios y bordes de DESIGN.md §2–4, y `frontend/src/shared/ui/global.css` (reset, `body` con `--fondo`, Nunito 600–900 desde `@fontsource/nunito`, foco visible, `prefers-reduced-motion`).
+- [x] T051 [P] Crear `frontend/src/shared/ui/wari/Wari.tsx` (vicuña en SVG con chullo naranja, franja turquesa y pompón amarillo; prop `expresion: 'normal' | 'celebra'`; `role="img"`; `aria-label="Wari, la vicuña guía"`) y `frontend/src/shared/ui/wari/BurbujaWari.tsx` (Wari a la izquierda y burbuja con borde de 2 px y radio de 16 px).
+- [x] T052 [P] Crear `frontend/src/shared/ui/boton/BotonPrimario.tsx`, `BotonSecundario.tsx` y `boton.module.css` (borde inferior de 5 px con `--naranja-700`, texto `--sobre-naranja` en MAYÚSCULAS, `:active` con `translateY(3px)`, alto mínimo de 52 px, estado `cargando` con `aria-busy`).
+- [x] T053 [P] Crear `frontend/src/shared/ui/campos/CampoTexto.tsx`, `Casilla.tsx` y `campos.module.css` (`label` asociado, error con `aria-describedby` y `role="alert"`, fondo `--fondo-sutil`, alto ≥ 48 px y `font-size` ≥ 16 px para que iOS no haga zoom).
+- [x] T054 [P] Crear `frontend/src/shared/ui/Aviso.tsx` (variantes `carga`, `error` con botón "Reintentar", `vacio` y `exito`), `frontend/src/shared/ui/BarraPasos.tsx` ("PASO n DE 3" y barra turquesa) y `frontend/src/shared/ui/OpcionTarjeta.tsx` (radio accesible y estado elegido con borde e icono, no solo color).
+- [x] T055 Crear `frontend/src/shared/validacion/reglas.ts` con los esquemas Zod de [contracts/reglas-validacion.md](./contracts/reglas-validacion.md) y los mensajes en español, y la prueba `frontend/src/shared/validacion/reglas.test.ts`, que recorre `tests/fixtures/reglas-validacion.json`.
+- [x] T056 [P] Crear `frontend/src/shared/ui/campos/CampoContrasena.tsx`: botón mostrar u ocultar con `aria-pressed` y lista de reglas ("Al menos 8 caracteres", "Al menos una letra", "Al menos un número") que se marcan en vivo con `validarContrasena` de `reglas.ts` y se anuncian con `aria-live="polite"`.
+- [x] T057 Implementar el cliente HTTP en `frontend/src/shared/http/`:
   - `token.ts`: access token solo en memoria (`obtener`, `guardar`, `limpiar`);
   - `problema.ts`: parsea Problem Details y expone `ErrorApi { code, status, errors }`;
   - `apiClient.ts`: fetch con `credentials: 'include'` y `Authorization`; ante un 401 `token_expirado` hace un solo `POST /auth/refresh` compartido (*single-flight*) y reintenta una vez; si el refresh falla, emite el evento `sesion-terminada`.
-- [ ] T058 [P] Escribir la prueba Vitest `frontend/src/shared/http/apiClient.test.ts`: tres peticiones concurrentes con el token vencido provocan **un** solo refresh y las tres se reintentan; si el refresh falla, se emite `sesion-terminada` y no hay bucle.
-- [ ] T059 [P] Crear `frontend/src/shared/errores/mensajes.ts`, que traduce cada `code` de contracts/api-v1.md al mensaje amable en español.
-- [ ] T060 Implementar la sesión del frontend en `frontend/src/app/`:
+- [x] T058 [P] Escribir la prueba Vitest `frontend/src/shared/http/apiClient.test.ts`: tres peticiones concurrentes con el token vencido provocan **un** solo refresh y las tres se reintentan; si el refresh falla, se emite `sesion-terminada` y no hay bucle.
+- [x] T059 [P] Crear `frontend/src/shared/errores/mensajes.ts`, que traduce cada `code` de contracts/api-v1.md al mensaje amable en español.
+- [x] T060 Implementar la sesión del frontend en `frontend/src/app/`:
   - `providers/AppProviders.tsx`: `QueryClient` con `retry` solo para errores de red y 5xx;
   - `auth/AuthProvider.tsx`: al arrancar hace `POST /auth/refresh` y expone `usuario`, `estado` (`cargando` | `anonimo` | `autenticado`), `iniciarSesion(sesionDto)` y `cerrarSesion()`, y escucha `sesion-terminada`, ante el cual limpia el estado y navega a `/ingresar?motivo=sesion`;
   - `auth/redirecciones.ts`: orden de contracts/ui-rutas.md.
-- [ ] T061 Implementar `frontend/src/app/router.tsx` (React Router 7, `createBrowserRouter`, `React.lazy` por grupo de rutas), `frontend/src/app/auth/RutaProtegida.tsx` (`roles`; sin sesión → `/ingresar?volver=`; rol no permitido → `/sin-permiso`), los layouts `frontend/src/app/layouts/LayoutPublico.tsx`, `LayoutUsuario.tsx` (navegación inferior Inicio/Perfil/Cuenta) y `LayoutAdmin.tsx`, y `frontend/src/main.tsx`.
-- [ ] T062 [P] Crear la página 404 en `frontend/src/app/paginas/NoEncontrado.tsx`.
-- [ ] T063 Crear `.github/workflows/ci.yml` para `pull_request` hacia `main`, con los trabajos:
+- [x] T061 Implementar `frontend/src/app/router.tsx` (React Router 7, `createBrowserRouter`, `React.lazy` por grupo de rutas), `frontend/src/app/auth/RutaProtegida.tsx` (`roles`; sin sesión → `/ingresar?volver=`; rol no permitido → `/sin-permiso`), los layouts `frontend/src/app/layouts/LayoutPublico.tsx`, `LayoutUsuario.tsx` (navegación inferior Inicio/Perfil/Cuenta) y `LayoutAdmin.tsx`, y `frontend/src/main.tsx`.
+- [x] T062 [P] Crear la página 404 en `frontend/src/app/paginas/NoEncontrado.tsx`.
+- [x] T063 Crear `.github/workflows/ci.yml` para `pull_request` hacia `main`, con los trabajos:
   - `lint`: `npm ci`, ESLint, Prettier `--check` y `tsc --noEmit` en ambos workspaces;
   - `unit`: Jest con cobertura en el backend y Vitest en el frontend;
   - `integration`: servicios `postgres:16` y `redis:7`, `prisma migrate deploy` y Supertest;

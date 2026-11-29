@@ -1,0 +1,122 @@
+/* Nunito autoalojada (research R-18): sin llamadas a Google Fonts, más rápida en 4G. */
+@import '@fontsource/nunito/latin-600.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+@import '@fontsource/nunito/latin-900.css';
+@import './tokens.css';
+
+/* --- Reset mínimo --- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Evita el destello azul al tocar en Android/iOS: el estado :active ya da la respuesta. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: var(--texto-cuerpo);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Sin "rebote" que recargue la página al hacer scroll hacia arriba en el celular. */
+  overscroll-behavior-y: none;
+}
+
+img,
+svg,
+picture {
+  display: block;
+  max-width: 100%;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  /* Sin el retraso de 300 ms del doble toque en navegadores antiguos. */
+  touch-action: manipulation;
+}
+
+a {
+  color: var(--naranja-texto);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+h1,
+h2,
+h3 {
+  color: var(--tinta);
+  text-wrap: balance;
+}
+
+h1 {
+  font: var(--texto-h1);
+}
+
+h2 {
+  font: var(--texto-h2);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+#root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Foco visible (§10): contorno turquesa de 3 px con separación de 2 px --- */
+:focus-visible {
+  outline: var(--foco-ancho) solid var(--foco-color);
+  outline-offset: var(--foco-separacion);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Contenido solo para lectores de pantalla. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* --- Movimiento reducido (§9): sin desplazamientos, solo opacidad --- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color !important;
+  }
+}

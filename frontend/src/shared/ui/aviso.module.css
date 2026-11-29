@@ -1,0 +1,127 @@
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-12);
+  padding: var(--espacio-14) var(--espacio-16);
+  border: var(--borde-ancho) solid var(--borde);
+  border-radius: var(--radio-boton);
+  background: var(--fondo);
+  /* Entrada breve para que el cambio de estado no sea brusco (DESIGN.md §9). */
+  animation: entrar var(--duracion-entrada) var(--ease-out);
+}
+
+.carga {
+  background: var(--fondo-sutil);
+}
+
+.error {
+  background: var(--naranja-50);
+  border-color: var(--naranja-100);
+}
+
+.exito {
+  background: var(--turquesa-50);
+  border-color: var(--turquesa-500);
+}
+
+.icono {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -1px;
+}
+
+.icono circle,
+.icono path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.carga .icono {
+  color: var(--turquesa-500);
+}
+
+.carga .icono circle {
+  stroke-width: 3;
+  stroke-dasharray: 40 60;
+}
+
+.error .icono {
+  color: var(--naranja-texto);
+}
+
+.vacio .icono {
+  color: var(--icono-inactivo);
+}
+
+.exito .icono {
+  color: var(--turquesa-texto);
+}
+
+.giro {
+  animation: girar 700ms linear infinite;
+}
+
+.cuerpo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-6);
+}
+
+.titulo {
+  font: 800 15px / 1.4 var(--fuente);
+  color: var(--tinta);
+}
+
+.exito .titulo {
+  color: var(--turquesa-texto);
+}
+
+.detalle {
+  font: var(--texto-pequeno);
+  color: var(--tinta-suave);
+}
+
+.accion {
+  margin-top: var(--espacio-6);
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aviso {
+    animation: aparecer var(--duracion-entrada) ease;
+  }
+
+  .giro {
+    animation: pulso 1.2s ease-in-out infinite;
+  }
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes pulso {
+    50% {
+      opacity: 0.4;
+    }
+  }
+}

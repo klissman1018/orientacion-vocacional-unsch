@@ -1,0 +1,150 @@
+.wari {
+  flex: none;
+  overflow: visible;
+}
+
+.pelaje {
+  fill: var(--wari-pelaje);
+}
+
+.pelajeOscuro {
+  fill: var(--wari-pelaje-oscuro);
+}
+
+.pelajeClaro {
+  fill: var(--wari-pelaje-claro);
+}
+
+.mejilla {
+  fill: var(--naranja-100);
+}
+
+.tinta {
+  fill: var(--tinta);
+}
+
+.brillo {
+  fill: var(--fondo);
+}
+
+.lengua {
+  fill: var(--naranja-500);
+}
+
+.trazo {
+  fill: none;
+  stroke: var(--tinta);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.chullo {
+  fill: var(--naranja-500);
+}
+
+.chulloBorde {
+  fill: var(--naranja-700);
+}
+
+.franja {
+  fill: var(--turquesa-500);
+}
+
+.patron {
+  fill: none;
+  stroke: var(--amarillo-400);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cordon {
+  fill: none;
+  stroke: var(--naranja-700);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pompon {
+  fill: var(--amarillo-400);
+}
+
+.confetiTurquesa {
+  fill: var(--turquesa-500);
+}
+
+.confetiAmarillo {
+  fill: var(--amarillo-400);
+}
+
+.confetiMorado {
+  fill: var(--morado-600);
+}
+
+.confetiNaranja {
+  fill: var(--naranja-500);
+}
+
+/*
+ * Celebración (DESIGN.md §9): un rebote pequeño y confeti breve, una sola vez y en menos de 1 s.
+ * Es un momento raro (al completar una etapa), por eso sí lleva animación.
+ */
+.celebra {
+  transform-origin: 50% 100%;
+  animation: rebote 600ms var(--ease-out) 1;
+}
+
+.confeti {
+  transform-origin: 50% 45%;
+  animation: confeti 900ms var(--ease-out) 1 both;
+}
+
+@keyframes rebote {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-8%) scale(1.02);
+  }
+  65% {
+    transform: translateY(0) scale(0.99);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes confeti {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* Sin desplazamientos: el confeti solo aparece y se desvanece. */
+@media (prefers-reduced-motion: reduce) {
+  .celebra {
+    animation: none;
+  }
+
+  .confeti {
+    animation: desvanecer 900ms ease 1 both;
+  }
+
+  @keyframes desvanecer {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+}
