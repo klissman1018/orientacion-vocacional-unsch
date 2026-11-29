@@ -257,6 +257,12 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
     - creación o actualización de los registros DNS.
     
     Tiene un modo `--verificar` (solo lectura) que compara lo vigente con el archivo y falla si hay diferencias. Los secretos (`X-Origen-Borde`) los toma de variables de entorno, nunca del archivo.
+  - **Al implementarlo (T026)**:
+    - `aplicar` escribe solo lo que difiere, así que una segunda ejecución no cambia nada.
+    - `--sin-proxy=api.impulsov.com,api-staging.impulsov.com` deja esos `CNAME` en nube gris durante la primera emisión del certificado (T030).
+    - Los destinos y los `TXT` de Railway quedan como `PENDIENTE_T022` hasta que el dueño los copie. Mientras haya alguno, el script no aplica nada.
+    - En las diferencias de las reglas con secretos, los valores de las cabeceras se muestran como `[oculto]`.
+    - **Bot Fight Mode** no lo gestiona el script: está desactivado por defecto y su API exige otro permiso que el token del borde no tiene. Se revisa a mano en T064.
   - **Descartado**: Terraform.
     - Necesita guardar el estado en algún lugar (R2 con *locking*) y un binario más en la CI.
     - El proveedor v5 de Cloudflare cambió de esquema hace poco.

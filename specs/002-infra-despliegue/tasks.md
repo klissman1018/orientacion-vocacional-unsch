@@ -180,14 +180,14 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
   Comprobarlo con `node infra/railway/railway.mjs verificar`.
 - [ ] T024 [US1] [DUEÑO] Crear en Cloudflare el token `CLOUDFLARE_BORDE_TOKEN` (alcance de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §5, environment `infra`) y el token de despliegue de Workers para los environments `staging` y `production`.
-- [ ] T025 [P] [US1] Escribir `infra/cloudflare/borde.test.mjs` (`node --test`, `fetch` simulado):
+- [x] T025 [P] [US1] Escribir `infra/cloudflare/borde.test.mjs` (`node --test`, `fetch` simulado):
   - `aplicar` hace `PATCH` de los ajustes de zona;
   - `aplicar` hace `PUT` de cada fase de rulesets con las reglas de `borde.json` (por `ref`);
   - crea o actualiza los registros DNS sin duplicar;
   - sustituye `${VAR}` desde el entorno y falla si falta alguna;
   - `--verificar` no escribe y falla con las diferencias;
   - nunca imprime valores sustituidos.
-- [ ] T026 [US1] Crear `infra/cloudflare/borde.json` con las secciones 1, 2, 3 y 7 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (DNS, ajustes de zona, redirección `www` y transformaciones de origen y `noindex`). Implementar `infra/cloudflare/borde.mjs` (`aplicar` y `--verificar`) hasta que pase T025.
+- [x] T026 [US1] Crear `infra/cloudflare/borde.json` con las secciones 1, 2, 3 y 7 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (DNS, ajustes de zona, redirección `www` y transformaciones de origen y `noindex`). Implementar `infra/cloudflare/borde.mjs` (`aplicar` y `--verificar`) hasta que pase T025.
 - [x] T027 [US1] Implementar `frontend/src/shared/config/entorno.ts` (T020) y usarlo en `frontend/src/shared/http/apiClient.ts` en lugar de `import.meta.env.VITE_API_URL ?? '/api/v1'`. Actualizar `frontend/src/vite-env.d.ts` (`VITE_APP_VERSION`, `VITE_SENTRY_DSN`).
 - [x] T028 [US1] Implementar `frontend/src/shared/ui/AvisoStaging.tsx` y su CSS module según DESIGN.md (contraste AA, 44 px si tiene acción) y montarlo en el layout raíz de `frontend/src/app/layouts/`, hasta que pase T021.
 - [ ] T029 [P] [US1] Crear `frontend/wrangler.jsonc`:
