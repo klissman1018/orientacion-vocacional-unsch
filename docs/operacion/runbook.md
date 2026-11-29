@@ -38,7 +38,7 @@ Estas tareas **solo las puede hacer el dueño** de las cuentas: crean cuentas, t
 - **Entornos**: Railway y GitHub usan `production` y `staging`; Sentry y el frontend, `produccion` y `staging` ([contracts/variables-y-secretos.md §0](../../specs/002-infra-despliegue/contracts/variables-y-secretos.md)).
 - **Secretos aleatorios**: genéralos con `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. Usa un valor distinto por secreto y por entorno.
 
-### [ ] T005 · Cuentas
+### [x] T005 · Cuentas
 
 1. **Railway**:
    1. Contrata el plan **Hobby** (5 USD al mes con 5 USD de uso incluidos).
