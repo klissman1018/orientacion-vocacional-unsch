@@ -73,7 +73,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Railway
 
-- [ ] T006 [DUEÑO] Crear el proyecto de Railway `impulsov` (región US East) y sus servicios en los entornos `production` y `staging`, según [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §1–§3:
+- [x] T006 [DUEÑO] Crear el proyecto de Railway `impulsov` (región US East) y sus servicios en los entornos `production` y `staging`, según [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §1–§3:
   - `api`, `worker`, `postgres` (imagen 16 fijada) y `redis`, con el TCP proxy público desactivado;
   - un *project token* por entorno;
   - los GitHub Environments `staging` y `production` (solo la rama `main`), con `RAILWAY_TOKEN` y las variables de ids.

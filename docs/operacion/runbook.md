@@ -55,7 +55,7 @@ Estas tareas **solo las puede hacer el dueño** de las cuentas: crean cuentas, t
 4. **Better Stack**: crea una cuenta gratuita (Uptime) con el **correo del equipo**, que es el que recibirá los avisos.
 5. **GitHub**: en *Settings → Code security* del repositorio, activa *Secret scanning* y *Push protection*.
 
-### [ ] T006 · Proyecto de Railway y GitHub Environments
+### [x] T006 · Proyecto de Railway y GitHub Environments
 
 1. Crea el proyecto `impulsov` en la región **US East (Virginia)**, con los entornos `production` y `staging`.
 2. En **cada** entorno, crea los servicios:
