@@ -84,7 +84,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
   - Los secretos van como variables selladas (*sealed*) de Railway. Inventario en [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md).
 - **Base de datos sin acceso público**: se desactiva el *TCP proxy* público de PostgreSQL y Redis en los dos entornos. Las migraciones (comando previo), el worker y el respaldo usan la red privada.
 - **Operaciones puntuales** (sin acceso público a la base, `railway run`, que ejecuta en la máquina local, no sirve):
-  - Los scripts puntuales se compilan a `dist/scripts/*.js` **dentro de la imagen**, con `backend/tsconfig.scripts.json`, porque `tsx` es una dependencia de desarrollo y no está en la imagen:
+  - Los scripts puntuales se compilan a `dist/scripts/*.js` **dentro de la imagen**, con `npm run build:scripts` (esbuild, un archivo por script con las dependencias externas), porque `tsx` es una dependencia de desarrollo y no está en la imagen. Se usa esbuild y no `tsc` porque los scripts importan `../src` y `tsc` no puede dejar la salida plana (`dist/scripts/seed.js`); la comprobación de tipos sigue en `npm run typecheck`. `crear-admin-e2e.ts` no entra en la imagen:
     - `seed.js` (desde `prisma/seed.ts`);
     - `publicar-documento-legal.js`;
     - `anonimizar-ahora.js`;

@@ -2,7 +2,7 @@
 
 Registro de los hallazgos de `npm audit`, de cómo se resolvieron y de los riesgos aceptados. Se actualiza cada vez que cambian las dependencias o aparece un aviso nuevo.
 
-**Última revisión**: 2026-11-29 · rama `002-infra-despliegue` (F02, fase 1: se añade `wrangler`).
+**Última revisión**: 2026-11-29 · rama `002-infra-despliegue` (F02, fases 1 y 2: se añade `wrangler`; `prisma` pasa a producción y `esbuild` se declara en el backend).
 
 ## 1. Scripts de instalación (`allowScripts`)
 
@@ -25,6 +25,10 @@ Las aprobaciones de la tabla fijan una versión exacta (por ejemplo, `prisma@6.1
 | Paquete | Dónde | Por qué | Versión |
 |---|---|---|---|
 | `wrangler` | `frontend` (`devDependencies`) | Desplegar el frontend como Worker de archivos estáticos ([F02 research R-01](../specs/002-infra-despliegue/research.md)) | `4.162.0` exacta, publicada el 2026-11-13. Se eligió una versión con al menos dos semanas de antigüedad, no la última (4.169.1, del 2026-11-29), para reducir el riesgo de cadena de suministro |
+| `prisma` (CLI) | `backend`: de `devDependencies` a `dependencies` | El comando previo al despliegue de Railway (`npx prisma migrate deploy`) se ejecuta en la imagen de la API ([F02 R-07](../specs/002-infra-despliegue/research.md)). La imagen copia los motores (`@prisma/engines`) de la etapa de compilación, porque las dependencias de producción se instalan sin scripts | `^6.19.3`, sin cambio de versión |
+| `esbuild` | `backend` (`devDependencies`) | Compila los scripts puntuales a `dist/scripts/*.js` (`npm run build:scripts`, F02 R-04). Ya estaba en el árbol por `tsx`, Vite y `wrangler`; ahora se declara | `0.28.2` exacta, la misma ya aprobada |
+
+Como `prisma` ya se contaba en el árbol de producción (es *peer* de `@prisma/client`, ver sección 2), moverlo no cambia `npm audit --omit=dev`: sigue en 0.
 
 `wrangler` solo se usa en la máquina del desarrollador y en la CI. No entra en el bundle del frontend ni en la imagen de la API. Con él, `npm audit` sigue en los mismos 22 avisos de desarrollo de la sección 3: no añade ninguno, y `npm audit --omit=dev` sigue en 0.
 

@@ -42,7 +42,15 @@ function leerArgumentos() {
   };
 }
 
+const AYUDA = `Publica la versión siguiente de un documento legal e invalida la caché de Redis.
+  node dist/scripts/publicar-documento-legal.js --tipo=terminos|privacidad --archivo=<ruta.md> [--universidad=unsch]
+Variables: DATABASE_URL y REDIS_URL.`;
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--ayuda')) {
+    console.log(AYUDA);
+    return;
+  }
   const envRaiz = path.resolve(__dirname, '..', '..', '.env');
   if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
 

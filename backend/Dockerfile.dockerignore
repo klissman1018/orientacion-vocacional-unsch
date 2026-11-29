@@ -20,5 +20,5 @@ frontend/*
 !frontend/package.json
 backend/test
 backend/**/*.spec.ts
-backend/scripts
+backend/scripts/crear-admin-e2e.ts
 *.md

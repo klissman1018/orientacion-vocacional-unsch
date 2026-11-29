@@ -172,7 +172,7 @@ docker/respaldo/
 backend/
 ├── test/registro.e2e-spec.ts # límite de registro: la petición 61 por IP → 429 (antes la 11)
 ├── Dockerfile                # + ARG APP_VERSION; prisma CLI disponible en runtime; incluye dist/scripts/
-├── tsconfig.scripts.json     # compila prisma/seed.ts y scripts/*.ts a dist/scripts/*.js (operaciones puntuales, R-04)
+├── package.json              # build:scripts (esbuild) compila prisma/seed.ts y scripts/*.ts a dist/scripts/*.js (operaciones puntuales, R-04)
 ├── package.json              # prisma → dependencies
 ├── scripts/reconciliar-eliminaciones.ts
 └── src/

@@ -17,7 +17,16 @@ import { AuditoriaRepository } from '../src/modules/auth/infrastructure/auditori
 import { RefreshTokensRepository } from '../src/modules/auth/infrastructure/refresh-tokens.repository';
 import { PrismaService } from '../src/shared/prisma/prisma.service';
 
+const AYUDA = `Ejecuta ahora la anonimización diaria del worker (solo desarrollo y pruebas).
+  node dist/scripts/anonimizar-ahora.js            anonimiza las cuentas ya vencidas
+  node dist/scripts/anonimizar-ahora.js --vencer   antes, vence el plazo de TODAS las pendientes
+Se niega a correr con NODE_ENV=production. Variable: DATABASE_URL.`;
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--ayuda')) {
+    console.log(AYUDA);
+    return;
+  }
   const envRaiz = path.resolve(__dirname, '..', '..', '.env');
   if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
   if (process.env.NODE_ENV === 'production') {

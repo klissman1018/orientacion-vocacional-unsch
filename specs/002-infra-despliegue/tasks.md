@@ -96,16 +96,16 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Imagen de la API y del worker
 
-- [ ] T010 [P] Mover `prisma` de `devDependencies` a `dependencies` en `backend/package.json` (misma versión) y regenerar `package-lock.json`.
+- [x] T010 [P] Mover `prisma` de `devDependencies` a `dependencies` en `backend/package.json` (misma versión) y regenerar `package-lock.json`.
   - En `backend/Dockerfile`, añadir `ARG APP_VERSION` y `ENV APP_VERSION` en la etapa `runtime`.
   - Comprobar `docker build -f backend/Dockerfile --build-arg APP_VERSION=local .` y `docker run --rm <img> npx prisma --version`.
   - Actualizar el comentario del encabezado: el comando previo de Railway es `npx prisma migrate deploy`.
-- [ ] T011 [P] Prueba en `backend/src/shared/observabilidad/sentry.spec.ts`: `release` toma `APP_VERSION` y `environment` toma `SENTRY_ENVIRONMENT` (por defecto `NODE_ENV`).
+- [x] T011 [P] Prueba en `backend/src/shared/observabilidad/sentry.spec.ts`: `release` toma `APP_VERSION` y `environment` toma `SENTRY_ENVIRONMENT` (por defecto `NODE_ENV`).
   - Implementarlo en `backend/src/shared/observabilidad/sentry.ts`.
   - Añadir `APP_VERSION` al log de arranque de `backend/src/main.ts` y `backend/src/worker.ts`.
 
-- [ ] T012 Compilar los scripts puntuales dentro de la imagen ([research R-04](./research.md)):
-  - crear `backend/tsconfig.scripts.json` (incluye `prisma/seed.ts` y `scripts/*.ts`; salida `dist/scripts/`) y el script `build:scripts`, encadenado en `build` de `backend/package.json`;
+- [x] T012 Compilar los scripts puntuales dentro de la imagen ([research R-04](./research.md)):
+  - crear `backend/tsconfig.scripts.json` (incluye `prisma/seed.ts` y `scripts/*.ts`; salida `dist/scripts/`) y el script `build:scripts`, encadenado en `build` de `backend/package.json`; *(hecho con esbuild en lugar de `tsconfig.scripts.json`: `tsc` no deja la salida plana porque los scripts importan `../src`; ver R-04)*
   - en `backend/Dockerfile`, copiar `dist/scripts/` a la etapa `runtime`;
   - los scripts leen `DATABASE_URL` del entorno y no dependen de `tsx`; los comandos de desarrollo (`db:seed`, `legal:publicar`…) siguen con `tsx`.
 
@@ -113,32 +113,32 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Configuración y seguridad del backend (tests first)
 
-- [ ] T013 [P] Ampliar `backend/src/shared/config/configuracion.spec.ts` con las reglas de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §7:
+- [x] T013 [P] Ampliar `backend/src/shared/config/configuracion.spec.ts` con las reglas de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §7:
   - `ORIGEN_BORDE_SECRETO` es obligatorio en `production`, con cada valor (separados por coma) de 32 caracteres o más;
   - `IP_CLIENTE_CABECERA` sin `ORIGEN_BORDE_SECRETO` → error;
   - `IP_CLIENTE_CABECERA` es obligatoria en `production`;
   - `WORKER_REPOSO_MIN` se rechaza con `SENTRY_ENVIRONMENT=produccion`;
   - `SENTRY_ENVIRONMENT`, `APP_VERSION` y `WORKER_HEARTBEAT_URL` (URL `https`) son opcionales.
-- [ ] T014 Implementar esas variables y reglas en `backend/src/shared/config/configuracion.ts` (`reglasDeSeguridad`) y documentarlas en `.env.example`, hasta que pase T013.
-- [ ] T015 [P] Prueba unitaria en `backend/src/shared/seguridad/origen-borde.middleware.spec.ts`:
+- [x] T014 Implementar esas variables y reglas en `backend/src/shared/config/configuracion.ts` (`reglasDeSeguridad`) y documentarlas en `.env.example`, hasta que pase T013.
+- [x] T015 [P] Prueba unitaria en `backend/src/shared/seguridad/origen-borde.middleware.spec.ts`:
   - sin secreto configurado → deja pasar;
   - con secreto y sin cabecera `X-Origen-Borde`, o con un valor incorrecto → 403 Problem Details `origen_no_permitido`;
   - acepta cualquiera de los dos valores durante una rotación;
   - `GET /health` siempre pasa;
   - la comparación es en tiempo constante.
-- [ ] T016 [P] Prueba unitaria en `backend/src/shared/seguridad/ip-cliente.spec.ts`:
+- [x] T016 [P] Prueba unitaria en `backend/src/shared/seguridad/ip-cliente.spec.ts`:
   - con un origen de borde válido e `IP_CLIENTE_CABECERA=cf-connecting-ip` → usa esa cabecera;
   - sin un origen válido → no la usa;
   - `NODE_ENV=loadtest` → primera IP de `X-Forwarded-For`;
   - sin configuración → `trust proxy` con `TRUST_PROXY_HOPS`, como en F01.
-- [ ] T017 Implementar `backend/src/shared/seguridad/origen-borde.middleware.ts` y `backend/src/shared/seguridad/ip-cliente.ts`, y registrarlos en `backend/src/configurar-app.ts` antes de los limitadores. La IP resuelta debe ser la que usan `@nestjs/throttler` y el bloqueo por intentos de F01. Hasta que pasen T015 y T016.
-- [ ] T018 Prueba de integración en `backend/test/origen-borde.e2e-spec.ts`:
+- [x] T017 Implementar `backend/src/shared/seguridad/origen-borde.middleware.ts` y `backend/src/shared/seguridad/ip-cliente.ts`, y registrarlos en `backend/src/configurar-app.ts` antes de los limitadores. La IP resuelta debe ser la que usan `@nestjs/throttler` y el bloqueo por intentos de F01. Hasta que pasen T015 y T016.
+- [x] T018 Prueba de integración en `backend/test/origen-borde.e2e-spec.ts`:
   - 403 sin la cabecera;
   - 200 con ella;
   - `/health` 200 sin ella;
   - 5 intentos fallidos con el mismo `CF-Connecting-IP` y distintas `X-Forwarded-For` bloquean el par correo + IP de esa IP;
   - un `CF-Connecting-IP` falso sin la cabecera de origen no cambia la IP.
-- [ ] T019 [P] Prueba en `backend/src/shared/redis/opciones-redis.spec.ts`: las opciones de ioredis usan `family: 0` (o lo respetan si viene en `REDIS_URL`), para la API, el throttler y BullMQ. Implementarlo en `backend/src/shared/redis/opciones-redis.ts`.
+- [x] T019 [P] Prueba en `backend/src/shared/redis/opciones-redis.spec.ts`: las opciones de ioredis usan `family: 0` (o lo respetan si viene en `REDIS_URL`), para la API, el throttler y BullMQ. Implementarlo en `backend/src/shared/redis/opciones-redis.ts`.
 
 **Checkpoint**: `npm run lint`, `npm run test:unit -w backend`, `npm run test:integration -w backend` y `npm run test:infra` en verde. La imagen se construye con el CLI de Prisma. Railway queda listo para recibir imágenes.
 

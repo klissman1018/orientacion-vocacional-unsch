@@ -12,7 +12,7 @@ Procedimientos para operar los entornos de staging y producción de F02 (infraes
 
 1. [Tareas del dueño de las cuentas](#1-tareas-del-dueño-de-las-cuentas)
 2. Primer despliegue: pendiente, T031
-3. Operaciones puntuales (`railway ssh`): pendiente, T012
+3. [Operaciones puntuales](#3-operaciones-puntuales) (`railway ssh`)
 4. Cómo se despliega, reversión manual y despliegue de una versión concreta: pendiente, T050
 5. Qué hacer con un issue `despliegue-fallido`: pendiente, T050
 6. Desafíos de Cloudflare a los runners: pendiente, T050
@@ -194,3 +194,41 @@ En una ventana de bajo uso acordada con el equipo, ejecuta el paso 1 de §8 del 
    - una **reversión manual**;
    - un **ensayo de restauración**.
 2. Anota sus dudas y corrige este documento.
+
+---
+
+## 3. Operaciones puntuales
+
+La base de datos y Redis **no tienen acceso público** (TCP proxy desactivado). Por eso, las operaciones sobre los datos se ejecutan **dentro del contenedor `api`** del entorno: en la red privada y con sus variables (`DATABASE_URL` y `REDIS_URL`). `railway run` no sirve, porque ejecuta en tu máquina.
+
+**Scripts disponibles en la imagen** (`backend/dist/scripts/`, compilados con `npm run build:scripts`):
+
+| Script | Para qué | Entornos |
+|---|---|---|
+| `seed.js` | Universidad, carreras, documentos legales v1 y administrador inicial. Idempotente | los dos (primer despliegue) |
+| `publicar-documento-legal.js --tipo=… --archivo=…` | Publicar una versión nueva de los términos o la privacidad | los dos |
+| `anonimizar-ahora.js [--vencer]` | Ejecutar ya la anonimización diaria | solo staging (se niega con `NODE_ENV=production`) |
+| `limpiar-usuarios-prueba.js [--confirmar]` | Borrar cuentas `*@prueba.local` | solo staging (se niega con `NODE_ENV=production`) |
+
+Todos aceptan `--ayuda`, que muestra su uso y no toca nada.
+
+**Cómo ejecutarlos**
+
+1. Instala la CLI de Railway en tu máquina (`npm i -g @railway/cli`) e inicia sesión con `railway login`, o exporta el *project token* del entorno en `RAILWAY_TOKEN` (sin pegarlo en ningún sitio compartido).
+2. Ejecuta el script en el contenedor del entorno:
+   ```bash
+   railway ssh --service api --environment staging -- node dist/scripts/seed.js --ayuda
+   railway ssh --service api --environment production -- node dist/scripts/seed.js
+   ```
+   El directorio de trabajo del contenedor es `/app/backend`.
+3. Revisa la salida. Los scripts solo imprimen conteos y mensajes: nunca correos, contraseñas ni filas.
+
+**Si `railway ssh` no funciona con el token** (se comprueba en el primer despliegue, T031): usa un **comando puntual**.
+1. En el entorno, crea un servicio temporal con la **misma imagen** (`…/api@sha256:<digest>` vigente) y las mismas variables por referencia (`${{api.DATABASE_URL}}`…).
+2. Como comando de inicio, pon el del script (por ejemplo, `node dist/scripts/seed.js`) y la política de reinicio `NEVER`.
+3. Despliégalo, revisa sus logs y **bórralo** al terminar.
+
+**Prohibido**
+- Abrir el TCP proxy de PostgreSQL o Redis para conectarte desde tu máquina.
+- Ejecutar consultas que impriman datos personales en los logs (los de Railway se guardan 7 días).
+- Usar los scripts de pruebas (`anonimizar-ahora`, `limpiar-usuarios-prueba`) en producción.

@@ -8,6 +8,8 @@ import { verificarRutas } from './shared/auth/verificar-rutas';
 import { Configuracion } from './shared/config/configuracion';
 import { completarErrores, ProblemaDto } from './shared/errores/openapi-errores';
 import { crearValidationPipe } from './shared/errores/validation.pipe';
+import { crearMiddlewareIpCliente } from './shared/seguridad/ip-cliente';
+import { crearMiddlewareOrigenBorde } from './shared/seguridad/origen-borde.middleware';
 
 export const PREFIJO_API = 'api/v1';
 
@@ -31,6 +33,11 @@ export function configurarApp(app: NestExpressApplication): void {
   app.useLogger(app.get(Logger));
   app.set('trust proxy', config.TRUST_PROXY_HOPS > 0 ? config.TRUST_PROXY_HOPS : false);
   app.disable('x-powered-by');
+
+  // Antes que todo lo demás (y que los limitadores, que son guards): solo se atiende lo que pasó
+  // por Cloudflare, y la IP del cliente sale de CF-Connecting-IP (F02, research R-11).
+  app.use(crearMiddlewareOrigenBorde(config));
+  app.use(crearMiddlewareIpCliente(config));
 
   app.use(helmet());
   app.enableCors({

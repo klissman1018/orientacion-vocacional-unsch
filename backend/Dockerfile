@@ -13,9 +13,12 @@
 #   - API:    CMD por defecto, `node dist/main.js` (HEALTHCHECK contra /health en PORT).
 #   - Worker: misma imagen con el comando `node dist/worker.js`; su salud está en
 #             WORKER_HEALTH_PORT (/health), así que redefine también el HEALTHCHECK.
-#   - Migraciones (paso de release, antes de desplegar):
-#             docker build -f backend/Dockerfile --target migraciones -t orientacion-migraciones .
-#             docker run --rm -e DATABASE_URL=... orientacion-migraciones
+#   - Migraciones: comando previo al despliegue de Railway (pre-deploy), en la misma imagen:
+#             npx prisma migrate deploy
+#             (el CLI de Prisma es una dependencia de producción desde F02).
+#   - Scripts puntuales: `node dist/scripts/<script>.js` dentro del contenedor (runbook).
+#
+# Versión: `--build-arg APP_VERSION=<sha>` la deja en la variable APP_VERSION (Sentry y logs).
 
 ARG NODE_IMAGE=node:22-bookworm-slim
 
@@ -39,12 +42,6 @@ FROM deps AS build
 COPY backend/ backend/
 RUN npm run db:generate -w backend && npm run build -w backend
 
-# --- Migraciones: usa el CLI de Prisma (dependencia de desarrollo) ---
-FROM build AS migraciones
-WORKDIR /app/backend
-USER node
-CMD ["npx", "prisma", "migrate", "deploy"]
-
 # --- Solo dependencias de producción ---
 FROM base AS prod-deps
 COPY package.json package-lock.json ./
@@ -55,16 +52,21 @@ RUN npm ci --workspace backend --omit=dev --ignore-scripts \
 
 # --- Imagen final: sin herramientas de compilación y sin root ---
 FROM base AS runtime
+ARG APP_VERSION=desconocida
 ENV NODE_ENV=production \
   PORT=3000 \
-  UV_THREADPOOL_SIZE=8
+  UV_THREADPOOL_SIZE=8 \
+  APP_VERSION=${APP_VERSION}
 WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /app/package.json ./package.json
 COPY --from=prod-deps --chown=node:node /app/backend/package.json ./backend/package.json
 # Cliente de Prisma generado (con el motor para Debian/OpenSSL 3) y el esquema.
 COPY --from=build --chown=node:node /app/node_modules/.prisma ./node_modules/.prisma
+# Motores del CLI de Prisma (migrate deploy): prod-deps instala sin scripts y no los descarga.
+COPY --from=build --chown=node:node /app/node_modules/@prisma/engines ./node_modules/@prisma/engines
 COPY --from=build --chown=node:node /app/backend/prisma ./backend/prisma
+COPY --from=build --chown=node:node /app/backend/prisma.config.ts ./backend/prisma.config.ts
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
 WORKDIR /app/backend
 USER node
