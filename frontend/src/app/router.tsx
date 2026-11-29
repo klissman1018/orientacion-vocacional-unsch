@@ -58,14 +58,6 @@ function Entrada() {
   return <Bienvenida />;
 }
 
-/** Pantalla provisional de las secciones que llegan con otras historias. */
-const muyPronto =
-  (titulo: string, detalle: string, volver: string): RouteObject['lazy'] =>
-  async () => {
-    const { MuyPronto } = await import('./paginas/MuyPronto');
-    return { Component: () => <MuyPronto titulo={titulo} detalle={detalle} volver={volver} /> };
-  };
-
 /**
  * Rutas de contracts/ui-rutas.md. Cada historia registra aquí sus pantallas, en el grupo que le
  * corresponde: US1 y US2 en el público; US3 completa los grupos por rol; US4 a US6 añaden
@@ -213,13 +205,17 @@ export const rutas: RouteObject[] = [
         children: [
           { path: 'admin', element: <Navigate to="/admin/usuarios" replace /> },
           {
-            // Provisional: la gestión de usuarios llega con US5 (T139).
             path: 'admin/usuarios',
-            lazy: muyPronto(
-              'Usuarios',
-              'Muy pronto podrás buscar, crear y suspender cuentas desde aquí.',
-              '/admin/usuarios',
-            ),
+            lazy: async () => ({
+              Component: (await import('../features/admin-usuarios/ListadoUsuarios'))
+                .ListadoUsuarios,
+            }),
+          },
+          {
+            path: 'admin/usuarios/nuevo',
+            lazy: async () => ({
+              Component: (await import('../features/admin-usuarios/CrearUsuario')).CrearUsuario,
+            }),
           },
           // Cualquier otra ruta de administración también exige el rol (404 solo para él).
           { path: 'admin/*', element: <NoEncontrado /> },

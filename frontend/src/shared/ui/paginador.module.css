@@ -1,0 +1,70 @@
+.paginador {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-12);
+}
+
+.posicion {
+  font: 800 14px / 1.2 var(--fuente);
+  color: var(--tinta-suave);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-4);
+  min-width: var(--area-tactil);
+  min-height: var(--area-tactil);
+  padding: 0 var(--espacio-12);
+  border: var(--borde-ancho) solid var(--borde);
+  border-bottom: 4px solid var(--borde-fuerte);
+  border-radius: var(--radio-boton-pequeno);
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 800 14px / 1 var(--fuente);
+  transition: transform var(--duracion-presion) var(--ease-out);
+}
+
+.boton:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+.boton:disabled {
+  border-bottom-width: var(--borde-ancho);
+  color: var(--tinta-tenue);
+  cursor: not-allowed;
+}
+
+.flecha {
+  width: 20px;
+  height: 20px;
+}
+
+.flecha path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* En el celular solo las flechas; el texto aparece cuando hay espacio. */
+.textoBoton {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .textoBoton {
+    display: inline;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) {
+    background: var(--fondo-sutil);
+  }
+}

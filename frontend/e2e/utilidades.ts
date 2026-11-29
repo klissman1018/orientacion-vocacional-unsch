@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, request } from '@playwright/test';
 
@@ -62,4 +64,21 @@ export async function ingresarDesdeLaPantalla(page: Page, email: string, passwor
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña', { exact: true }).fill(password);
   await page.getByRole('button', { name: /^ingresar$/i }).click();
+}
+
+/**
+ * Crea un administrador de prueba en la base local con `backend/scripts/crear-admin-e2e.ts`
+ * (nunca se usa el administrador inicial de la persona). Devuelve su correo.
+ */
+export function crearAdministradorDePrueba(password: string, debeCambiar = true): string {
+  const email = `e2e-admin-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.local`;
+  const argumentos = ['tsx', 'scripts/crear-admin-e2e.ts', email, password];
+  if (!debeCambiar) argumentos.push('--sin-cambio');
+  const resultado = spawnSync('npx', argumentos, {
+    cwd: fileURLToPath(new URL('../../backend/', import.meta.url)),
+    encoding: 'utf8',
+    shell: process.platform === 'win32',
+  });
+  if (resultado.status !== 0) throw new Error(`No se creó el administrador: ${resultado.stderr}`);
+  return email;
 }

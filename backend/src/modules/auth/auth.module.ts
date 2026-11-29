@@ -5,11 +5,13 @@ import { AuthController } from './api/auth.controller';
 import { LegalController } from './api/legal.controller';
 import { PerfilController } from './api/perfil.controller';
 import { AuditoriaService } from './application/auditoria.service';
+import { AuthFacade } from './application/auth.facade';
 import { CambiarPasswordService } from './application/cambiar-password.service';
 import { CambiarRolService } from './application/cambiar-rol.service';
 import { CerrarSesionService } from './application/cerrar-sesion.service';
 import { ConsentimientosService } from './application/consentimientos.service';
 import { DocumentosLegalesService } from './application/documentos-legales.service';
+import { GestionUsuariosService } from './application/gestion-usuarios.service';
 import { IniciarSesionService } from './application/iniciar-sesion.service';
 import { PerfilService } from './application/perfil.service';
 import { RegistrarService } from './application/registrar.service';
@@ -51,8 +53,11 @@ import { UsuariosRepository } from './infrastructure/usuarios.repository';
     PerfilesRepository,
     PerfilService,
     CambiarRolService,
+    GestionUsuariosService,
+    AuthFacade,
   ],
   exports: [
+    AuthFacade,
     RevocacionConsulta,
     AuditoriaService,
     TokensService,

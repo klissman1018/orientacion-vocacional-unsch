@@ -414,8 +414,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T127 [P] [US5] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-administradores.spec.ts` (no suspenderse a sí mismo; no suspender ni eliminar al último administrador activo) y `backend/src/modules/auth/domain/cuenta.spec.ts` (todas las transiciones válidas e inválidas de la máquina de estados de data-model.md).
-- [ ] T128 [P] [US5] Escribir la prueba de integración `backend/test/admin-usuarios.e2e-spec.ts`:
+- [x] T127 [P] [US5] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-administradores.spec.ts` (no suspenderse a sí mismo; no suspender ni eliminar al último administrador activo) y `backend/src/modules/auth/domain/cuenta.spec.ts` (todas las transiciones válidas e inválidas de la máquina de estados de data-model.md).
+- [x] T128 [P] [US5] Escribir la prueba de integración `backend/test/admin-usuarios.e2e-spec.ts`:
   - **Listado y búsqueda:**
     - `GET /admin/usuarios` → páginas de 20 con `total`; `q` busca por correo y por nombre; los filtros `rol` y `estado` funcionan; excluye las cuentas anonimizadas;
     - la respuesta no incluye `preferencias`, `anioNacimiento`, `colegioProcedencia` ni consentimientos;
@@ -433,39 +433,39 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - revoca sus sesiones y obliga a cambiarla.
   - **Auditoría:**
     - existen `usuario_creado_por_admin`, `cuenta_suspendida`, `cuenta_reactivada` y `password_temporal_asignada` con `entidad_id` del afectado, `usuario_id` del administrador y sin correo ni nombres en `cambios`.
-- [ ] T129 [P] [US5] Escribir la prueba de integración `backend/test/seed.e2e-spec.ts`: tras el seed existe exactamente un administrador de la UNSCH con `debe_cambiar_password = true`; ejecutar el seed dos veces no duplica nada; sin `ADMIN_INICIAL_PASSWORD` el seed termina con código 1.
-- [ ] T130 [P] [US5] Escribir la prueba Vitest `frontend/src/features/admin-usuarios/ListadoUsuarios.test.tsx`: la búsqueda espera 300 ms (*debounce*) antes de llamar a la API, el `Paginador` cambia de página, y se muestran el estado vacío ("No hay usuarios con esos filtros") y el de error con "Reintentar".
+- [x] T129 [P] [US5] Escribir la prueba de integración `backend/test/seed.e2e-spec.ts`: tras el seed existe exactamente un administrador de la UNSCH con `debe_cambiar_password = true`; ejecutar el seed dos veces no duplica nada; sin `ADMIN_INICIAL_PASSWORD` el seed termina con código 1.
+- [x] T130 [P] [US5] Escribir la prueba Vitest `frontend/src/features/admin-usuarios/ListadoUsuarios.test.tsx`: la búsqueda espera 300 ms (*debounce*) antes de llamar a la API, el `Paginador` cambia de página, y se muestran el estado vacío ("No hay usuarios con esos filtros") y el de error con "Reintentar".
 
 ### Implementation for User Story 5
 
-- [ ] T131 [P] [US5] Implementar `backend/src/modules/auth/domain/cuenta.ts` (`transicionar(estado, accion)` según la máquina de estados) y `backend/src/modules/auth/domain/politica-administradores.ts`.
-- [ ] T132 [US5] Añadir a `backend/src/modules/auth/infrastructure/usuarios.repository.ts`:
+- [x] T131 [P] [US5] Implementar `backend/src/modules/auth/domain/cuenta.ts` (`transicionar(estado, accion)` según la máquina de estados) y `backend/src/modules/auth/domain/politica-administradores.ts`.
+- [x] T132 [US5] Añadir a `backend/src/modules/auth/infrastructure/usuarios.repository.ts`:
   - `listarParaAdmin(universidadId, filtros, pagina, tamano)`, con trigram sobre el correo y el nombre, orden por `created_at desc` y `count`;
   - `bloquearAdministradoresActivos(tx, universidadId)` con `SELECT … FOR UPDATE`;
   - `actualizarEstado`.
-- [ ] T133 [US5] Implementar `backend/src/modules/auth/application/gestion-usuarios.service.ts`:
+- [x] T133 [US5] Implementar `backend/src/modules/auth/application/gestion-usuarios.service.ts`:
   - `listar`;
   - `crearPersonal(rol ∈ {orientador, administrador})`, con perfil sin año de nacimiento y `debe_cambiar_password`;
   - `suspender` y `reactivar`, en una transacción con bloqueo de los administradores;
   - `asignarPasswordTemporal`.
   - En cada caso: revocar las sesiones (`revocarTodasDelUsuario` + `revocarUsuarioDesde`) y registrar en auditoría.
-- [ ] T134 [US5] Exportar en `backend/src/modules/auth/index.ts` la fachada `AuthFacade` (`listarUsuarios`, `crearPersonal`, `suspender`, `reactivar` y `asignarPasswordTemporal`), que delega en `GestionUsuariosService`.
-- [ ] T135 [US5] Implementar el módulo `backend/src/modules/administracion/administracion.module.ts` y `backend/src/modules/administracion/api/usuarios-admin.controller.ts` (`@Roles(administrador)`) con:
+- [x] T134 [US5] Exportar en `backend/src/modules/auth/index.ts` la fachada `AuthFacade` (`listarUsuarios`, `crearPersonal`, `suspender`, `reactivar` y `asignarPasswordTemporal`), que delega en `GestionUsuariosService`.
+- [x] T135 [US5] Implementar el módulo `backend/src/modules/administracion/administracion.module.ts` y `backend/src/modules/administracion/api/usuarios-admin.controller.ts` (`@Roles(administrador)`) con:
   - `GET /admin/usuarios`;
   - `POST /admin/usuarios`;
   - `POST /admin/usuarios/:id/suspender`;
   - `POST /admin/usuarios/:id/reactivar`;
   - `POST /admin/usuarios/:id/password-temporal`.
   - Los DTOs van en `backend/src/modules/administracion/api/dto/`. El controlador solo importa `AuthFacade` desde `modules/auth/index.ts`.
-- [ ] T136 [P] [US5] Crear `frontend/src/shared/ui/Paginador.tsx` (anterior y siguiente, "Página n de m", `aria-label` y áreas táctiles ≥ 44 px).
-- [ ] T137 [P] [US5] Crear `frontend/src/features/admin-usuarios/api.ts` (`listar`, `crear`, `suspender`, `reactivar` y `asignarPasswordTemporal`, invalidando `['admin','usuarios']`).
-- [ ] T138 [US5] Crear la página `frontend/src/features/admin-usuarios/ListadoUsuarios.tsx` para `/admin/usuarios`:
+- [x] T136 [P] [US5] Crear `frontend/src/shared/ui/Paginador.tsx` (anterior y siguiente, "Página n de m", `aria-label` y áreas táctiles ≥ 44 px).
+- [x] T137 [P] [US5] Crear `frontend/src/features/admin-usuarios/api.ts` (`listar`, `crear`, `suspender`, `reactivar` y `asignarPasswordTemporal`, invalidando `['admin','usuarios']`).
+- [x] T138 [US5] Crear la página `frontend/src/features/admin-usuarios/ListadoUsuarios.tsx` para `/admin/usuarios`:
   - búsqueda con *debounce* de 300 ms y filtros de rol y estado reflejados en la URL;
   - tarjetas en el celular y tabla desde 768 px;
   - `Paginador` y estados de carga, error y vacío;
   - por fila, acciones suspender, reactivar y contraseña temporal, cada una con un diálogo de confirmación accesible y el mensaje de error traducido (por ejemplo, `ultimo_administrador`).
-- [ ] T139 [US5] Crear la página `frontend/src/features/admin-usuarios/CrearUsuario.tsx` para `/admin/usuarios/nuevo` (rol orientador o administrador, correo, nombres, apellidos y contraseña temporal con `CampoContrasena`) y registrar las rutas de administración en `frontend/src/app/router.tsx`.
-- [ ] T140 [US5] Conectar en `frontend/src/app/auth/redirecciones.ts` la redirección obligatoria a `/cambiar-contrasena` (con `obligatorio`) cuando `debeCambiarPassword`. Tras cambiarla, el usuario va al inicio de su rol (`/admin/usuarios` para el administrador, `/orientador` para el orientador).
+- [x] T139 [US5] Crear la página `frontend/src/features/admin-usuarios/CrearUsuario.tsx` para `/admin/usuarios/nuevo` (rol orientador o administrador, correo, nombres, apellidos y contraseña temporal con `CampoContrasena`) y registrar las rutas de administración en `frontend/src/app/router.tsx`.
+- [x] T140 [US5] Conectar en `frontend/src/app/auth/redirecciones.ts` la redirección obligatoria a `/cambiar-contrasena` (con `obligatorio`) cuando `debeCambiarPassword`. Tras cambiarla, el usuario va al inicio de su rol (`/admin/usuarios` para el administrador, `/orientador` para el orientador).
 
 **Checkpoint**: US5 funciona con el administrador del seed, independiente de US4 y US6.
 

@@ -31,6 +31,12 @@ export const MATRIZ_ESPERADA: Readonly<Record<string, AccesoEsperado>> = {
   'GET /api/v1/perfil': ['postulante', 'estudiante'],
   'PATCH /api/v1/perfil': ['postulante', 'estudiante'],
   'POST /api/v1/perfil/rol': ['postulante'],
+  // Administración de usuarios (US5): solo administrador.
+  'GET /api/v1/admin/usuarios': ['administrador'],
+  'POST /api/v1/admin/usuarios': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/suspender': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/reactivar': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/password-temporal': ['administrador'],
   // Catálogo mínimo.
   'GET /api/v1/carreras/opciones': 'publica',
 };
