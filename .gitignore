@@ -3,6 +3,7 @@ node_modules/
 
 # Compilación y reportes
 dist/
+dist-worker/
 build/
 coverage/
 playwright-report/

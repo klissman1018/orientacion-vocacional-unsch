@@ -36,6 +36,36 @@
   flex: 1;
 }
 
+/*
+ * Cambio de paso (DESIGN.md §9): el paso nuevo entra deslizándose 24 px desde el lado hacia el que
+ * se avanza, con ease-out en 260 ms. Solo `transform` y `opacity`; es interrumpible porque cada
+ * paso es un elemento nuevo. Al volver, entra desde la izquierda.
+ */
+.transicion {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  animation: entrar-paso 260ms var(--ease-out);
+}
+
+.transicion[data-direccion='atras'] {
+  animation-name: volver-paso;
+}
+
+@keyframes entrar-paso {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes volver-paso {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
 /* Un paso: título (Wari), campos y, al fondo, la acción principal. */
 .paso {
   display: flex;
@@ -122,7 +152,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tutor {
+  .tutor,
+  .transicion,
+  .transicion[data-direccion='atras'] {
     animation: desvanecer var(--duracion-entrada) ease;
   }
 

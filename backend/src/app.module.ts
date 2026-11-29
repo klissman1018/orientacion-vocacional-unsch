@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { DiscoveryModule } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis';
+import { AdministracionModule } from './modules/administracion';
 import { AuthModule } from './modules/auth';
 import { CatalogoModule } from './modules/catalogo';
 import { AutenticacionModule } from './shared/auth/autenticacion.module';
@@ -46,6 +47,7 @@ import { TenantInterceptor } from './shared/tenant/tenant.interceptor';
     MetricasModule,
     AuthModule,
     CatalogoModule,
+    AdministracionModule,
   ],
   providers: [
     // Guards globales, en este orden: Throttler → JwtAuth → EstadoCuenta → Roles (research R-07).

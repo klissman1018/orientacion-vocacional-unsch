@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import { verificarRutas } from './shared/auth/verificar-rutas';
 import { Configuracion } from './shared/config/configuracion';
+import { completarErrores, ProblemaDto } from './shared/errores/openapi-errores';
 import { crearValidationPipe } from './shared/errores/validation.pipe';
 
 export const PREFIJO_API = 'api/v1';
@@ -52,7 +53,9 @@ export function configurarApp(app: NestExpressApplication): void {
         .addBearerAuth()
         .addCookieAuth('rt')
         .build(),
+      { extraModels: [ProblemaDto] },
     );
+    completarErrores(documento);
     SwaggerModule.setup('api/docs', app, documento, { jsonDocumentUrl: 'api/docs/openapi.json' });
   }
 

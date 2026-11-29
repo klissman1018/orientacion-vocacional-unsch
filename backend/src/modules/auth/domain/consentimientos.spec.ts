@@ -8,12 +8,21 @@ const VIGENTES = [
 describe('documentosPendientes', () => {
   it('devuelve solo los tipos cuya última versión aceptada es menor que la vigente', () => {
     expect(documentosPendientes(VIGENTES, { terminos: 1, privacidad: 1 })).toEqual([
-      { tipo: 'terminos', version: 2 },
+      { tipo: 'terminos', version: 2, versionAceptada: 1 },
     ]);
   });
 
-  it('sin aceptaciones, todo está pendiente', () => {
-    expect(documentosPendientes(VIGENTES, {})).toEqual([...VIGENTES]);
+  it('sin aceptaciones, todo está pendiente y nunca se aceptó ninguna versión', () => {
+    expect(documentosPendientes(VIGENTES, {})).toEqual([
+      { tipo: 'terminos', version: 2, versionAceptada: null },
+      { tipo: 'privacidad', version: 1, versionAceptada: null },
+    ]);
+  });
+
+  it('distingue, por documento, si ya había aceptado una versión anterior', () => {
+    expect(documentosPendientes(VIGENTES, { privacidad: 1 })).toEqual([
+      { tipo: 'terminos', version: 2, versionAceptada: null },
+    ]);
   });
 
   it('al día (o con una versión mayor) no hay pendientes', () => {

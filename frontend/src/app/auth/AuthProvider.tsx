@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { cerrarSesion as cerrarSesionEnApi } from '../../features/auth/api';
 import { escuchar, refrescarSesion } from '../../shared/http/apiClient';
 import type { SesionDto, UsuarioSesionDto } from '../../shared/http/tipos';
 import * as token from '../../shared/http/token';
-import { AuthContext, type ContextoAuth, type EstadoSesion } from './contexto';
+import { AuthContext, type ContextoAuth, type EstadoSesion, type OpcionesCierre } from './contexto';
 import { RUTAS } from './redirecciones';
 
 /**
@@ -58,24 +58,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEstado('autenticado');
   }, []);
 
-  const cerrarSesion = useCallback(async () => {
-    try {
-      await cerrarSesionEnApi();
-    } catch {
-      // Aunque la API no responda, la sesión local se cierra igual.
-    }
-    token.limpiar();
-    queryClient.clear();
-    setUsuario(null);
-    // Mientras se navega, las rutas protegidas no deben redirigir a `/ingresar?volver=…`.
-    setEstado('saliendo');
-    void navigate(RUTAS.ingresar, { replace: true });
-  }, [navigate, queryClient]);
+  /** Pantalla a la que lleva el cierre de sesión en curso. */
+  const destinoSalida = useRef<string>(RUTAS.ingresar);
 
-  // La salida termina cuando ya se muestra `/ingresar` (la ruta es lazy: puede tardar).
+  const cerrarSesion = useCallback(
+    async ({ soloLocal = false, destino = RUTAS.ingresar }: OpcionesCierre = {}) => {
+      if (!soloLocal) {
+        try {
+          await cerrarSesionEnApi();
+        } catch {
+          // Aunque la API no responda, la sesión local se cierra igual.
+        }
+      }
+      token.limpiar();
+      queryClient.clear();
+      setUsuario(null);
+      // Mientras se navega, las rutas protegidas no deben redirigir a `/ingresar?volver=…`.
+      destinoSalida.current = destino;
+      setEstado('saliendo');
+      void navigate(destino, { replace: true });
+    },
+    [navigate, queryClient],
+  );
+
+  // La salida termina cuando ya se muestra el destino (la ruta es lazy: puede tardar).
   const { pathname } = useLocation();
   useEffect(() => {
-    if (estado === 'saliendo' && pathname === RUTAS.ingresar) setEstado('anonimo');
+    if (estado === 'saliendo' && pathname === destinoSalida.current) setEstado('anonimo');
   }, [estado, pathname]);
 
   const valor = useMemo<ContextoAuth>(

@@ -15,6 +15,19 @@ export const TRABAJOS_CUENTAS = {
 } as const;
 
 /**
+ * `jobId` del trabajo retrasado que anonimiza una cuenta. BullMQ 5 no admite un `:` suelto en
+ * los ids propios ("Custom Id cannot contain :"), por eso es `anonimizar-{id}` y no
+ * `anonimizar:{id}`.
+ */
+export const jobIdAnonimizacion = (usuarioId: string): string => `anonimizar-${usuarioId}`;
+
+/** 5 reintentos con *backoff* exponencial desde 30 s (contracts/worker-jobs.md). */
+export const OPCIONES_REINTENTO = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 30_000 },
+} as const;
+
+/**
  * Conexión de BullMQ a Redis y registro de las colas. Lo importan la API (para encolar) y el
  * worker (para procesar). BullMQ exige `maxRetriesPerRequest: null` en su conexión.
  */

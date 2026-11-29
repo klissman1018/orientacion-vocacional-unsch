@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { Rol } from '@prisma/client';
+import { v7 as uuidv7 } from 'uuid';
 import type { ScopeToken } from '../../../shared/auth/tipos';
 import { CodigoError } from '../../../shared/errores/codigos';
 import { ProblemaException } from '../../../shared/errores/problema.exception';
 import { calcularAvance, type PreferenciasParaAvance } from '../domain/avance-perfil';
-import { documentosPendientes, type VersionDocumento } from '../domain/consentimientos';
+import { type DocumentoPendiente, documentosPendientes } from '../domain/consentimientos';
 import { ConsentimientosRepository } from '../infrastructure/consentimientos.repository';
 import { RefreshTokensRepository } from '../infrastructure/refresh-tokens.repository';
 import { type UsuarioConPerfil, UsuariosRepository } from '../infrastructure/usuarios.repository';
@@ -19,7 +20,7 @@ export interface UsuarioSesion {
   universidad: { id: string; slug: string; nombre: string };
   nombres: string | null;
   debeCambiarPassword: boolean;
-  documentosPendientes: VersionDocumento[];
+  documentosPendientes: DocumentoPendiente[];
   perfil: { porcentaje: number; faltantes: string[] } | null;
   eliminacion: { fechaAnonimizacion: string } | null;
 }
@@ -41,6 +42,13 @@ export interface SesionAbierta {
 
 function comoPreferencias(valor: unknown): PreferenciasParaAvance | null {
   return valor !== null && typeof valor === 'object' ? (valor as PreferenciasParaAvance) : null;
+}
+
+/** Sesión sin refresh token (token restringido para cancelar la eliminación). */
+export interface SesionRestringida {
+  sesion: Sesion;
+  refreshToken: null;
+  sid: string;
 }
 
 /** Construye las sesiones: familia de refresh tokens, access token y datos del usuario (R-03). */
@@ -67,6 +75,17 @@ export class SesionService {
     });
     const sesion = await this.emitir(usuarioId, familia.familiaId, 'app');
     return { sesion, refreshToken: refresh.token, sid: familia.familiaId };
+  }
+
+  /**
+   * Sesión restringida de una cuenta `pendiente_eliminacion` (FR-031a): un access token con
+   * `scope = cancelar_eliminacion` y un `sid` propio, **sin** familia de refresh tokens ni cookie.
+   * Solo sirve para ver la sesión, cancelar la eliminación y salir.
+   */
+  async abrirSesionRestringida(usuarioId: string): Promise<SesionRestringida> {
+    const sid = uuidv7();
+    const sesion = await this.emitir(usuarioId, sid, 'cancelar_eliminacion');
+    return { sesion, refreshToken: null, sid };
   }
 
   /**
@@ -104,7 +123,7 @@ export class SesionService {
 
   private aUsuarioSesion(
     usuario: UsuarioConPerfil & { email: string },
-    extra: { documentosPendientes: VersionDocumento[] },
+    extra: { documentosPendientes: DocumentoPendiente[] },
   ): UsuarioSesion {
     const perfil = usuario.perfil;
     const avance = calcularAvance(usuario.rol, {

@@ -4,9 +4,13 @@ import { useAuth } from '../../app/auth/contexto';
 import { Aviso } from '../../shared/ui/Aviso';
 import { BotonSecundario } from '../../shared/ui/boton/BotonSecundario';
 import { EnlaceBoton } from '../../shared/ui/boton/EnlaceBoton';
+import { DIAS_GRACIA } from './api';
 import estilos from './cuenta.module.css';
 
-/** `/cuenta`: correo, cambio de contraseña, cierre de sesión y documentos legales (FR-030). */
+/**
+ * `/cuenta`: correo, cambio de contraseña, cierre de sesión, documentos legales y, en una zona
+ * aparte, la eliminación de la cuenta (FR-030).
+ */
 export function MiCuenta() {
   const { usuario, cerrarSesion } = useAuth();
   const [parametros] = useSearchParams();
@@ -56,6 +60,16 @@ export function MiCuenta() {
       <BotonSecundario onClick={salir} cargando={cerrando} textoCargando="Cerrando sesión">
         Cerrar sesión
       </BotonSecundario>
+
+      <section className={estilos.zonaEliminar} aria-labelledby="titulo-eliminar">
+        <h2 id="titulo-eliminar" className={estilos.subtitulo}>
+          Eliminar mi cuenta
+        </h2>
+        <p className={estilos.avisoEliminar}>
+          Se borrarán tus datos personales. Tendrás {DIAS_GRACIA} días para arrepentirte.
+        </p>
+        <EnlaceBoton to="/cuenta/eliminar">Eliminar mi cuenta</EnlaceBoton>
+      </section>
     </div>
   );
 }

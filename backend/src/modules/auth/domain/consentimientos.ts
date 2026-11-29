@@ -8,6 +8,14 @@ export interface VersionDocumento {
   version: number;
 }
 
+/**
+ * Documento por aceptar. `versionAceptada` es la última versión que la persona aceptó (`null` si
+ * nunca aceptó ninguna): la pantalla distingue una bienvenida de una actualización.
+ */
+export interface DocumentoPendiente extends VersionDocumento {
+  versionAceptada: number | null;
+}
+
 /** Última versión aceptada de cada documento (ausente = nunca aceptado). */
 export type VersionesAceptadas = Partial<Record<TipoDocumento, number>>;
 
@@ -25,10 +33,10 @@ export interface ConsentimientoNuevo {
 export function documentosPendientes(
   vigentes: readonly VersionDocumento[],
   aceptadas: VersionesAceptadas,
-): VersionDocumento[] {
+): DocumentoPendiente[] {
   return vigentes
     .filter(({ tipo, version }) => (aceptadas[tipo] ?? 0) < version)
-    .map(({ tipo, version }) => ({ tipo, version }));
+    .map(({ tipo, version }) => ({ tipo, version, versionAceptada: aceptadas[tipo] ?? null }));
 }
 
 /**

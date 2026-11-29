@@ -367,7 +367,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T117 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts` (el avance usa `calcularAvance`, de la fase 2):
+- [x] T117 [P] [US4] Escribir la prueba de integración `backend/test/perfil.e2e-spec.ts` (el avance usa `calcularAvance`, de la fase 2):
   - **Lectura y guardado parcial:**
     - `GET /perfil` como postulante → 200 con `avance`;
     - `PATCH { nombres }` → 200 y se conserva en un segundo `GET`;
@@ -386,21 +386,21 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - `auditoria` registra `cambio_rol`;
     - el colegio se conserva;
     - un estudiante → postulante → 422 `transicion_rol_no_permitida`.
-- [ ] T118 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
+- [x] T118 [P] [US4] Escribir la prueba Vitest `frontend/src/features/perfil/PerfilPage.test.tsx`: el postulante ve "Tu colegio" y no "Tu carrera"; un error 422 de un campo se muestra junto al campo sin borrar lo demás que se escribió.
 
 ### Implementation for User Story 4
 
-- [ ] T119 [P] [US4] Implementar `backend/src/modules/auth/infrastructure/perfiles.repository.ts` con `obtener(usuarioId)` y `actualizarParcial(usuarioId, cambios)`.
-- [ ] T120 [US4] Implementar `backend/src/modules/auth/application/perfil.service.ts`: valida los campos según el rol, valida `carreraId` con `CatalogoFacade.validarCarrera` y devuelve el perfil con su avance.
-- [ ] T121 [US4] Implementar `backend/src/modules/auth/application/cambiar-rol.service.ts`, en una transacción: `puedeTransicionar`, actualizar el rol y opcionalmente `carreraId` y `ciclo`, registrar `cambio_rol` en auditoría, `revocarUsuarioDesde(now)` y reemitir el access token de la familia actual.
-- [ ] T122 [US4] Crear los DTOs `backend/src/modules/auth/api/dto/actualizar-perfil.dto.ts` (con `PreferenciasDto` anidado), `perfil.dto.ts` y `cambiar-rol.dto.ts`, e implementar `backend/src/modules/auth/api/perfil.controller.ts` con `GET /perfil` y `PATCH /perfil` (`@Roles(postulante, estudiante)`) y `POST /perfil/rol` (`@Roles(postulante)`).
-- [ ] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`, que recorre las páginas mientras `pagina * tamano < total`).
-- [ ] T124 [US4] Crear la página `frontend/src/features/perfil/PerfilPage.tsx` para `/perfil`:
+- [x] T119 [P] [US4] Implementar `backend/src/modules/auth/infrastructure/perfiles.repository.ts` con `obtener(usuarioId)` y `actualizarParcial(usuarioId, cambios)`.
+- [x] T120 [US4] Implementar `backend/src/modules/auth/application/perfil.service.ts`: valida los campos según el rol, valida `carreraId` con `CatalogoFacade.validarCarrera` y devuelve el perfil con su avance.
+- [x] T121 [US4] Implementar `backend/src/modules/auth/application/cambiar-rol.service.ts`, en una transacción: `puedeTransicionar`, actualizar el rol y opcionalmente `carreraId` y `ciclo`, registrar `cambio_rol` en auditoría, `revocarUsuarioDesde(now)` y reemitir el access token de la familia actual.
+- [x] T122 [US4] Crear los DTOs `backend/src/modules/auth/api/dto/actualizar-perfil.dto.ts` (con `PreferenciasDto` anidado), `perfil.dto.ts` y `cambiar-rol.dto.ts`, e implementar `backend/src/modules/auth/api/perfil.controller.ts` con `GET /perfil` y `PATCH /perfil` (`@Roles(postulante, estudiante)`) y `POST /perfil/rol` (`@Roles(postulante)`).
+- [x] T123 [P] [US4] Crear `frontend/src/features/perfil/api.ts` (`obtenerPerfil`, `actualizarPerfil` y `cambiarAEstudiante`, invalidando `['perfil']` y `['sesion']`) y `frontend/src/features/catalogo/api.ts` (`obtenerOpcionesCarreras`, que recorre las páginas mientras `pagina * tamano < total`).
+- [x] T124 [US4] Crear la página `frontend/src/features/perfil/PerfilPage.tsx` para `/perfil`:
   - secciones con su propio botón "Guardar": "Sobre ti", "Tu colegio" o "Tu carrera" (selector de carrera y ciclo del 1 al 12) y "Preferencias" (modalidad, sede y notificaciones);
   - barra de avance y lista de lo que falta;
   - estados de carga, error y vacío.
-- [ ] T125 [US4] Crear el diálogo `frontend/src/features/perfil/CambiarAEstudiante.tsx` ("Ya ingresé, ahora soy estudiante": pide carrera y ciclo y confirma). Al terminar actualiza la sesión con el nuevo token y muestra a Wari celebrando, con animación breve que respeta `prefers-reduced-motion`.
-- [ ] T126 [US4] Enlazar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `/perfil` y asegurar que el avance se actualiza al guardar (invalidar `['sesion']` en `frontend/src/features/perfil/api.ts`); registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
+- [x] T125 [US4] Crear el diálogo `frontend/src/features/perfil/CambiarAEstudiante.tsx` ("Ya ingresé, ahora soy estudiante": pide carrera y ciclo y confirma). Al terminar actualiza la sesión con el nuevo token y muestra a Wari celebrando, con animación breve que respeta `prefers-reduced-motion`.
+- [x] T126 [US4] Enlazar la tarjeta de avance de `frontend/src/features/inicio/InicioUsuario.tsx` con `/perfil` y asegurar que el avance se actualiza al guardar (invalidar `['sesion']` en `frontend/src/features/perfil/api.ts`); registrar la ruta `/perfil` en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US4 funciona por sí sola sobre la base de US1 (una cuenta para editar).
 
@@ -414,8 +414,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T127 [P] [US5] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-administradores.spec.ts` (no suspenderse a sí mismo; no suspender ni eliminar al último administrador activo) y `backend/src/modules/auth/domain/cuenta.spec.ts` (todas las transiciones válidas e inválidas de la máquina de estados de data-model.md).
-- [ ] T128 [P] [US5] Escribir la prueba de integración `backend/test/admin-usuarios.e2e-spec.ts`:
+- [x] T127 [P] [US5] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-administradores.spec.ts` (no suspenderse a sí mismo; no suspender ni eliminar al último administrador activo) y `backend/src/modules/auth/domain/cuenta.spec.ts` (todas las transiciones válidas e inválidas de la máquina de estados de data-model.md).
+- [x] T128 [P] [US5] Escribir la prueba de integración `backend/test/admin-usuarios.e2e-spec.ts`:
   - **Listado y búsqueda:**
     - `GET /admin/usuarios` → páginas de 20 con `total`; `q` busca por correo y por nombre; los filtros `rol` y `estado` funcionan; excluye las cuentas anonimizadas;
     - la respuesta no incluye `preferencias`, `anioNacimiento`, `colegioProcedencia` ni consentimientos;
@@ -433,39 +433,39 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - revoca sus sesiones y obliga a cambiarla.
   - **Auditoría:**
     - existen `usuario_creado_por_admin`, `cuenta_suspendida`, `cuenta_reactivada` y `password_temporal_asignada` con `entidad_id` del afectado, `usuario_id` del administrador y sin correo ni nombres en `cambios`.
-- [ ] T129 [P] [US5] Escribir la prueba de integración `backend/test/seed.e2e-spec.ts`: tras el seed existe exactamente un administrador de la UNSCH con `debe_cambiar_password = true`; ejecutar el seed dos veces no duplica nada; sin `ADMIN_INICIAL_PASSWORD` el seed termina con código 1.
-- [ ] T130 [P] [US5] Escribir la prueba Vitest `frontend/src/features/admin-usuarios/ListadoUsuarios.test.tsx`: la búsqueda espera 300 ms (*debounce*) antes de llamar a la API, el `Paginador` cambia de página, y se muestran el estado vacío ("No hay usuarios con esos filtros") y el de error con "Reintentar".
+- [x] T129 [P] [US5] Escribir la prueba de integración `backend/test/seed.e2e-spec.ts`: tras el seed existe exactamente un administrador de la UNSCH con `debe_cambiar_password = true`; ejecutar el seed dos veces no duplica nada; sin `ADMIN_INICIAL_PASSWORD` el seed termina con código 1.
+- [x] T130 [P] [US5] Escribir la prueba Vitest `frontend/src/features/admin-usuarios/ListadoUsuarios.test.tsx`: la búsqueda espera 300 ms (*debounce*) antes de llamar a la API, el `Paginador` cambia de página, y se muestran el estado vacío ("No hay usuarios con esos filtros") y el de error con "Reintentar".
 
 ### Implementation for User Story 5
 
-- [ ] T131 [P] [US5] Implementar `backend/src/modules/auth/domain/cuenta.ts` (`transicionar(estado, accion)` según la máquina de estados) y `backend/src/modules/auth/domain/politica-administradores.ts`.
-- [ ] T132 [US5] Añadir a `backend/src/modules/auth/infrastructure/usuarios.repository.ts`:
+- [x] T131 [P] [US5] Implementar `backend/src/modules/auth/domain/cuenta.ts` (`transicionar(estado, accion)` según la máquina de estados) y `backend/src/modules/auth/domain/politica-administradores.ts`.
+- [x] T132 [US5] Añadir a `backend/src/modules/auth/infrastructure/usuarios.repository.ts`:
   - `listarParaAdmin(universidadId, filtros, pagina, tamano)`, con trigram sobre el correo y el nombre, orden por `created_at desc` y `count`;
   - `bloquearAdministradoresActivos(tx, universidadId)` con `SELECT … FOR UPDATE`;
   - `actualizarEstado`.
-- [ ] T133 [US5] Implementar `backend/src/modules/auth/application/gestion-usuarios.service.ts`:
+- [x] T133 [US5] Implementar `backend/src/modules/auth/application/gestion-usuarios.service.ts`:
   - `listar`;
   - `crearPersonal(rol ∈ {orientador, administrador})`, con perfil sin año de nacimiento y `debe_cambiar_password`;
   - `suspender` y `reactivar`, en una transacción con bloqueo de los administradores;
   - `asignarPasswordTemporal`.
   - En cada caso: revocar las sesiones (`revocarTodasDelUsuario` + `revocarUsuarioDesde`) y registrar en auditoría.
-- [ ] T134 [US5] Exportar en `backend/src/modules/auth/index.ts` la fachada `AuthFacade` (`listarUsuarios`, `crearPersonal`, `suspender`, `reactivar` y `asignarPasswordTemporal`), que delega en `GestionUsuariosService`.
-- [ ] T135 [US5] Implementar el módulo `backend/src/modules/administracion/administracion.module.ts` y `backend/src/modules/administracion/api/usuarios-admin.controller.ts` (`@Roles(administrador)`) con:
+- [x] T134 [US5] Exportar en `backend/src/modules/auth/index.ts` la fachada `AuthFacade` (`listarUsuarios`, `crearPersonal`, `suspender`, `reactivar` y `asignarPasswordTemporal`), que delega en `GestionUsuariosService`.
+- [x] T135 [US5] Implementar el módulo `backend/src/modules/administracion/administracion.module.ts` y `backend/src/modules/administracion/api/usuarios-admin.controller.ts` (`@Roles(administrador)`) con:
   - `GET /admin/usuarios`;
   - `POST /admin/usuarios`;
   - `POST /admin/usuarios/:id/suspender`;
   - `POST /admin/usuarios/:id/reactivar`;
   - `POST /admin/usuarios/:id/password-temporal`.
   - Los DTOs van en `backend/src/modules/administracion/api/dto/`. El controlador solo importa `AuthFacade` desde `modules/auth/index.ts`.
-- [ ] T136 [P] [US5] Crear `frontend/src/shared/ui/Paginador.tsx` (anterior y siguiente, "Página n de m", `aria-label` y áreas táctiles ≥ 44 px).
-- [ ] T137 [P] [US5] Crear `frontend/src/features/admin-usuarios/api.ts` (`listar`, `crear`, `suspender`, `reactivar` y `asignarPasswordTemporal`, invalidando `['admin','usuarios']`).
-- [ ] T138 [US5] Crear la página `frontend/src/features/admin-usuarios/ListadoUsuarios.tsx` para `/admin/usuarios`:
+- [x] T136 [P] [US5] Crear `frontend/src/shared/ui/Paginador.tsx` (anterior y siguiente, "Página n de m", `aria-label` y áreas táctiles ≥ 44 px).
+- [x] T137 [P] [US5] Crear `frontend/src/features/admin-usuarios/api.ts` (`listar`, `crear`, `suspender`, `reactivar` y `asignarPasswordTemporal`, invalidando `['admin','usuarios']`).
+- [x] T138 [US5] Crear la página `frontend/src/features/admin-usuarios/ListadoUsuarios.tsx` para `/admin/usuarios`:
   - búsqueda con *debounce* de 300 ms y filtros de rol y estado reflejados en la URL;
   - tarjetas en el celular y tabla desde 768 px;
   - `Paginador` y estados de carga, error y vacío;
   - por fila, acciones suspender, reactivar y contraseña temporal, cada una con un diálogo de confirmación accesible y el mensaje de error traducido (por ejemplo, `ultimo_administrador`).
-- [ ] T139 [US5] Crear la página `frontend/src/features/admin-usuarios/CrearUsuario.tsx` para `/admin/usuarios/nuevo` (rol orientador o administrador, correo, nombres, apellidos y contraseña temporal con `CampoContrasena`) y registrar las rutas de administración en `frontend/src/app/router.tsx`.
-- [ ] T140 [US5] Conectar en `frontend/src/app/auth/redirecciones.ts` la redirección obligatoria a `/cambiar-contrasena` (con `obligatorio`) cuando `debeCambiarPassword`. Tras cambiarla, el usuario va al inicio de su rol (`/admin/usuarios` para el administrador, `/orientador` para el orientador).
+- [x] T139 [US5] Crear la página `frontend/src/features/admin-usuarios/CrearUsuario.tsx` para `/admin/usuarios/nuevo` (rol orientador o administrador, correo, nombres, apellidos y contraseña temporal con `CampoContrasena`) y registrar las rutas de administración en `frontend/src/app/router.tsx`.
+- [x] T140 [US5] Conectar en `frontend/src/app/auth/redirecciones.ts` la redirección obligatoria a `/cambiar-contrasena` (con `obligatorio`) cuando `debeCambiarPassword`. Tras cambiarla, el usuario va al inicio de su rol (`/admin/usuarios` para el administrador, `/orientador` para el orientador).
 
 **Checkpoint**: US5 funciona con el administrador del seed, independiente de US4 y US6.
 
@@ -479,12 +479,12 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T141 [P] [US6] Escribir la prueba unitaria `backend/src/modules/auth/domain/anonimizacion.spec.ts`: `planDeAnonimizacion()` pone en `NULL` exactamente `email`, `password_hash`, `nombres`, `apellidos`, `anio_nacimiento`, `colegio_procedencia`, `carrera_id`, `ciclo`, `email_tutor` y las `ip`, y vacía las preferencias; no toca `tipo`, `version_documento` ni `aceptado_at`.
-- [ ] T142 [P] [US6] Escribir la prueba de integración `backend/test/eliminacion.e2e-spec.ts`:
+- [x] T141 [P] [US6] Escribir la prueba unitaria `backend/src/modules/auth/domain/anonimizacion.spec.ts`: `planDeAnonimizacion()` pone en `NULL` exactamente `email`, `password_hash`, `nombres`, `apellidos`, `anio_nacimiento`, `colegio_procedencia`, `carrera_id`, `ciclo`, `email_tutor` y las `ip`, y vacía las preferencias; no toca `tipo`, `version_documento` ni `aceptado_at`.
+- [x] T142 [P] [US6] Escribir la prueba de integración `backend/test/eliminacion.e2e-spec.ts`:
   - **Solicitud:**
     - `POST /cuenta/eliminacion` con la contraseña incorrecta → 422;
     - con la correcta → 202 con `fechaAnonimizacion` = ahora + 7 días; las sesiones quedan revocadas y el token anterior → 401;
-    - existe un trabajo retrasado `anonimizar:{id}`;
+    - existe un trabajo retrasado `anonimizar-{id}` (BullMQ no admite `anonimizar:{id}`);
     - el último administrador → 409.
   - **Inicio de sesión durante el plazo:**
     - el login → 200 con `scope = cancelar_eliminacion` y sin cookie;
@@ -494,7 +494,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - `POST /cuenta/eliminacion/cancelar` → 200 con una sesión normal; el estado vuelve a `activa`, los datos están intactos y el trabajo retrasado se eliminó.
   - **Auditoría:**
     - existen `eliminacion_solicitada` y `eliminacion_cancelada` del titular.
-- [ ] T143 [P] [US6] Escribir la prueba de integración `backend/test/worker-anonimizacion.e2e-spec.ts`:
+- [x] T143 [P] [US6] Escribir la prueba de integración `backend/test/worker-anonimizacion.e2e-spec.ts`:
   - **Anonimización:**
     - se ejecuta el procesador directamente;
     - una cuenta vencida queda anonimizada (campos en `NULL`, `estado = anonimizada`, `deleted_at`) y sus consentimientos se conservan con `ip` y `email_tutor` en `NULL`;
@@ -509,28 +509,28 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Implementation for User Story 6
 
-- [ ] T144 [P] [US6] Implementar `backend/src/modules/auth/domain/anonimizacion.ts` con `planDeAnonimizacion()` y `fechaAnonimizacion(solicitadaAt, diasGracia)`.
-- [ ] T145 [US6] Implementar `backend/src/modules/auth/application/solicitar-eliminacion.service.ts`:
+- [x] T144 [P] [US6] Implementar `backend/src/modules/auth/domain/anonimizacion.ts` con `planDeAnonimizacion()` y `fechaAnonimizacion(solicitadaAt, diasGracia)`.
+- [x] T145 [US6] Implementar `backend/src/modules/auth/application/solicitar-eliminacion.service.ts`:
   - verifica la contraseña y aplica la política del último administrador (en una transacción con bloqueo);
   - pone `estado = pendiente_eliminacion` y las fechas, revoca todas las familias (`eliminacion`), escribe `usr:rev` y registra en auditoría;
-  - encola `anonimizar-cuenta` con `delay` y `jobId = anonimizar:{id}`.
-- [ ] T146 [US6] Implementar `backend/src/modules/auth/application/cancelar-eliminacion.service.ts`: con bloqueo de la fila, comprueba que la cuenta siga `pendiente_eliminacion` (si no, 409 `eliminacion_no_pendiente`), limpia las fechas, pone `activa`, elimina el trabajo por `jobId`, registra en auditoría y llama a `abrirSesion`.
-- [ ] T147 [US6] Implementar `backend/src/modules/auth/application/anonimizar-cuenta.service.ts`:
+  - encola `anonimizar-cuenta` con `delay` y `jobId = anonimizar-{id}`.
+- [x] T146 [US6] Implementar `backend/src/modules/auth/application/cancelar-eliminacion.service.ts`: con bloqueo de la fila, comprueba que la cuenta siga `pendiente_eliminacion` (si no, 409 `eliminacion_no_pendiente`), limpia las fechas, pone `activa`, elimina el trabajo por `jobId`, registra en auditoría y llama a `abrirSesion`.
+- [x] T147 [US6] Implementar `backend/src/modules/auth/application/anonimizar-cuenta.service.ts`:
   - `anonimizarVencidas(lote = 100)`, con `$queryRaw` `FOR UPDATE SKIP LOCKED` y una transacción por cuenta que aplica `planDeAnonimizacion` sobre usuarios, perfiles y consentimientos, borra sus `refresh_tokens` y deja `auditoria.ip` en `NULL`;
   - `anonimizarSiVencida(usuarioId)`;
   - `limpiarTokensVencidos()`.
-- [ ] T148 [US6] Ajustar `backend/src/modules/auth/application/iniciar-sesion.service.ts` para que una cuenta `pendiente_eliminacion` con credenciales correctas reciba un access token con `scope = cancelar_eliminacion`, sin familia de refresh ni cookie, y `UsuarioSesionDto.eliminacion.fechaAnonimizacion`.
-- [ ] T149 [US6] Implementar `backend/src/modules/auth/jobs/anonimizacion.processor.ts` (`@Processor('cuentas')`, que atiende `anonimizar-cuentas-vencidas` y `anonimizar-cuenta` con 5 reintentos y *backoff* exponencial, y registra en el log el número de cuentas procesadas) y `backend/src/modules/auth/jobs/programador.ts` (`upsertJobScheduler('anonimizar-cuentas-vencidas', { pattern: '0 3 * * *', tz: 'America/Lima' })` al arrancar la API). Registrar el procesador solo en `backend/src/worker.module.ts`.
-- [ ] T150 [US6] Implementar el script `backend/scripts/anonimizar-ahora.ts` (`--vencer` pone `anonimizar_desde = now()` en las cuentas pendientes y luego ejecuta `anonimizarVencidas`), solo para desarrollo y pruebas; termina con un error si `NODE_ENV=production`.
-- [ ] T151 [US6] Implementar `backend/src/modules/auth/api/cuenta.controller.ts` con `POST /cuenta/eliminacion` (`@Roles(todos)`, 202, borra la cookie) y `POST /cuenta/eliminacion/cancelar` (`@Roles(todos)`, `@PermitirScope('cancelar_eliminacion')`, 200 con cookie), y su DTO `backend/src/modules/auth/api/dto/solicitar-eliminacion.dto.ts`.
-- [ ] T152 [P] [US6] Crear `frontend/src/features/cuenta/api.ts` con `solicitarEliminacion` y `cancelarEliminacion`.
-- [ ] T153 [US6] Crear la página `frontend/src/features/cuenta/EliminarCuenta.tsx` para `/cuenta/eliminar`:
+- [x] T148 [US6] Ajustar `backend/src/modules/auth/application/iniciar-sesion.service.ts` para que una cuenta `pendiente_eliminacion` con credenciales correctas reciba un access token con `scope = cancelar_eliminacion`, sin familia de refresh ni cookie, y `UsuarioSesionDto.eliminacion.fechaAnonimizacion`.
+- [x] T149 [US6] Implementar `backend/src/modules/auth/jobs/anonimizacion.processor.ts` (`@Processor('cuentas')`, que atiende `anonimizar-cuentas-vencidas` y `anonimizar-cuenta` con 5 reintentos y *backoff* exponencial, y registra en el log el número de cuentas procesadas) y `backend/src/modules/auth/jobs/programador.ts` (`upsertJobScheduler('anonimizar-cuentas-vencidas', { pattern: '0 3 * * *', tz: 'America/Lima' })` al arrancar la API). Registrar el procesador solo en `backend/src/worker.module.ts`.
+- [x] T150 [US6] Implementar el script `backend/scripts/anonimizar-ahora.ts` (`--vencer` pone `anonimizar_desde = now()` en las cuentas pendientes y luego ejecuta `anonimizarVencidas`), solo para desarrollo y pruebas; termina con un error si `NODE_ENV=production`.
+- [x] T151 [US6] Implementar `backend/src/modules/auth/api/cuenta.controller.ts` con `POST /cuenta/eliminacion` (`@Roles(todos)`, 202, borra la cookie) y `POST /cuenta/eliminacion/cancelar` (`@Roles(todos)`, `@PermitirScope('cancelar_eliminacion')`, 200 con cookie), y su DTO `backend/src/modules/auth/api/dto/solicitar-eliminacion.dto.ts`.
+- [x] T152 [P] [US6] Crear `frontend/src/features/cuenta/api.ts` con `solicitarEliminacion` y `cancelarEliminacion`.
+- [x] T153 [US6] Crear la página `frontend/src/features/cuenta/EliminarCuenta.tsx` para `/cuenta/eliminar`:
   - explica qué se borra y qué se conserva (la constancia del consentimiento, sin datos tuyos);
   - aviso de 7 días para arrepentirse;
   - campo de contraseña y ELIMINAR MI CUENTA, con confirmación;
   - al terminar, una pantalla de despedida con la fecha y cierre de sesión local.
-- [ ] T154 [US6] Crear la página `frontend/src/features/cuenta/CancelarEliminacion.tsx` para `/cancelar-eliminacion` ("Tu cuenta se eliminará el {fecha}.", CANCELAR LA ELIMINACIÓN y "Salir"), y añadir en `frontend/src/app/auth/redirecciones.ts` la redirección por `scope = cancelar_eliminacion`.
-- [ ] T155 [US6] Añadir en `frontend/src/features/cuenta/MiCuenta.tsx` una zona separada "Eliminar mi cuenta" (botón neutro, no naranja) que lleve a `/cuenta/eliminar`, y registrar las rutas de US6 en `frontend/src/app/router.tsx`.
+- [x] T154 [US6] Crear la página `frontend/src/features/cuenta/CancelarEliminacion.tsx` para `/cancelar-eliminacion` ("Tu cuenta se eliminará el {fecha}.", CANCELAR LA ELIMINACIÓN y "Salir"), y añadir en `frontend/src/app/auth/redirecciones.ts` la redirección por `scope = cancelar_eliminacion`.
+- [x] T155 [US6] Añadir en `frontend/src/features/cuenta/MiCuenta.tsx` una zona separada "Eliminar mi cuenta" (botón neutro, no naranja) que lleve a `/cuenta/eliminar`, y registrar las rutas de US6 en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: las 6 historias funcionan; la matriz de roles T109 cubre también las rutas nuevas.
 
@@ -540,36 +540,36 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 **Purpose**: rendimiento, contenedor, accesibilidad, pulido visual, documentación y validación final.
 
-- [ ] T156 [P] Escribir `tests/k6/auth.js`:
+- [x] T156 [P] Escribir `tests/k6/auth.js`:
   - escenario `ramping-vus` hasta 500, con `setup` que crea usuarios;
   - flujos: registro, inicio de sesión, `GET /auth/sesion`, refresh y `PUT /auth/password`;
   - umbrales: p95 < 1000 ms con las etiquetas `endpoint:registro`, `endpoint:login` y `endpoint:password`, y p95 < 500 ms con `endpoint:sesion` y `endpoint:refresh` (constitución v1.1.0, principio IV); `http_req_failed` < 1 %.
   - Añadir el perfil `loadtest` (`LOGIN_LOCK_DISABLED=true`) documentado en el encabezado del script.
-- [ ] T157 [P] Crear `backend/Dockerfile`:
+- [x] T157 [P] Crear `backend/Dockerfile`:
   - *multi-stage* sobre `node:22-bookworm-slim` (`npm ci` del workspace, `prisma generate`, `nest build`);
   - imagen final sin root con `USER node`, `ENV UV_THREADPOOL_SIZE=8` y `HEALTHCHECK` contra `/health`;
   - `CMD ["node","dist/main.js"]`, documentando `node dist/worker.js` para el servicio worker.
   - Añadir `backend/.dockerignore`.
-- [ ] T158 [P] Crear `docker/nginx-replicas.conf` (*upstream* con 2 réplicas de la API y `proxy_set_header X-Forwarded-For`) y comprobar con `docker compose --profile replicas up` que la sesión, el bloqueo y el rate limiting funcionan entre réplicas: un login en la réplica A, el refresh en la B y los 5 fallos repartidos entre ambas producen el bloqueo.
-- [ ] T159 Aplicar el pulido visual y de movimiento con los skills `frontend-design` y `emil-design-eng`:
+- [x] T158 [P] Crear `docker/nginx-replicas.conf` (*upstream* con 2 réplicas de la API y `proxy_set_header X-Forwarded-For`) y comprobar con `docker compose --profile replicas up` que la sesión, el bloqueo y el rate limiting funcionan entre réplicas: un login en la réplica A, el refresh en la B y los 5 fallos repartidos entre ambas producen el bloqueo.
+- [x] T159 Aplicar el pulido visual y de movimiento con los skills `frontend-design` y `emil-design-eng`:
   - presión de botones (`translateY(3px)`, 100–150 ms);
   - transición entre pasos del registro (deslizar con *ease-out* `cubic-bezier(0.23,1,0.32,1)` en 200–300 ms);
   - rebote de Wari al celebrar el cambio de rol;
   - solo `transform` y `opacity`, y `prefers-reduced-motion` respetado, en `frontend/src/shared/ui/**` y `frontend/src/features/auth/registro/**`.
-- [ ] T160 Revisar la accesibilidad de todas las rutas de [contracts/ui-rutas.md](./contracts/ui-rutas.md) (un `<h1>`, orden del foco, foco en el primer error, contraste AA, áreas táctiles ≥ 44 px) y añadir `checkA11y` con `@axe-core/playwright` en `frontend/e2e/utils/a11y.ts`, usado por todas las pruebas E2E. Registrar en `specs/001-auth-roles-consent/quickstart.md` los resultados de Lighthouse (≥ 90) en `/`, `/registro/datos`, `/ingresar` y `/perfil` (SC-010).
-- [ ] T161 [P] Revisar que `/api/docs` coincide con [contracts/api-v1.md](./contracts/api-v1.md) (`@ApiTags`, `@ApiResponse` con cada `code`, esquema de Problem Details y cookie `rt` documentada) en todos los controladores.
-- [ ] T162 [P] Actualizar `docs/03-modelo-datos.md` §3.2 con los cambios de F01 de [data-model.md](./data-model.md): estados de la cuenta, `email` admite `NULL`, `documentos_legales`, campos nuevos en `refresh_tokens`, `consentimientos` y `auditoria`.
-- [ ] T163 [P] Crear `README.md` en la raíz: descripción, requisitos, arranque rápido (enlace a `specs/001-auth-roles-consent/quickstart.md`), scripts, estructura del monorepo y enlaces a la constitución y a docs/.
-- [ ] T164 Ejecutar `npm run test:unit -w backend -- --coverage` y añadir las pruebas que falten hasta superar el 70 % en `domain/` y `application/`; ejecutar `npm run lint` sin advertencias.
-- [ ] T165 Hacer la revisión de seguridad final:
+- [x] T160 Revisar la accesibilidad de todas las rutas de [contracts/ui-rutas.md](./contracts/ui-rutas.md) (un `<h1>`, orden del foco, foco en el primer error, contraste AA, áreas táctiles ≥ 44 px) y añadir `checkA11y` con `@axe-core/playwright` en `frontend/e2e/utils/a11y.ts`, usado por todas las pruebas E2E. Registrar en `specs/001-auth-roles-consent/quickstart.md` los resultados de Lighthouse (≥ 90) en `/`, `/registro/datos`, `/ingresar` y `/perfil` (SC-010).
+- [x] T161 [P] Revisar que `/api/docs` coincide con [contracts/api-v1.md](./contracts/api-v1.md) (`@ApiTags`, `@ApiResponse` con cada `code`, esquema de Problem Details y cookie `rt` documentada) en todos los controladores.
+- [x] T162 [P] Actualizar `docs/03-modelo-datos.md` §3.2 con los cambios de F01 de [data-model.md](./data-model.md): estados de la cuenta, `email` admite `NULL`, `documentos_legales`, campos nuevos en `refresh_tokens`, `consentimientos` y `auditoria`.
+- [x] T163 [P] Crear `README.md` en la raíz: descripción, requisitos, arranque rápido (enlace a `specs/001-auth-roles-consent/quickstart.md`), scripts, estructura del monorepo y enlaces a la constitución y a docs/.
+- [x] T164 Ejecutar `npm run test:unit -w backend -- --coverage` y añadir las pruebas que falten hasta superar el 70 % en `domain/` y `application/`; ejecutar `npm run lint` sin advertencias.
+- [x] T165 Hacer la revisión de seguridad final:
   - ningún log ni respuesta contiene `password_hash`, el refresh token ni un correo ajeno;
   - cookie `rt` con todos sus atributos;
   - `helmet` activo y CORS sin `*`;
   - `LOGIN_LOCK_DISABLED` imposible en producción;
   - `/metrics` protegido y Swagger desactivado en producción.
   - Corregir lo que aparezca en `backend/src/**`.
-- [ ] T166 Hacer una sesión de usabilidad con 5 a 8 jóvenes (postulantes de 14 a 18 años de colegios de Ayacucho, con la autorización de su tutor si son menores) usando sus propios celulares. Tareas: registrarse, completar el perfil y cerrar y volver a abrir sesión. Medir el tiempo de registro y si lo completan al primer intento sin ayuda (SC-001, SC-002), y anotar las dificultades. Registrar los resultados sin datos personales (solo un código por participante) y las mejoras propuestas en `specs/001-auth-roles-consent/checklists/usabilidad-f01.md`.
-- [ ] T167 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`, incluida la verificación de la lista de carreras contra el prospecto vigente de la UNSCH (poner `CARRERAS_VERIFICADAS = true` cuando coincida).
+- [ ] T166 ⏳ **Pendiente: requiere personas reales** (protocolo y plantilla listos en `checklists/usabilidad-f01.md`). Hacer una sesión de usabilidad con 5 a 8 jóvenes (postulantes de 14 a 18 años de colegios de Ayacucho, con la autorización de su tutor si son menores) usando sus propios celulares. Tareas: registrarse, completar el perfil y cerrar y volver a abrir sesión. Medir el tiempo de registro y si lo completan al primer intento sin ayuda (SC-001, SC-002), y anotar las dificultades. Registrar los resultados sin datos personales (solo un código por participante) y las mejoras propuestas en `specs/001-auth-roles-consent/checklists/usabilidad-f01.md`.
+- [x] T167 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`, incluida la verificación de la lista de carreras contra el prospecto vigente de la UNSCH (poner `CARRERAS_VERIFICADAS = true` cuando coincida).
 
 ---
 

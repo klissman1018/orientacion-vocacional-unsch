@@ -102,7 +102,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-12);
-  max-width: 960px;
+  max-width: 1120px;
   margin: 0 auto;
   padding: var(--espacio-10) var(--margen-pantalla);
 }
@@ -139,7 +139,7 @@
 }
 
 .contenidoAdmin {
-  max-width: 960px;
+  max-width: 1120px;
 }
 
 /* Enlace para saltar la cabecera con el teclado; aparece solo al enfocarlo. */

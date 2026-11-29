@@ -27,6 +27,19 @@ export const MATRIZ_ESPERADA: Readonly<Record<string, AccesoEsperado>> = {
   // Documentos legales y consentimientos.
   'GET /api/v1/documentos-legales/vigentes': 'publica',
   'POST /api/v1/consentimientos': ROLES_TODOS,
+  // Perfil (US4): solo postulante y estudiante; el cambio de rol, solo el postulante.
+  'GET /api/v1/perfil': ['postulante', 'estudiante'],
+  'PATCH /api/v1/perfil': ['postulante', 'estudiante'],
+  'POST /api/v1/perfil/rol': ['postulante'],
+  // Administración de usuarios (US5): solo administrador.
+  'GET /api/v1/admin/usuarios': ['administrador'],
+  'POST /api/v1/admin/usuarios': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/suspender': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/reactivar': ['administrador'],
+  'POST /api/v1/admin/usuarios/:id/password-temporal': ['administrador'],
+  // Eliminación de la cuenta (US6): cualquier rol; cancelar acepta además el token restringido.
+  'POST /api/v1/cuenta/eliminacion': ROLES_TODOS,
+  'POST /api/v1/cuenta/eliminacion/cancelar': ROLES_TODOS,
   // Catálogo mínimo.
   'GET /api/v1/carreras/opciones': 'publica',
 };

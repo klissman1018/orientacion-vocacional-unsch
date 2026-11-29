@@ -1,18 +1,10 @@
 import { useAuth } from '../../app/auth/contexto';
 import { Aviso } from '../../shared/ui/Aviso';
+import { EnlaceBoton } from '../../shared/ui/boton/EnlaceBoton';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { useSesion } from '../auth/api';
+import { NOMBRE_CAMPO } from '../perfil/campos';
 import estilos from './inicio.module.css';
-
-/** Nombre legible de cada campo pendiente del perfil (`faltantes` de la API). */
-const CAMPOS: Record<string, string> = {
-  nombres: 'Tus nombres',
-  apellidos: 'Tus apellidos',
-  colegioProcedencia: 'Tu colegio',
-  carreraId: 'Tu carrera',
-  ciclo: 'Tu ciclo',
-  preferencias: 'Tus preferencias de estudio',
-};
 
 /** `/inicio` del postulante y del estudiante (FR-010). */
 export function InicioUsuario() {
@@ -68,13 +60,16 @@ export function InicioUsuario() {
               <p className={estilos.detalle}>Completarlo nos ayuda a orientarte mejor. Te falta:</p>
               <ul className={estilos.faltantes}>
                 {avance.faltantes.map((campo) => (
-                  <li key={campo}>{CAMPOS[campo] ?? campo}</li>
+                  <li key={campo}>{NOMBRE_CAMPO[campo] ?? campo}</li>
                 ))}
               </ul>
             </>
           ) : (
             <p className={estilos.detalle}>¡Tu perfil está completo!</p>
           )}
+          <EnlaceBoton to="/perfil" variante="primario">
+            {avance.faltantes.length > 0 ? 'Completar mi perfil' : 'Ver mi perfil'}
+          </EnlaceBoton>
         </section>
       )}
 

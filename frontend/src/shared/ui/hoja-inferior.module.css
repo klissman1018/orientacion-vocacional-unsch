@@ -99,6 +99,54 @@
     calc(var(--espacio-22) + env(safe-area-inset-bottom));
 }
 
+/*
+ * PC: modal centrado. No está anclado a un disparador, así que escala desde el centro: entra
+ * con scale(0.97) y opacidad en 200 ms ease-out y sale más rápido (emil-design-eng).
+ */
+@media (min-width: 768px) {
+  .hoja {
+    inset: 0;
+    width: calc(100% - 2 * var(--margen-pantalla));
+    height: fit-content;
+    max-height: 80dvh;
+    margin: auto;
+    border-bottom: var(--borde-ancho) solid var(--borde);
+    border-radius: var(--radio-tarjeta);
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 200ms var(--ease-out),
+      opacity 200ms var(--ease-out),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+
+  .hoja:not([open]) {
+    opacity: 0;
+    transform: scale(0.97);
+    transition-duration: 150ms;
+  }
+
+  @starting-style {
+    .hoja[open] {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+
+  .contenedor {
+    max-height: 80dvh;
+  }
+
+  .asa {
+    display: none;
+  }
+
+  .cabecera {
+    padding-top: var(--espacio-14);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hoja,
   .hoja:not([open]) {

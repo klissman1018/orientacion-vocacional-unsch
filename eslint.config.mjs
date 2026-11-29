@@ -64,6 +64,7 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/dist-worker/**',
       '**/build/**',
       '**/coverage/**',
       '**/playwright-report/**',
@@ -106,6 +107,17 @@ export default tseslint.config(
   {
     files: ['backend/scripts/**/*.ts', 'backend/prisma/**/*.ts'],
     rules: { 'no-console': 'off' },
+  },
+  // Scripts de verificación (docker/ y tests/validacion/, en Node): su salida es el informe.
+  {
+    files: ['docker/**/*.mjs', 'tests/validacion/**/*.mjs'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'no-console': 'off' },
+  },
+  // Pruebas de carga: corren en k6 (no en Node), con sus propias variables globales.
+  {
+    files: ['tests/k6/**/*.js'],
+    languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
   },
   // Frontend: navegador + reglas de hooks de React.
   {

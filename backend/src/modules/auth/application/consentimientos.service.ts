@@ -72,7 +72,7 @@ export class ConsentimientosService {
           {
             usuarioId: usuario.sub,
             universidadId: usuario.uid,
-            cambios: { documentos: pendientes.map((p) => ({ ...p })) },
+            cambios: { documentos: pendientes.map(({ tipo, version }) => ({ tipo, version })) },
           },
           tx,
         );

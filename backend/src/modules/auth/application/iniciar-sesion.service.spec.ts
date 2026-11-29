@@ -42,6 +42,9 @@ function crear(usuario: Record<string, unknown> | null = USUARIO) {
     auditoria: { registrar: jest.fn().mockResolvedValue(undefined) },
     sesiones: {
       abrirSesion: jest.fn().mockResolvedValue({ sesion: { accessToken: 't' }, refreshToken: 'r' }),
+      abrirSesionRestringida: jest
+        .fn()
+        .mockResolvedValue({ sesion: { accessToken: 't' }, refreshToken: null, sid: 's' }),
     },
   };
   const servicio = new IniciarSesionService(
@@ -164,13 +167,28 @@ describe('IniciarSesionService', () => {
     expect(deps.sesiones.abrirSesion).not.toHaveBeenCalled();
   });
 
-  it('pendiente de eliminación → no abre una sesión normal (US6 emite el token restringido)', async () => {
+  it('pendiente de eliminación → token restringido para cancelarla, sin sesión normal (FR-031a)', async () => {
+    const { servicio, deps } = crear({ ...USUARIO, estado: 'pendiente_eliminacion' });
+    const resultado = await enIp(() =>
+      servicio.iniciarSesion({ email: 'ana@correo.com', password: 'clave1234' }),
+    );
+    expect(resultado.refreshToken).toBeNull();
+    expect(deps.sesiones.abrirSesionRestringida).toHaveBeenCalledWith('u1');
+    expect(deps.sesiones.abrirSesion).not.toHaveBeenCalled();
+    expect(deps.auditoria.registrar).toHaveBeenCalledWith('login_exitoso', {
+      usuarioId: 'u1',
+      universidadId: 'unsch',
+      cambios: { scope: 'cancelar_eliminacion' },
+    });
+  });
+
+  it('pendiente de eliminación con la contraseña incorrecta → credenciales_invalidas', async () => {
     const { servicio, deps } = crear({ ...USUARIO, estado: 'pendiente_eliminacion' });
     expect(
       await codigoDe(
-        enIp(() => servicio.iniciarSesion({ email: 'ana@correo.com', password: 'clave1234' })),
+        enIp(() => servicio.iniciarSesion({ email: 'ana@correo.com', password: 'otra12345' })),
       ),
-    ).toBe('sin_permiso');
-    expect(deps.sesiones.abrirSesion).not.toHaveBeenCalled();
+    ).toBe('credenciales_invalidas');
+    expect(deps.sesiones.abrirSesionRestringida).not.toHaveBeenCalled();
   });
 });

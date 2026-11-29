@@ -55,4 +55,29 @@ describe('validarConfiguracion', () => {
   it('rechaza un NODE_ENV desconocido', () => {
     expect(() => validarConfiguracion({ ...BASE, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
   });
+
+  // --- Revisión de seguridad (T165) ---
+  const PRODUCCION = { ...BASE, NODE_ENV: 'production', CORS_ORIGINS: 'https://rutawari.pe' };
+
+  it('LOGIN_LOCK_DISABLED=true solo se acepta con NODE_ENV=loadtest', () => {
+    for (const entorno of ['development', 'test', 'production']) {
+      expect(() =>
+        validarConfiguracion({ ...BASE, NODE_ENV: entorno, LOGIN_LOCK_DISABLED: 'true' }),
+      ).toThrow(/LOGIN_LOCK_DISABLED/);
+    }
+  });
+
+  it('en producción exige la cookie Secure', () => {
+    expect(() => validarConfiguracion({ ...PRODUCCION, COOKIE_SECURE: 'false' })).toThrow(
+      /COOKIE_SECURE/,
+    );
+    expect(validarConfiguracion(PRODUCCION).COOKIE_SECURE).toBe(true);
+  });
+
+  it('CORS nunca admite "*" y en producción necesita al menos un origen', () => {
+    expect(() => validarConfiguracion({ ...BASE, CORS_ORIGINS: 'http://a.test,*' })).toThrow(
+      /CORS_ORIGINS/,
+    );
+    expect(() => validarConfiguracion({ ...PRODUCCION, CORS_ORIGINS: '' })).toThrow(/CORS_ORIGINS/);
+  });
 });

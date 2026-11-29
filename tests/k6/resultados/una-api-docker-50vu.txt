@@ -1,0 +1,62 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{endpoint:login}
+    ✓ 'p(95)<1000' p(95)=236.49ms
+
+    http_req_duration{endpoint:password}
+    ✓ 'p(95)<1000' p(95)=437.5ms
+
+    http_req_duration{endpoint:refresh}
+    ✓ 'p(95)<500' p(95)=28.73ms
+
+    http_req_duration{endpoint:registro}
+    ✓ 'p(95)<1000' p(95)=249ms
+
+    http_req_duration{endpoint:sesion}
+    ✓ 'p(95)<500' p(95)=15.42ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 7477    36.085661/s
+    checks_succeeded...: 100.00% 7477 out of 7477
+    checks_failed......: 0.00%   0 out of 7477
+
+    ✓ login 200
+    ✓ sesion 200
+    ✓ refresh 200
+    ✓ logout 204
+    ✓ registro 201
+    ✓ password 204
+
+    HTTP
+    http_req_duration..............: avg=86.81ms  med=14.99ms  p(90)=233.03ms p(95)=413.63ms max=460.85ms
+      { endpoint:login }...........: avg=224.67ms med=223.63ms p(90)=232.26ms p(95)=236.49ms max=338.29ms
+      { endpoint:password }........: avg=422.24ms med=421.37ms p(90)=431.88ms p(95)=437.5ms  max=460.85ms
+      { endpoint:refresh }.........: avg=22.54ms  med=22.21ms  p(90)=26.97ms  p(95)=28.73ms  max=83.64ms 
+      { endpoint:registro }........: avg=234.16ms med=232.83ms p(90)=243.62ms p(95)=249ms    max=290.77ms
+      { endpoint:sesion }..........: avg=11.94ms  med=11.44ms  p(90)=14.19ms  p(95)=15.42ms  max=111.62ms
+      { expected_response:true }...: avg=86.81ms  med=14.99ms  p(90)=233.03ms p(95)=413.63ms max=460.85ms
+    http_req_failed................: 0.00%  0 out of 7528
+    http_reqs......................: 7528   36.331798/s
+
+    EXECUTION
+    iteration_duration.............: avg=6.05s    med=5.33s    p(90)=6.73s    p(95)=7.93s    max=8.04s   
+    iterations.....................: 1341   6.471964/s
+    vus............................: 1      min=0         max=50
+    vus_max........................: 50     min=50        max=50
+
+    NETWORK
+    data_received..................: 13 MB  64 kB/s
+    data_sent......................: 3.8 MB 18 kB/s
+
+
+

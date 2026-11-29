@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
+import { checkA11y } from './utils/a11y';
 
 /** SC-001: el registro completo debe tomar menos de 2 minutos; la prueba exige menos de 60 s. */
 const LIMITE_MS = 60_000;
@@ -11,37 +11,24 @@ const ANIO = Number(
   ),
 );
 
-async function sinViolacionesGraves(page: Page, pantalla: string) {
-  const resultado = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const graves = resultado.violations.filter(
-    (v) => v.impact === 'serious' || v.impact === 'critical',
-  );
-  expect(
-    graves.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`),
-    `Violaciones de accesibilidad en ${pantalla}`,
-  ).toEqual([]);
-}
-
 const correoUnico = () => `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.local`;
 
 async function llegarAlPasoDatos(page: Page) {
   await page.getByRole('link', { name: /crear mi cuenta/i }).click();
 
   await expect(page).toHaveURL(/\/registro\/rol$/);
-  await sinViolacionesGraves(page, 'paso 1 (rol)');
+  await checkA11y(page, 'paso 1 (rol)');
   await page.getByRole('radio', { name: /estoy por postular/i }).check();
   await page.getByRole('button', { name: /continuar/i }).click();
 
   await expect(page).toHaveURL(/\/registro\/cuenta$/);
-  await sinViolacionesGraves(page, 'paso 2 (cuenta)');
+  await checkA11y(page, 'paso 2 (cuenta)');
   await page.getByLabel('Correo').fill(correoUnico());
   await page.getByLabel('Contraseña', { exact: true }).fill('clave1234');
   await page.getByRole('button', { name: /continuar/i }).click();
 
   await expect(page).toHaveURL(/\/registro\/datos$/);
-  await sinViolacionesGraves(page, 'paso 3 (datos)');
+  await checkA11y(page, 'paso 3 (datos)');
 }
 
 test.describe('Registro de un postulante menor de edad', () => {
@@ -51,7 +38,7 @@ test.describe('Registro de un postulante menor de edad', () => {
     const inicio = Date.now();
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await sinViolacionesGraves(page, 'bienvenida');
+    await checkA11y(page, 'bienvenida');
 
     await llegarAlPasoDatos(page);
 
@@ -60,7 +47,7 @@ test.describe('Registro de un postulante menor de edad', () => {
     await page.getByLabel(/correo de tu mamá, papá o tutor/i).fill('mama@prueba.local');
     await page.getByRole('checkbox', { name: /términos de uso/i }).check();
     await page.getByRole('checkbox', { name: /política de privacidad/i }).check();
-    await sinViolacionesGraves(page, 'paso 3 completo');
+    await checkA11y(page, 'paso 3 completo');
     await page.getByRole('button', { name: /crear mi cuenta/i }).click();
 
     await expect(page).toHaveURL(/\/inicio$/);
@@ -69,7 +56,7 @@ test.describe('Registro de un postulante menor de edad', () => {
 
     testInfo.annotations.push({ type: 'duracion-registro', description: `${duracion} ms` });
     console.log(`Registro completo en ${duracion} ms`);
-    await sinViolacionesGraves(page, 'inicio');
+    await checkA11y(page, 'inicio');
     expect(duracion, 'El registro debe terminar en menos de 60 s (SC-001)').toBeLessThan(LIMITE_MS);
   });
 
@@ -82,6 +69,6 @@ test.describe('Registro de un postulante menor de edad', () => {
 
     await expect(page).toHaveURL(/\/registro\/menor$/);
     await expect(page.getByRole('heading', { level: 1 })).toContainText('al menos 14 años');
-    await sinViolacionesGraves(page, 'aviso para menores de 14');
+    await checkA11y(page, 'aviso para menores de 14');
   });
 });

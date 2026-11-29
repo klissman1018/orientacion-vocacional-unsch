@@ -1,6 +1,7 @@
 # Dependencias y artefactos generados
 node_modules/
 dist/
+dist-worker/
 build/
 coverage/
 playwright-report/
