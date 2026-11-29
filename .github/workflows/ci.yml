@@ -154,7 +154,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://orientacion:orientacion@localhost:5432/orientacion_e2e?schema=public&connection_limit=10
       REDIS_URL: redis://localhost:6379
-      PORT: '3000'
+      # frontend/e2e/entorno.ts: la API de las E2E usa estas variables (y el puerto 3100).
+      E2E_DATABASE_URL: postgresql://orientacion:orientacion@localhost:5432/orientacion_e2e?schema=public&connection_limit=10
+      E2E_REDIS_URL: redis://localhost:6379
       CI: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -172,7 +174,8 @@ jobs:
         run: npm run build -w backend && npm run build -w frontend
       - name: Instalar Chromium para Playwright
         run: npx playwright install --with-deps chromium
-      # Playwright levanta la API compilada y `vite preview` (frontend/playwright.config.ts).
+      # Playwright prepara la base E2E, levanta la API compilada y `vite preview`
+      # (frontend/playwright.config.ts) y vacía los usuarios al terminar.
       - name: Playwright
         run: npm run test:e2e -w frontend
       - name: Subir el reporte de Playwright

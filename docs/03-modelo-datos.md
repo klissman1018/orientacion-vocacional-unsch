@@ -148,13 +148,17 @@ erDiagram
 
 ### 3.2 Dominio Usuarios y perfiles
 
+> **Actualizado con F01** (autenticación, roles, perfiles y consentimiento). El detalle de cada columna, sus índices y las reglas de transición está en [specs/001-auth-roles-consent/data-model.md](../specs/001-auth-roles-consent/data-model.md). `perfil_intereses` y `perfil_habilidades` llegan con funcionalidades posteriores.
+
 ```mermaid
 erDiagram
     universidades ||--o{ usuarios : registra
+    universidades ||--o{ documentos_legales : publica
     usuarios ||--|| perfiles : tiene
     usuarios ||--o{ perfil_intereses : declara
     usuarios ||--o{ perfil_habilidades : declara
     usuarios ||--o{ consentimientos : otorga
+    documentos_legales |o--o{ consentimientos : "version aceptada"
     usuarios ||--o{ refresh_tokens : posee
     intereses ||--o{ perfil_intereses : ""
     habilidades ||--o{ perfil_habilidades : ""
@@ -163,15 +167,20 @@ erDiagram
     usuarios {
         uuid id PK
         uuid universidad_id FK
-        text email UK
-        text password_hash "bcrypt"
+        text email UK "normalizado; NULL solo si esta anonimizada"
+        text password_hash "bcrypt; NULL solo si esta anonimizada"
         enum rol "postulante, estudiante, orientador, administrador"
         bool es_mentor "true tras aprobar su oferta"
-        enum estado "activo, suspendido"
+        enum estado "activa, suspendida, pendiente_eliminacion, anonimizada"
+        bool debe_cambiar_password "cuentas creadas por un administrador"
         bool email_verificado
+        timestamptz eliminacion_solicitada_at
+        timestamptz anonimizar_desde "solicitud + GRACIA_ELIMINACION_DIAS"
+        timestamptz anonimizada_at
         timestamptz ultimo_acceso
-        timestamptz deleted_at
+        timestamptz deleted_at "se fija al anonimizar"
         timestamptz created_at
+        timestamptz updated_at
     }
     perfiles {
         uuid usuario_id PK, FK
@@ -181,7 +190,7 @@ erDiagram
         uuid carrera_id FK "solo estudiantes"
         smallint ciclo
         text colegio_procedencia
-        jsonb preferencias "modalidad, ubicacion, notificaciones"
+        jsonb preferencias "modalidad, sede, notificaciones"
         text avatar_key
         timestamptz updated_at
     }
@@ -197,25 +206,52 @@ erDiagram
         smallint nivel "1 a 5"
         timestamptz updated_at
     }
+    documentos_legales {
+        uuid id PK
+        uuid universidad_id FK
+        enum tipo "terminos, privacidad"
+        int version "UK con universidad y tipo"
+        text titulo
+        text contenido "Markdown"
+        timestamptz publicado_at "vigente = mayor version publicada"
+        timestamptz created_at
+    }
     consentimientos {
         uuid id PK
+        uuid universidad_id FK
         uuid usuario_id FK
         enum tipo "terminos, privacidad, tutor"
+        uuid documento_id FK "NULL en tutor"
         text version_documento
         timestamptz aceptado_at
-        inet ip
+        inet ip "NULL tras anonimizar"
+        text email_tutor "solo tutor; NULL tras anonimizar"
     }
     refresh_tokens {
         uuid id PK
         uuid usuario_id FK
-        text token_hash UK
+        uuid familia_id "= sid del access token"
+        text token_hash UK "SHA-256"
         timestamptz expira_at
+        timestamptz familia_expira_at
         timestamptz revocado_at
+        enum revocado_motivo "rotacion, logout, reutilizacion, suspension, eliminacion, cambio_password, cambio_rol"
+        uuid reemplazado_por_id
         text user_agent
+        timestamptz created_at
     }
 ```
 
 > **Privacidad (Ley N.° 29733):** se guarda solo el **año** de nacimiento, suficiente para saber si el usuario es menor de edad y exigir el consentimiento del tutor (`consentimientos.tipo = tutor`). No se almacenan DNI, dirección ni teléfono.
+
+**Cambios de F01 respecto del diseño inicial:**
+
+- **Estados de la cuenta:** `activo, suspendido` pasa a `activa, suspendida, pendiente_eliminacion, anonimizada`. La eliminación tiene 7 días de gracia (`GRACIA_ELIMINACION_DIAS`); al vencer, el worker anonimiza la cuenta (research R-11).
+- **`email` y `password_hash` admiten `NULL`**, solo en cuentas anonimizadas: el `UNIQUE` normal deja el correo libre para un registro nuevo, porque varios `NULL` no chocan.
+- **`documentos_legales`** (nueva): versiones de los términos y de la política de privacidad por universidad; aceptar una versión nueva añade una fila en `consentimientos`, que es de solo inserción.
+- **`consentimientos`:** + `universidad_id`, `documento_id` y `email_tutor`. Al anonimizar se borran `ip` y `email_tutor`, y se conservan `tipo`, `version_documento` y `aceptado_at` (FR-032).
+- **`refresh_tokens`:** + `familia_id`, `familia_expira_at`, `revocado_motivo`, `reemplazado_por_id` y `created_at` para la rotación con detección de reutilización (research R-03).
+- **`auditoria`** (sección 3.5): + `universidad_id`, `ip` y `request_id`; `accion` es un enum (`AccionAuditoria`) y `cambios` nunca guarda contraseñas, correos ni nombres. Al anonimizar a un usuario, sus filas quedan con `ip = NULL`.
 
 ### 3.3 Dominio Evaluación vocacional y motor de recomendaciones
 
@@ -446,11 +482,14 @@ erDiagram
     }
     auditoria {
         bigint id PK
-        uuid usuario_id FK
-        text accion
+        uuid universidad_id FK
+        uuid usuario_id FK "actor; NULL en un login fallido con correo desconocido"
+        enum accion "AccionAuditoria (F01)"
         text entidad
-        uuid entidad_id
-        jsonb cambios
+        uuid entidad_id "usuario afectado"
+        jsonb cambios "sin contrasenas, correos ni nombres"
+        inet ip "NULL tras anonimizar al actor"
+        text request_id
         timestamptz created_at
     }
 ```

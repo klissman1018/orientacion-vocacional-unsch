@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiCookieAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -51,6 +52,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegistroDto } from './dto/registro.dto';
 import { SesionDto } from './dto/sesion.dto';
 import { UsuarioSesionDto } from './dto/usuario-sesion.dto';
+import { COOKIE_BORRADA, COOKIE_RT } from './dto/cookie-rt';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -70,7 +72,11 @@ export class AuthController {
   @Public()
   @LimiteDeRuta('registro')
   @HttpCode(HttpStatus.CREATED)
-  @ApiCreatedResponse({ type: SesionDto, description: 'Cuenta creada; cookie `rt` en Set-Cookie' })
+  @ApiCreatedResponse({
+    type: SesionDto,
+    description: 'Cuenta creada; cookie `rt` en Set-Cookie',
+    headers: COOKIE_RT,
+  })
   @ApiConflictResponse({
     description: 'correo_registrado · eliminacion_en_curso · version_desactualizada',
   })
@@ -109,6 +115,7 @@ export class AuthController {
     description:
       'Cookie `rt` en Set-Cookie. Con una cuenta pendiente_eliminacion: token con scope ' +
       'cancelar_eliminacion y sin cookie',
+    headers: COOKIE_RT,
   })
   @ApiUnauthorizedResponse({ description: 'credenciales_invalidas (mismo cuerpo y tiempo)' })
   @ApiForbiddenResponse({ description: 'cuenta_suspendida' })
@@ -134,8 +141,16 @@ export class AuthController {
   @Public()
   @UseGuards(OrigenGuard)
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: SesionDto, description: 'Cookie `rt` nueva en Set-Cookie' })
-  @ApiUnauthorizedResponse({ description: 'sesion_invalida (cookie borrada)' })
+  @ApiCookieAuth()
+  @ApiOkResponse({
+    type: SesionDto,
+    description: 'Cookie `rt` nueva en Set-Cookie (rotación)',
+    headers: COOKIE_RT,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'sesion_invalida (cookie borrada; también si se reutiliza un token ya rotado)',
+    headers: COOKIE_BORRADA,
+  })
   @ApiForbiddenResponse({ description: 'Origin no permitido' })
   async refresh(
     @Req() req: Request,
@@ -163,7 +178,7 @@ export class AuthController {
   @UseGuards(OrigenGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth()
-  @ApiNoContentResponse({ description: 'Sesión cerrada y cookie borrada' })
+  @ApiNoContentResponse({ description: 'Sesión cerrada y cookie borrada', headers: COOKIE_BORRADA })
   async logout(
     @UsuarioActual() usuario: UsuarioActualDto,
     @Res({ passthrough: true }) res: Response,

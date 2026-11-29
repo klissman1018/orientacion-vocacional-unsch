@@ -109,13 +109,16 @@ p {
   border: 0;
 }
 
-/* --- Movimiento reducido (§9): sin desplazamientos, solo opacidad --- */
+/*
+ * --- Movimiento reducido (§9): sin desplazamientos, solo opacidad ---
+ * Las transiciones pierden `transform` en todo el sitio. Las animaciones con @keyframes NO se
+ * anulan aquí: cada componente define su alternativa (un fundido o un pulso de opacidad), porque
+ * movimiento reducido no es movimiento cero. Toda @keyframes nueva debe traer la suya.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-property: opacity, color, background-color, border-color !important;
   }

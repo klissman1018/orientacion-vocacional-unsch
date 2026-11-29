@@ -1,10 +1,6 @@
 import { expect, request, test } from '@playwright/test';
-import {
-  ingresarDesdeLaPantalla,
-  PASSWORD_E2E,
-  sembrarPostulante,
-  sinViolacionesGraves,
-} from './utilidades';
+import { ingresarDesdeLaPantalla, PASSWORD_E2E, sembrarPostulante } from './utilidades';
+import { checkA11y } from './utils/a11y';
 
 test.describe('Acceso restringido por rol', () => {
   let email: string;
@@ -26,7 +22,7 @@ test.describe('Acceso restringido por rol', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'No tienes permiso para ver esta página.',
     );
-    await sinViolacionesGraves(page, '/sin-permiso');
+    await checkA11y(page, '/sin-permiso');
 
     await page.getByRole('link', { name: 'Ir a mi inicio' }).click();
     await expect(page).toHaveURL(/\/inicio$/);

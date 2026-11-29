@@ -1,10 +1,25 @@
-node_modules/
-dist/
-coverage/
-test/
-.git/
-.env
-.env.*
-*.log*
-Dockerfile*
-.dockerignore
+# Copia de backend/Dockerfile.dockerignore, por si se construye con el builder clásico desde
+# backend/ (BuildKit usa el otro archivo). Contexto de backend/Dockerfile: la raíz del monorepo. Solo entran los package.json, el
+# package-lock.json y el código del backend.
+**/node_modules
+**/dist
+**/dist-worker
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!.env.example
+.git
+.github
+.claude
+.agents
+.specify
+docs
+specs
+tests
+frontend/*
+!frontend/package.json
+backend/test
+backend/**/*.spec.ts
+backend/scripts
+*.md

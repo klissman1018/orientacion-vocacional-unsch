@@ -1,22 +1,28 @@
 # Entorno local de desarrollo.
 #   docker compose up -d                     -> PostgreSQL 16 (:5432) y Redis 7 (:6379)
 #   docker compose --profile replicas up -d  -> además 2 réplicas de la API detrás de nginx (:8080)
-# El perfil "replicas" necesita backend/Dockerfile (T157) y docker/nginx-replicas.conf (T158).
+# El perfil "replicas" usa backend/Dockerfile y docker/nginx-replicas.conf.
 name: orientacion
 
 x-api-replica: &api-replica
   build:
-    context: ./backend
-    dockerfile: Dockerfile
+    # La raíz del monorepo: `npm ci` necesita el package-lock.json de los workspaces.
+    context: .
+    dockerfile: backend/Dockerfile
   image: orientacion-api:local
   profiles: [replicas]
   env_file: .env
+  # Las variables REPLICAS_* permiten apuntar las réplicas a otra base (por ejemplo, la de la
+  # prueba de carga en el PostgreSQL de pruebas) sin tocar la de desarrollo. Ver quickstart §4.
   environment:
-    NODE_ENV: ${NODE_ENV:-development}
+    NODE_ENV: ${REPLICAS_NODE_ENV:-development}
     PORT: '3000'
-    DATABASE_URL: postgresql://orientacion:orientacion@postgres:5432/orientacion?schema=public&connection_limit=10
-    REDIS_URL: redis://redis:6379
-    TRUST_PROXY_HOPS: '1'
+    DATABASE_URL: ${REPLICAS_DATABASE_URL:-postgresql://orientacion:orientacion@postgres:5432/orientacion?schema=public&connection_limit=10}
+    REDIS_URL: ${REPLICAS_REDIS_URL:-redis://redis:6379}
+    TRUST_PROXY_HOPS: ${REPLICAS_TRUST_PROXY_HOPS:-1}
+    LOGIN_LOCK_DISABLED: ${REPLICAS_LOGIN_LOCK_DISABLED:-false}
+  extra_hosts:
+    - 'host.docker.internal:host-gateway'
   depends_on:
     postgres:
       condition: service_healthy

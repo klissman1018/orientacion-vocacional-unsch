@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router';
 import { BarraPasos } from '../../../shared/ui/BarraPasos';
 import { RegistroProvider } from './contexto';
@@ -12,11 +12,18 @@ const PASOS: Record<string, { numero: number; volver: string }> = {
 
 /**
  * Los 3 pasos del registro: cabecera con "Volver" y la barra de avance. Al cambiar de paso, el
- * foco va al `<h1>` para que los lectores de pantalla anuncien la nueva pantalla.
+ * foco va al `<h1>` para que los lectores de pantalla anuncien la nueva pantalla, y el paso nuevo
+ * entra deslizándose desde el lado hacia el que se avanza (o desde la izquierda al volver).
  */
 export function RegistroLayout() {
   const { pathname } = useLocation();
   const paso = PASOS[pathname] ?? PASOS['/registro/rol'];
+  // Dirección del último cambio: se calcula al renderizar, comparando con el paso anterior.
+  const anterior = useRef(paso.numero);
+  const direccion = paso.numero < anterior.current ? 'atras' : 'adelante';
+  useEffect(() => {
+    anterior.current = paso.numero;
+  }, [paso.numero]);
 
   useEffect(() => {
     const titulo = document.querySelector<HTMLElement>('main h1');
@@ -38,7 +45,10 @@ export function RegistroLayout() {
             <BarraPasos paso={paso.numero} total={3} />
           </div>
         </div>
-        <Outlet />
+        {/* `key`: cada paso es un elemento nuevo y su animación de entrada se reproduce. */}
+        <div key={pathname} className={estilos.transicion} data-direccion={direccion}>
+          <Outlet />
+        </div>
       </div>
     </RegistroProvider>
   );

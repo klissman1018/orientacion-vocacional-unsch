@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { ingresarDesdeLaPantalla, sembrarPostulante, sinViolacionesGraves } from './utilidades';
+import { ingresarDesdeLaPantalla, sembrarPostulante } from './utilidades';
+import { checkA11y } from './utils/a11y';
 
 test.describe('Completar y editar el perfil', () => {
   test('guardar solo los nombres, volver y ver a Wari saludar con el nombre; luego pasar a estudiante', async ({
@@ -16,7 +17,7 @@ test.describe('Completar y editar el perfil', () => {
     await page.getByRole('link', { name: /completar mi perfil/i }).click();
     await expect(page).toHaveURL(/\/perfil$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Mi perfil' })).toBeVisible();
-    await sinViolacionesGraves(page, '/perfil');
+    await checkA11y(page, '/perfil');
 
     // Guardado parcial: solo "Sobre ti".
     const sobreTi = page.getByRole('region', { name: 'Sobre ti' });
@@ -46,7 +47,7 @@ test.describe('Completar y editar el perfil', () => {
     await expect(dialogo).toBeVisible();
     await dialogo.getByLabel('Carrera').selectOption({ index: 1 });
     await dialogo.getByLabel('Ciclo').fill('1');
-    await sinViolacionesGraves(page, 'diálogo para pasar a estudiante');
+    await checkA11y(page, 'diálogo para pasar a estudiante');
     await dialogo.getByRole('button', { name: /confirmar/i }).click();
 
     await expect(dialogo.getByText(/ya eres estudiante/i)).toBeVisible();

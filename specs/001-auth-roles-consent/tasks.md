@@ -540,36 +540,36 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 **Purpose**: rendimiento, contenedor, accesibilidad, pulido visual, documentación y validación final.
 
-- [ ] T156 [P] Escribir `tests/k6/auth.js`:
+- [x] T156 [P] Escribir `tests/k6/auth.js`:
   - escenario `ramping-vus` hasta 500, con `setup` que crea usuarios;
   - flujos: registro, inicio de sesión, `GET /auth/sesion`, refresh y `PUT /auth/password`;
   - umbrales: p95 < 1000 ms con las etiquetas `endpoint:registro`, `endpoint:login` y `endpoint:password`, y p95 < 500 ms con `endpoint:sesion` y `endpoint:refresh` (constitución v1.1.0, principio IV); `http_req_failed` < 1 %.
   - Añadir el perfil `loadtest` (`LOGIN_LOCK_DISABLED=true`) documentado en el encabezado del script.
-- [ ] T157 [P] Crear `backend/Dockerfile`:
+- [x] T157 [P] Crear `backend/Dockerfile`:
   - *multi-stage* sobre `node:22-bookworm-slim` (`npm ci` del workspace, `prisma generate`, `nest build`);
   - imagen final sin root con `USER node`, `ENV UV_THREADPOOL_SIZE=8` y `HEALTHCHECK` contra `/health`;
   - `CMD ["node","dist/main.js"]`, documentando `node dist/worker.js` para el servicio worker.
   - Añadir `backend/.dockerignore`.
-- [ ] T158 [P] Crear `docker/nginx-replicas.conf` (*upstream* con 2 réplicas de la API y `proxy_set_header X-Forwarded-For`) y comprobar con `docker compose --profile replicas up` que la sesión, el bloqueo y el rate limiting funcionan entre réplicas: un login en la réplica A, el refresh en la B y los 5 fallos repartidos entre ambas producen el bloqueo.
-- [ ] T159 Aplicar el pulido visual y de movimiento con los skills `frontend-design` y `emil-design-eng`:
+- [x] T158 [P] Crear `docker/nginx-replicas.conf` (*upstream* con 2 réplicas de la API y `proxy_set_header X-Forwarded-For`) y comprobar con `docker compose --profile replicas up` que la sesión, el bloqueo y el rate limiting funcionan entre réplicas: un login en la réplica A, el refresh en la B y los 5 fallos repartidos entre ambas producen el bloqueo.
+- [x] T159 Aplicar el pulido visual y de movimiento con los skills `frontend-design` y `emil-design-eng`:
   - presión de botones (`translateY(3px)`, 100–150 ms);
   - transición entre pasos del registro (deslizar con *ease-out* `cubic-bezier(0.23,1,0.32,1)` en 200–300 ms);
   - rebote de Wari al celebrar el cambio de rol;
   - solo `transform` y `opacity`, y `prefers-reduced-motion` respetado, en `frontend/src/shared/ui/**` y `frontend/src/features/auth/registro/**`.
-- [ ] T160 Revisar la accesibilidad de todas las rutas de [contracts/ui-rutas.md](./contracts/ui-rutas.md) (un `<h1>`, orden del foco, foco en el primer error, contraste AA, áreas táctiles ≥ 44 px) y añadir `checkA11y` con `@axe-core/playwright` en `frontend/e2e/utils/a11y.ts`, usado por todas las pruebas E2E. Registrar en `specs/001-auth-roles-consent/quickstart.md` los resultados de Lighthouse (≥ 90) en `/`, `/registro/datos`, `/ingresar` y `/perfil` (SC-010).
-- [ ] T161 [P] Revisar que `/api/docs` coincide con [contracts/api-v1.md](./contracts/api-v1.md) (`@ApiTags`, `@ApiResponse` con cada `code`, esquema de Problem Details y cookie `rt` documentada) en todos los controladores.
-- [ ] T162 [P] Actualizar `docs/03-modelo-datos.md` §3.2 con los cambios de F01 de [data-model.md](./data-model.md): estados de la cuenta, `email` admite `NULL`, `documentos_legales`, campos nuevos en `refresh_tokens`, `consentimientos` y `auditoria`.
-- [ ] T163 [P] Crear `README.md` en la raíz: descripción, requisitos, arranque rápido (enlace a `specs/001-auth-roles-consent/quickstart.md`), scripts, estructura del monorepo y enlaces a la constitución y a docs/.
-- [ ] T164 Ejecutar `npm run test:unit -w backend -- --coverage` y añadir las pruebas que falten hasta superar el 70 % en `domain/` y `application/`; ejecutar `npm run lint` sin advertencias.
-- [ ] T165 Hacer la revisión de seguridad final:
+- [x] T160 Revisar la accesibilidad de todas las rutas de [contracts/ui-rutas.md](./contracts/ui-rutas.md) (un `<h1>`, orden del foco, foco en el primer error, contraste AA, áreas táctiles ≥ 44 px) y añadir `checkA11y` con `@axe-core/playwright` en `frontend/e2e/utils/a11y.ts`, usado por todas las pruebas E2E. Registrar en `specs/001-auth-roles-consent/quickstart.md` los resultados de Lighthouse (≥ 90) en `/`, `/registro/datos`, `/ingresar` y `/perfil` (SC-010).
+- [x] T161 [P] Revisar que `/api/docs` coincide con [contracts/api-v1.md](./contracts/api-v1.md) (`@ApiTags`, `@ApiResponse` con cada `code`, esquema de Problem Details y cookie `rt` documentada) en todos los controladores.
+- [x] T162 [P] Actualizar `docs/03-modelo-datos.md` §3.2 con los cambios de F01 de [data-model.md](./data-model.md): estados de la cuenta, `email` admite `NULL`, `documentos_legales`, campos nuevos en `refresh_tokens`, `consentimientos` y `auditoria`.
+- [x] T163 [P] Crear `README.md` en la raíz: descripción, requisitos, arranque rápido (enlace a `specs/001-auth-roles-consent/quickstart.md`), scripts, estructura del monorepo y enlaces a la constitución y a docs/.
+- [x] T164 Ejecutar `npm run test:unit -w backend -- --coverage` y añadir las pruebas que falten hasta superar el 70 % en `domain/` y `application/`; ejecutar `npm run lint` sin advertencias.
+- [x] T165 Hacer la revisión de seguridad final:
   - ningún log ni respuesta contiene `password_hash`, el refresh token ni un correo ajeno;
   - cookie `rt` con todos sus atributos;
   - `helmet` activo y CORS sin `*`;
   - `LOGIN_LOCK_DISABLED` imposible en producción;
   - `/metrics` protegido y Swagger desactivado en producción.
   - Corregir lo que aparezca en `backend/src/**`.
-- [ ] T166 Hacer una sesión de usabilidad con 5 a 8 jóvenes (postulantes de 14 a 18 años de colegios de Ayacucho, con la autorización de su tutor si son menores) usando sus propios celulares. Tareas: registrarse, completar el perfil y cerrar y volver a abrir sesión. Medir el tiempo de registro y si lo completan al primer intento sin ayuda (SC-001, SC-002), y anotar las dificultades. Registrar los resultados sin datos personales (solo un código por participante) y las mejoras propuestas en `specs/001-auth-roles-consent/checklists/usabilidad-f01.md`.
-- [ ] T167 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`, incluida la verificación de la lista de carreras contra el prospecto vigente de la UNSCH (poner `CARRERAS_VERIFICADAS = true` cuando coincida).
+- [ ] T166 ⏳ **Pendiente: requiere personas reales** (protocolo y plantilla listos en `checklists/usabilidad-f01.md`). Hacer una sesión de usabilidad con 5 a 8 jóvenes (postulantes de 14 a 18 años de colegios de Ayacucho, con la autorización de su tutor si son menores) usando sus propios celulares. Tareas: registrarse, completar el perfil y cerrar y volver a abrir sesión. Medir el tiempo de registro y si lo completan al primer intento sin ayuda (SC-001, SC-002), y anotar las dificultades. Registrar los resultados sin datos personales (solo un código por participante) y las mejoras propuestas en `specs/001-auth-roles-consent/checklists/usabilidad-f01.md`.
+- [x] T167 Ejecutar la validación completa de [quickstart.md](./quickstart.md) (secciones 1–5, filas 1 a 15 de la tabla manual) y registrar el resultado y las desviaciones en `specs/001-auth-roles-consent/checklists/validacion-f01.md`, incluida la verificación de la lista de carreras contra el prospecto vigente de la UNSCH (poner `CARRERAS_VERIFICADAS = true` cuando coincida).
 
 ---
 

@@ -1,10 +1,6 @@
 import { expect, test } from '@playwright/test';
-import {
-  ingresarDesdeLaPantalla,
-  PASSWORD_E2E as PASSWORD,
-  sembrarPostulante,
-  sinViolacionesGraves,
-} from './utilidades';
+import { ingresarDesdeLaPantalla, PASSWORD_E2E as PASSWORD, sembrarPostulante } from './utilidades';
+import { checkA11y } from './utils/a11y';
 
 test.describe('Inicio y cierre de sesión', () => {
   let email: string;
@@ -16,7 +12,7 @@ test.describe('Inicio y cierre de sesión', () => {
   test('ingresar, recargar sin perder la sesión y cerrarla desde /cuenta', async ({ page }) => {
     await page.goto('/ingresar');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await sinViolacionesGraves(page, '/ingresar');
+    await checkA11y(page, '/ingresar');
 
     await ingresarDesdeLaPantalla(page, email, PASSWORD);
 
@@ -31,7 +27,7 @@ test.describe('Inicio y cierre de sesión', () => {
     await page.getByRole('link', { name: 'Cuenta' }).click();
     await expect(page).toHaveURL(/\/cuenta$/);
     await expect(page.getByText(email)).toBeVisible();
-    await sinViolacionesGraves(page, '/cuenta');
+    await checkA11y(page, '/cuenta');
 
     await page.getByRole('button', { name: /cerrar sesión/i }).click();
     await expect(page).toHaveURL(/\/ingresar$/);

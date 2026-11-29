@@ -1,9 +1,6 @@
 import { expect, type Page, request, test } from '@playwright/test';
-import {
-  crearAdministradorDePrueba,
-  ingresarDesdeLaPantalla,
-  sinViolacionesGraves,
-} from './utilidades';
+import { crearAdministradorDePrueba, ingresarDesdeLaPantalla } from './utilidades';
+import { checkA11y } from './utils/a11y';
 
 const TEMPORAL = 'Temporal2026';
 const NUEVA = 'AdminNueva2026';
@@ -19,6 +16,7 @@ async function aceptarDocumentos(page: Page) {
     'Antes de empezar, lee y acepta',
   );
   await expect(page.getByText(/actualizamos nuestras reglas/i)).toHaveCount(0);
+  await checkA11y(page, '/aceptar-documentos');
   await page.getByRole('checkbox', { name: /términos de uso/i }).check();
   await page.getByRole('checkbox', { name: /política de privacidad/i }).check();
   await page.getByRole('button', { name: /aceptar y continuar/i }).click();
@@ -38,18 +36,19 @@ test.describe('Gestión de usuarios por el administrador (celular)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       'Por seguridad, cambia tu contraseña',
     );
+    await checkA11y(page, '/cambiar-contrasena (obligatorio)');
     await page.getByLabel('Contraseña que te dieron').fill(TEMPORAL);
     await page.getByLabel('Contraseña nueva').fill(NUEVA);
     await page.getByRole('button', { name: /^guardar$/i }).click();
     await aceptarDocumentos(page);
     await expect(page).toHaveURL(/\/admin\/usuarios$/);
     await expect(page.getByRole('heading', { level: 1, name: 'Usuarios' })).toBeVisible();
-    await sinViolacionesGraves(page, '/admin/usuarios');
+    await checkA11y(page, '/admin/usuarios');
 
     // Crear un orientador.
     await page.getByRole('link', { name: /crear cuenta/i }).click();
     await expect(page).toHaveURL(/\/admin\/usuarios\/nuevo$/);
-    await sinViolacionesGraves(page, '/admin/usuarios/nuevo');
+    await checkA11y(page, '/admin/usuarios/nuevo');
     const correoOrientador = `e2e-orientador-${Date.now()}@prueba.local`;
     await page.getByRole('radio', { name: /orientador/i }).check();
     await page.getByLabel('Correo').fill(correoOrientador);
@@ -68,7 +67,7 @@ test.describe('Gestión de usuarios por el administrador (celular)', () => {
     await expect(fila).toContainText('Activa');
     await fila.getByRole('button', { name: /suspender/i }).click();
     const confirmar = page.getByRole('dialog', { name: /suspender/i });
-    await sinViolacionesGraves(page, 'diálogo de suspensión');
+    await checkA11y(page, 'diálogo de suspensión');
     await confirmar.getByRole('button', { name: /sí, suspender/i }).click();
     await expect(fila).toContainText('Suspendida');
 
@@ -110,6 +109,6 @@ test.describe('Gestión de usuarios por el administrador (PC)', () => {
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(desborda).toBe(false);
-    await sinViolacionesGraves(page, '/admin/usuarios en PC');
+    await checkA11y(page, '/admin/usuarios en PC');
   });
 });

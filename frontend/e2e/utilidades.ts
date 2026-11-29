@@ -1,7 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, request } from '@playwright/test';
+import { DIRECTORIO_BACKEND, entornoBackendE2E } from './entorno';
 
 /** Año en Lima, como el backend: así las pruebas no caducan cuando cambie el año. */
 export const ANIO = Number(
@@ -11,20 +10,6 @@ export const ANIO = Number(
 );
 
 export const PASSWORD_E2E = 'clave1234';
-
-/** axe sin violaciones `serious` ni `critical` (WCAG 2.1 AA). */
-export async function sinViolacionesGraves(page: Page, pantalla: string) {
-  const resultado = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const graves = resultado.violations.filter(
-    (v) => v.impact === 'serious' || v.impact === 'critical',
-  );
-  expect(
-    graves.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`),
-    `Violaciones de accesibilidad en ${pantalla}`,
-  ).toEqual([]);
-}
 
 /**
  * Siembra un postulante adulto con la API de registro (el seed solo crea al administrador, que
@@ -67,18 +52,24 @@ export async function ingresarDesdeLaPantalla(page: Page, email: string, passwor
 }
 
 /**
- * Crea un administrador de prueba en la base local con `backend/scripts/crear-admin-e2e.ts`
- * (nunca se usa el administrador inicial de la persona). Devuelve su correo.
+ * Crea un administrador de prueba en la base E2E con `backend/scripts/crear-admin-e2e.ts`
+ * (nunca en la base de desarrollo ni con el administrador inicial). Devuelve su correo.
  */
-export function crearAdministradorDePrueba(password: string, debeCambiar = true): string {
-  const email = `e2e-admin-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.local`;
+export function crearAdministradorDePrueba(
+  password: string,
+  debeCambiar = true,
+  rol: 'administrador' | 'orientador' = 'administrador',
+): string {
+  const email = `e2e-${rol}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@prueba.local`;
   const argumentos = ['tsx', 'scripts/crear-admin-e2e.ts', email, password];
   if (!debeCambiar) argumentos.push('--sin-cambio');
+  if (rol === 'orientador') argumentos.push('--orientador');
   const resultado = spawnSync('npx', argumentos, {
-    cwd: fileURLToPath(new URL('../../backend/', import.meta.url)),
+    cwd: DIRECTORIO_BACKEND,
+    env: entornoBackendE2E(),
     encoding: 'utf8',
     shell: process.platform === 'win32',
   });
-  if (resultado.status !== 0) throw new Error(`No se creó el administrador: ${resultado.stderr}`);
+  if (resultado.status !== 0) throw new Error(`No se creó la cuenta: ${resultado.stderr}`);
   return email;
 }

@@ -20,6 +20,7 @@ import { Configuracion } from '../../../shared/config/configuracion';
 import { CancelarEliminacionService } from '../application/cancelar-eliminacion.service';
 import type { Sesion } from '../application/sesion.service';
 import { SolicitarEliminacionService } from '../application/solicitar-eliminacion.service';
+import { COOKIE_BORRADA, COOKIE_RT } from './dto/cookie-rt';
 import { SesionDto } from './dto/sesion.dto';
 import { EliminacionSolicitadaDto, SolicitarEliminacionDto } from './dto/solicitar-eliminacion.dto';
 
@@ -38,7 +39,11 @@ export class CuentaController {
   @Post()
   @Roles(...TODOS_LOS_ROLES)
   @HttpCode(HttpStatus.ACCEPTED)
-  @ApiAcceptedResponse({ type: EliminacionSolicitadaDto, description: 'Cookie `rt` borrada' })
+  @ApiAcceptedResponse({
+    type: EliminacionSolicitadaDto,
+    description: 'Cookie `rt` borrada',
+    headers: COOKIE_BORRADA,
+  })
   @ApiUnprocessableEntityResponse({ description: 'password_actual_incorrecta · validacion' })
   @ApiConflictResponse({ description: 'ultimo_administrador' })
   async solicitar(
@@ -57,7 +62,11 @@ export class CuentaController {
   @PermitirScope('cancelar_eliminacion')
   @PermitirPendientes()
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: SesionDto, description: 'Sesión normal; cookie `rt` en Set-Cookie' })
+  @ApiOkResponse({
+    type: SesionDto,
+    description: 'Sesión normal; cookie `rt` en Set-Cookie',
+    headers: COOKIE_RT,
+  })
   @ApiConflictResponse({ description: 'eliminacion_no_pendiente' })
   async cancelar(
     @UsuarioActual() usuario: UsuarioActualDto,

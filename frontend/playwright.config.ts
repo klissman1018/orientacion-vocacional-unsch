@@ -1,14 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
+import { entornoBackendE2E, PUERTO_API_E2E, PUERTO_PREVIEW_E2E } from './e2e/entorno';
 
-const PUERTO_PREVIEW = 4173;
-const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PUERTO_PREVIEW}`;
+const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PUERTO_PREVIEW_E2E}`;
 
 /**
  * E2E en un celular (Pixel 7, Chromium). Levanta la API compilada y el build de Vite con
  * `vite preview`, que reenvía /api a la API para mantener el mismo origen (research R-05).
+ * Usan su propia base (`orientacion_e2e`, ver e2e/entorno.ts), que se prepara al empezar y se
+ * vacía al terminar: nunca escriben en la base de desarrollo.
  */
 export default defineConfig({
   testDir: './e2e',
+  // La base E2E se prepara en el comando de la API (abajo) y se vacía al terminar.
+  globalTeardown: './e2e/limpiar-bd.ts',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -23,14 +27,19 @@ export default defineConfig({
   projects: [{ name: 'Pixel 7', use: { ...devices['Pixel 7'] } }],
   webServer: [
     {
-      command: 'npm run start:prod -w backend',
+      command: 'npx tsx frontend/e2e/preparar-bd-cli.ts && npm run start:prod -w backend',
       cwd: '..',
-      url: 'http://localhost:3000/health',
+      env: entornoBackendE2E() as Record<string, string>,
+      url: `http://localhost:${PUERTO_API_E2E}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },
     {
-      command: `npm run preview -- --port ${PUERTO_PREVIEW}`,
+      command: `npm run preview -- --port ${PUERTO_PREVIEW_E2E}`,
+      env: { ...process.env, API_PROXY_TARGET: `http://localhost:${PUERTO_API_E2E}` } as Record<
+        string,
+        string
+      >,
       url: BASE_URL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

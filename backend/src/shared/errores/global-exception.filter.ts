@@ -11,6 +11,7 @@ import { ThrottlerException } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { reportarError } from '../observabilidad/sentry';
 import { CodigoError, DEFINICION_ERRORES } from './codigos';
+import { errorSeguro } from './error-seguro';
 import { type ErrorDeCampo, ProblemaException } from './problema.exception';
 
 /** Cuerpo `application/problem+json` (RFC 9457) con las extensiones del contrato. */
@@ -125,11 +126,13 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const requestId = typeof req.id === 'string' ? req.id : undefined;
 
     if (resuelto.status >= 500) {
+      // Sin los argumentos de la consulta que Prisma pone en sus mensajes (T165).
+      const seguro = errorSeguro(error);
       this.logger.error(
-        { err: error, requestId, code: resuelto.codigo },
-        error instanceof Error ? error.stack : String(error),
+        { err: seguro, requestId, code: resuelto.codigo },
+        seguro instanceof Error ? seguro.stack : String(seguro),
       );
-      if (resuelto.codigo === CodigoError.ErrorInterno) reportarError(error, { requestId });
+      if (resuelto.codigo === CodigoError.ErrorInterno) reportarError(seguro, { requestId });
     }
 
     if (res.headersSent) return;

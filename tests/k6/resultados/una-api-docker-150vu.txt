@@ -1,0 +1,63 @@
+
+
+  █ THRESHOLDS 
+
+    checks
+    ✓ 'rate>0.99' rate=100.00%
+
+    http_req_duration{endpoint:login}
+    ✓ 'p(95)<1000' p(95)=838.67ms
+
+    http_req_duration{endpoint:password}
+    ✗ 'p(95)<1000' p(95)=2.74s
+
+    http_req_duration{endpoint:refresh}
+    ✓ 'p(95)<500' p(95)=35.83ms
+
+    http_req_duration{endpoint:registro}
+    ✗ 'p(95)<1000' p(95)=1.98s
+
+    http_req_duration{endpoint:sesion}
+    ✓ 'p(95)<500' p(95)=18.84ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 18801   88.899533/s
+    checks_succeeded...: 100.00% 18801 out of 18801
+    checks_failed......: 0.00%   0 out of 18801
+
+    ✓ login 200
+    ✓ sesion 200
+    ✓ refresh 200
+    ✓ logout 204
+    ✓ registro 201
+    ✓ password 204
+
+    HTTP
+    http_req_duration..............: avg=301.28ms med=17.55ms p(90)=810.47ms p(95)=1.91s    max=2.94s   
+      { endpoint:login }...........: avg=611.4ms  med=694.9ms p(90)=813.6ms  p(95)=838.67ms max=944.17ms
+      { endpoint:password }........: avg=2.03s    med=2.34s   p(90)=2.68s    p(95)=2.74s    max=2.94s   
+      { endpoint:refresh }.........: avg=26.88ms  med=25.91ms p(90)=31.63ms  p(95)=35.83ms  max=106.01ms
+      { endpoint:registro }........: avg=1.38s    med=1.67s   p(90)=1.93s    p(95)=1.98s    max=2.18s   
+      { endpoint:sesion }..........: avg=13.88ms  med=13.19ms p(90)=16.46ms  p(95)=18.84ms  max=88.11ms 
+      { expected_response:true }...: avg=301.28ms med=17.55ms p(90)=810.47ms p(95)=1.91s    max=2.94s   
+    http_req_failed................: 0.00%  0 out of 18952
+    http_reqs......................: 18952  89.613529/s
+
+    EXECUTION
+    iteration_duration.............: avg=7.26s    med=5.95s   p(90)=9.48s    p(95)=11.78s   max=12.91s  
+    iterations.....................: 3372   15.944323/s
+    vus............................: 2      min=0          max=150
+    vus_max........................: 150    min=150        max=150
+
+    NETWORK
+    data_received..................: 33 MB  157 kB/s
+    data_sent......................: 9.5 MB 45 kB/s
+
+
+
+time="2026-11-29T16:03:10Z" level=error msg="thresholds on metrics 'http_req_duration{endpoint:password}, http_req_duration{endpoint:registro}' have been crossed"

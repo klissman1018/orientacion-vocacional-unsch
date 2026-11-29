@@ -195,6 +195,31 @@ const CLAVES: readonly (keyof Configuracion)[] = [
   'WORKER_HEALTH_PORT',
 ];
 
+/**
+ * Combinaciones peligrosas que la API se niega a aceptar (revisión de seguridad, T165):
+ * - el bloqueo por intentos solo se desactiva en la prueba de carga;
+ * - en producción, la cookie del refresh siempre es Secure y CORS tiene orígenes explícitos;
+ * - CORS nunca acepta `*` (con credenciales, cualquier sitio podría leer las respuestas).
+ */
+function reglasDeSeguridad(config: Configuracion): string[] {
+  const mensajes: string[] = [];
+  if (config.LOGIN_LOCK_DISABLED && config.NODE_ENV !== 'loadtest') {
+    mensajes.push(
+      `LOGIN_LOCK_DISABLED=true solo se permite con NODE_ENV=loadtest (está prohibido con NODE_ENV=${config.NODE_ENV})`,
+    );
+  }
+  if (Array.isArray(config.CORS_ORIGINS) && config.CORS_ORIGINS.includes('*')) {
+    mensajes.push('CORS_ORIGINS no puede contener "*": indica los orígenes uno por uno');
+  }
+  if (config.esProduccion) {
+    if (!config.COOKIE_SECURE) mensajes.push('COOKIE_SECURE=false está prohibido en producción');
+    if (!config.CORS_ORIGINS?.length) {
+      mensajes.push('CORS_ORIGINS es obligatorio en producción');
+    }
+  }
+  return mensajes;
+}
+
 /** Valida un objeto de entorno y devuelve la configuración tipada; lanza un error con todos los fallos. */
 export function validarConfiguracion(entorno: Record<string, unknown>): Configuracion {
   // Solo se toman las claves declaradas. Un valor vacío usa el valor por defecto, salvo en las
@@ -211,9 +236,7 @@ export function validarConfiguracion(entorno: Record<string, unknown>): Configur
   const errores = validateSync(config, { whitelist: true });
   const mensajes = errores.flatMap((e) => Object.values(e.constraints ?? {}));
 
-  if (config.LOGIN_LOCK_DISABLED && config.NODE_ENV === 'production') {
-    mensajes.push('LOGIN_LOCK_DISABLED=true está prohibido con NODE_ENV=production');
-  }
+  mensajes.push(...reglasDeSeguridad(config));
 
   if (mensajes.length > 0) {
     throw new Error(`Configuración inválida:\n- ${mensajes.join('\n- ')}`);

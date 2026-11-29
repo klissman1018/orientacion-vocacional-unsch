@@ -4,8 +4,8 @@ import {
   ingresarDesdeLaPantalla,
   PASSWORD_E2E as PASSWORD,
   sembrarPostulante,
-  sinViolacionesGraves,
 } from './utilidades';
+import { checkA11y } from './utils/a11y';
 
 /**
  * US6 en el celular: pedir la eliminación desde "Mi cuenta", despedirse, volver a ingresar dentro
@@ -29,7 +29,7 @@ test.describe('Eliminación de la cuenta (celular)', () => {
 
     await expect(page).toHaveURL(/\/cuenta\/eliminar$/);
     await expect(page.getByText(/tienes 7 días para arrepentirte/i)).toBeVisible();
-    await sinViolacionesGraves(page, '/cuenta/eliminar');
+    await checkA11y(page, '/cuenta/eliminar');
 
     // Contraseña incorrecta: se marca el campo y la cuenta sigue igual.
     await page.getByLabel('Tu contraseña').fill('otraclave9');
@@ -45,13 +45,13 @@ test.describe('Eliminación de la cuenta (celular)', () => {
     await page.getByRole('button', { name: /^eliminar mi cuenta$/i }).click();
     const dialogo = page.getByRole('dialog');
     await expect(dialogo.getByText(/¿seguro que quieres eliminar tu cuenta\?/i)).toBeVisible();
-    await sinViolacionesGraves(page, 'confirmación de la eliminación');
+    await checkA11y(page, 'confirmación de la eliminación');
     await dialogo.getByRole('button', { name: /sí, eliminar mi cuenta/i }).click();
 
     const despedida = page.getByRole('heading', { level: 1 });
     await expect(despedida).toContainText('Tu cuenta se eliminará el');
     await expect(despedida).toContainText(String(ANIO));
-    await sinViolacionesGraves(page, 'despedida');
+    await checkA11y(page, 'despedida');
     await page.getByRole('button', { name: /ir al inicio/i }).click();
     await expect(page).toHaveURL(/\/$/);
 
@@ -84,7 +84,7 @@ test.describe('Eliminación de la cuenta (celular)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       'Tu cuenta se eliminará el',
     );
-    await sinViolacionesGraves(page, '/cancelar-eliminacion');
+    await checkA11y(page, '/cancelar-eliminacion');
 
     // Con el token restringido no se puede usar el resto de la app.
     await page.goto('/perfil');
