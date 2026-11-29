@@ -31,5 +31,19 @@
     "prettier": "^3.10.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.74.0"
+  },
+  "allowScripts": {
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "bcrypt@6.0.0": true,
+    "esbuild@0.28.2": true,
+    "@scarf/scarf": false,
+    "msgpackr-extract@3.0.7": true,
+    "@parcel/watcher": false
+  },
+  "overrides": {
+    "effect": "^3.22.5",
+    "deepmerge-ts": "^8"
   }
 }
