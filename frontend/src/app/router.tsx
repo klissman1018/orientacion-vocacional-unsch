@@ -100,7 +100,12 @@ export const rutas: RouteObject[] = [
               return { Component: () => <DocumentoLegal tipo="privacidad" /> };
             },
           },
-          // `/ingresar` (US2).
+          {
+            path: 'ingresar',
+            lazy: async () => ({
+              Component: (await import('../features/auth/Ingresar')).Ingresar,
+            }),
+          },
           { path: '*', element: <NoEncontrado /> },
         ],
       },
@@ -118,7 +123,14 @@ export const rutas: RouteObject[] = [
               Component: (await import('../features/legal/AceptarDocumentos')).AceptarDocumentos,
             }),
           },
-          // `/cambiar-contrasena` (US2) y `/cancelar-eliminacion` (US6).
+          {
+            // También es el cambio obligatorio del primer ingreso (R-14): aquí no hay navegación.
+            path: 'cambiar-contrasena',
+            lazy: async () => ({
+              Component: (await import('../features/auth/CambiarContrasena')).CambiarContrasena,
+            }),
+          },
+          // `/cancelar-eliminacion` (US6).
         ],
       },
       {
@@ -134,7 +146,13 @@ export const rutas: RouteObject[] = [
               Component: (await import('../features/inicio/InicioUsuario')).InicioUsuario,
             }),
           },
-          // `/perfil` (US4) y `/cuenta` (US2).
+          {
+            path: 'cuenta',
+            lazy: async () => ({
+              Component: (await import('../features/cuenta/MiCuenta')).MiCuenta,
+            }),
+          },
+          // `/perfil` (US4).
         ],
       },
       {

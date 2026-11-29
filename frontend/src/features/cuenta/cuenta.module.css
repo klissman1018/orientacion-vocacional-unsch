@@ -1,0 +1,66 @@
+.cuenta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-bloque);
+  padding-top: var(--espacio-12);
+}
+
+.titulo {
+  font: var(--texto-h1);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  padding: var(--espacio-16) var(--espacio-18);
+  border: var(--borde-ancho) solid var(--borde);
+  border-bottom: var(--profundidad) solid var(--borde);
+  border-radius: var(--radio-tarjeta);
+  background: var(--fondo);
+}
+
+.subtitulo {
+  font: var(--texto-h2);
+}
+
+.datos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+  margin: 0;
+}
+
+.datos dt {
+  font: var(--texto-etiqueta);
+  letter-spacing: var(--espaciado-etiqueta);
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+
+.datos dd {
+  margin: 0;
+}
+
+/* Un correo largo no debe desbordar la tarjeta en el celular. */
+.correo {
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.enlaces {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.enlaces a {
+  display: flex;
+  align-items: center;
+  min-height: var(--area-tactil);
+  color: var(--naranja-texto);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}

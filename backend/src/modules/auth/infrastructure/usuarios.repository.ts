@@ -52,4 +52,17 @@ export class UsuariosRepository {
   buscarPorId(id: string): Promise<UsuarioConPerfil | null> {
     return this.prisma.usuario.findUnique({ where: { id }, include: INCLUIR });
   }
+
+  /** `ultimo_acceso = now()` tras un inicio de sesión exitoso. */
+  async registrarAcceso(id: string): Promise<void> {
+    await this.prisma.usuario.update({ where: { id }, data: { ultimoAcceso: new Date() } });
+  }
+
+  /** Nuevo hash de contraseña; apaga `debe_cambiar_password`. */
+  async actualizarPassword(cliente: Cliente, id: string, passwordHash: string): Promise<void> {
+    await cliente.usuario.update({
+      where: { id },
+      data: { passwordHash, debeCambiarPassword: false },
+    });
+  }
 }

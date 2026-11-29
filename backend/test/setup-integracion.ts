@@ -12,6 +12,8 @@ export const ENTORNO_PRUEBAS: Record<string, string> = {
   COOKIE_SECURE: 'false',
   BCRYPT_COST: '4',
   CORS_ORIGINS: 'http://localhost:5173',
+  // Las pruebas simulan clientes de distintas IP con X-Forwarded-For (un proxy delante).
+  TRUST_PROXY_HOPS: '1',
   UNIVERSIDAD_POR_DEFECTO: 'unsch',
   SENTRY_DSN: '',
   METRICS_TOKEN: '',

@@ -257,8 +257,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T092 [P] [US2] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-intentos.spec.ts`: par correo + IP con 5 fallos → bloqueo de 900 s; IP con 20 fallos en total → bloqueo de 900 s; correo con 50 fallos en 3600 s → `retrasoMs = 2000` y `alerta = true`, sin bloqueo; un éxito reinicia el par y conserva el contador por correo.
-- [ ] T093 [P] [US2] Escribir la prueba de integración `backend/test/login.e2e-spec.ts`:
+- [x] T092 [P] [US2] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-intentos.spec.ts`: par correo + IP con 5 fallos → bloqueo de 900 s; IP con 20 fallos en total → bloqueo de 900 s; correo con 50 fallos en 3600 s → `retrasoMs = 2000` y `alerta = true`, sin bloqueo; un éxito reinicia el par y conserva el contador por correo.
+- [x] T093 [P] [US2] Escribir la prueba de integración `backend/test/login.e2e-spec.ts`:
   - **Credenciales:**
     - correctas → 200 con `SesionDto` y cookie, y se actualiza `ultimo_acceso`;
     - correo inexistente y contraseña incorrecta → 401 `credenciales_invalidas` con un cuerpo idéntico; la diferencia de la mediana de tiempos en 10 intentos es < 100 ms;
@@ -277,7 +277,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - existe exactamente una fila `alerta_intentos_masivos` con `emailHash` y sin el correo.
   - **Auditoría:**
     - registra `login_fallido` y `login_bloqueado` sin el correo.
-- [ ] T094 [P] [US2] Escribir la prueba de integración `backend/test/sesion.e2e-spec.ts`:
+- [x] T094 [P] [US2] Escribir la prueba de integración `backend/test/sesion.e2e-spec.ts`:
   - **Rotación y reutilización:**
     - `POST /auth/refresh` rota la cookie y el token anterior queda `revocado_motivo = rotacion`;
     - reutilizar la cookie anterior → 401 y la familia entera queda revocada (`reutilizacion`);
@@ -290,35 +290,35 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - una familia de más de 30 días → 401;
     - `Origin` no permitido → 403;
     - un access token vencido (TTL de 1 s en la prueba) → 401 `token_expirado`.
-- [ ] T095 [P] [US2] Escribir la prueba de integración `backend/test/password.e2e-spec.ts`: `PUT /auth/password` con la contraseña actual incorrecta → 422 `password_actual_incorrecta`; igual a la actual → 422; correcta → 204, la otra sesión del usuario queda revocada, la actual sigue y se registra `cambio_password`.
-- [ ] T096 [P] [US2] Escribir la prueba E2E `frontend/e2e/sesion.spec.ts`: ingresar con un usuario sembrado → `/inicio`; recargar la página y la sesión se restaura sin pedir la contraseña; cerrar sesión desde `/cuenta` → `/ingresar`; el botón atrás no muestra datos privados; axe en `/ingresar` y `/cuenta`.
+- [x] T095 [P] [US2] Escribir la prueba de integración `backend/test/password.e2e-spec.ts`: `PUT /auth/password` con la contraseña actual incorrecta → 422 `password_actual_incorrecta`; igual a la actual → 422; correcta → 204, la otra sesión del usuario queda revocada, la actual sigue y se registra `cambio_password`.
+- [x] T096 [P] [US2] Escribir la prueba E2E `frontend/e2e/sesion.spec.ts`: ingresar con un usuario sembrado → `/inicio`; recargar la página y la sesión se restaura sin pedir la contraseña; cerrar sesión desde `/cuenta` → `/ingresar`; el botón atrás no muestra datos privados; axe en `/ingresar` y `/cuenta`.
 
 ### Implementation for User Story 2
 
-- [ ] T097 [P] [US2] Implementar `backend/src/modules/auth/domain/politica-intentos.ts` con `decidir({ falloPar, falloIp, falloEmail, bloqueoPar, bloqueoIp }, config)` → `{ bloqueado, retryAfterSeg, retrasoMs, alerta }` que lee la configuración `LOGIN_PAR_MAX`, `LOGIN_IP_MAX`, `LOGIN_EMAIL_MAX_HORA`, `LOGIN_BLOQUEO_SEG` y `LOGIN_RETRASO_MS` definida en `.env.example` (T006).
-- [ ] T098 [US2] Implementar `backend/src/modules/auth/infrastructure/intentos.store.ts`:
+- [x] T097 [P] [US2] Implementar `backend/src/modules/auth/domain/politica-intentos.ts` con `decidir({ falloPar, falloIp, falloEmail, bloqueoPar, bloqueoIp }, config)` → `{ bloqueado, retryAfterSeg, retrasoMs, alerta }` que lee la configuración `LOGIN_PAR_MAX`, `LOGIN_IP_MAX`, `LOGIN_EMAIL_MAX_HORA`, `LOGIN_BLOQUEO_SEG` y `LOGIN_RETRASO_MS` definida en `.env.example` (T006).
+- [x] T098 [US2] Implementar `backend/src/modules/auth/infrastructure/intentos.store.ts`:
   - script Lua atómico `registrarFallo(eh, ip)`: `INCR` de `login:fail:par:{eh}:{ip}` (TTL 900 s), `login:fail:ip:{ip}` (TTL 900 s) y `login:fail:email:{eh}` (TTL 3600 s), con `EXPIRE` en el primer fallo; crea `login:lock:par:{eh}:{ip}` al llegar a 5 y `login:lock:ip:{ip}` al llegar a 20; al llegar a 50 por correo hace `SET NX login:alerta:{eh}` (TTL 3600 s) y devuelve `alertaNueva`;
   - `consultar(eh, ip)` devuelve `{ bloqueadoSeg, retrasoMs }` con un solo `MGET` (el bloqueo es por par o por IP y **nunca solo por correo**);
   - `registrarExito(eh, ip)` borra el contador y el bloqueo del par, y conserva el contador por correo;
   - respeta `LOGIN_LOCK_DISABLED` (solo con `NODE_ENV=loadtest`).
-- [ ] T099 [US2] Implementar `backend/src/modules/auth/application/iniciar-sesion.service.ts`:
+- [x] T099 [US2] Implementar `backend/src/modules/auth/application/iniciar-sesion.service.ts`:
   - consulta los límites con `intentos.store.consultar`: si hay bloqueo, 429 con `retryAfter`; si el correo está bajo un ataque masivo, espera `retrasoMs` (2 s) sin bloquear el *event loop*; luego busca el usuario por el correo normalizado;
   - si no existe o la cuenta está anonimizada, compara contra un **hash ficticio** precalculado al arrancar;
   - si falla, llama a `registrarFallo`, registra `alerta_intentos_masivos` en auditoría si `alertaNueva` y responde 401 genérico; si la cuenta está suspendida, 403;
   - si todo es correcto, limpia los contadores, actualiza `ultimo_acceso`, registra en auditoría y llama a `abrirSesion`.
-- [ ] T100 [US2] Implementar `backend/src/modules/auth/application/renovar-sesion.service.ts` (rotación, detección de reutilización con revocación de la familia y `revocarSesion(sid)`, comprobación de estado activo y de vencimiento de 30 días, emisión del access token con los `pend` actualizados) y `backend/src/modules/auth/application/cerrar-sesion.service.ts` (`revocarFamilia(logout)` + `revocarSesion(sid)`, idempotente).
-- [ ] T101 [US2] Implementar `backend/src/modules/auth/application/cambiar-password.service.ts`: verifica la contraseña actual, aplica la política, rechaza la contraseña igual a la actual, actualiza el hash, pone `debe_cambiar_password = false`, revoca las demás familias (`cambio_password`), escribe `usr:rev` excepto en la sesión actual (reemitiendo el token), registra en auditoría y devuelve un token nuevo sin `pend.dcp`.
-- [ ] T102 [US2] Implementar `backend/src/shared/auth/origen.guard.ts`, que exige `Origin` ∈ `CORS_ORIGINS` en las rutas que usan la cookie.
-- [ ] T103 [US2] Añadir a `backend/src/modules/auth/api/auth.controller.ts` los endpoints:
+- [x] T100 [US2] Implementar `backend/src/modules/auth/application/renovar-sesion.service.ts` (rotación, detección de reutilización con revocación de la familia y `revocarSesion(sid)`, comprobación de estado activo y de vencimiento de 30 días, emisión del access token con los `pend` actualizados) y `backend/src/modules/auth/application/cerrar-sesion.service.ts` (`revocarFamilia(logout)` + `revocarSesion(sid)`, idempotente).
+- [x] T101 [US2] Implementar `backend/src/modules/auth/application/cambiar-password.service.ts`: verifica la contraseña actual, aplica la política, rechaza la contraseña igual a la actual, actualiza el hash, pone `debe_cambiar_password = false`, revoca las demás familias (`cambio_password`), escribe `usr:rev` excepto en la sesión actual (reemitiendo el token), registra en auditoría y devuelve un token nuevo sin `pend.dcp`.
+- [x] T102 [US2] Implementar `backend/src/shared/auth/origen.guard.ts`, que exige `Origin` ∈ `CORS_ORIGINS` en las rutas que usan la cookie.
+- [x] T103 [US2] Añadir a `backend/src/modules/auth/api/auth.controller.ts` los endpoints:
   - `POST /auth/login` (`@Public`, `@Throttle({ login: 20/min })`, 200, cookie; 429 con `Retry-After`);
   - `POST /auth/refresh` (`@Public`, `OrigenGuard`, lee `req.cookies.rt` y borra la cookie en 401);
   - `POST /auth/logout` (`@Roles(todos)`, `@PermitirScope`, `@PermitirPendientes`, `OrigenGuard`, 204);
   - `PUT /auth/password` (`@Roles(todos)`, `@PermitirPendientes`).
   - Añadir sus DTOs en `backend/src/modules/auth/api/dto/login.dto.ts` y `cambiar-password.dto.ts`.
-- [ ] T104 [P] [US2] Añadir a `frontend/src/features/auth/api.ts` las funciones `iniciarSesion`, `cerrarSesion` y `cambiarContrasena`.
-- [ ] T105 [US2] Crear la página `frontend/src/features/auth/Ingresar.tsx`: correo, contraseña, INGRESAR, mensaje genérico y aviso de bloqueo con cuenta regresiva desde `Retry-After` (`aria-live`), aviso de suspensión, el mensaje "Tu sesión terminó. Ingresa de nuevo." cuando llega con `?motivo=sesion` (sesión vencida a los 7 días o al tope de 30), y redirección a `?volver=` o al inicio de su rol.
-- [ ] T106 [P] [US2] Crear la página `frontend/src/features/auth/CambiarContrasena.tsx` (contraseña actual y nueva con `CampoContrasena`, GUARDAR). Con la prop `obligatorio`, muestra el texto "Por seguridad, cambia tu contraseña antes de continuar" y oculta la navegación.
-- [ ] T107 [US2] Crear la página `frontend/src/features/cuenta/MiCuenta.tsx` para `/cuenta`: correo, "Cambiar contraseña", "Cerrar sesión" (llama a `cerrarSesion`, limpia el token y la caché de TanStack Query y navega a `/ingresar`) y enlaces legales. Registrar las rutas de US2 en `frontend/src/app/router.tsx`.
+- [x] T104 [P] [US2] Añadir a `frontend/src/features/auth/api.ts` las funciones `iniciarSesion`, `cerrarSesion` y `cambiarContrasena`.
+- [x] T105 [US2] Crear la página `frontend/src/features/auth/Ingresar.tsx`: correo, contraseña, INGRESAR, mensaje genérico y aviso de bloqueo con cuenta regresiva desde `Retry-After` (`aria-live`), aviso de suspensión, el mensaje "Tu sesión terminó. Ingresa de nuevo." cuando llega con `?motivo=sesion` (sesión vencida a los 7 días o al tope de 30), y redirección a `?volver=` o al inicio de su rol.
+- [x] T106 [P] [US2] Crear la página `frontend/src/features/auth/CambiarContrasena.tsx` (contraseña actual y nueva con `CampoContrasena`, GUARDAR). Con la prop `obligatorio`, muestra el texto "Por seguridad, cambia tu contraseña antes de continuar" y oculta la navegación.
+- [x] T107 [US2] Crear la página `frontend/src/features/cuenta/MiCuenta.tsx` para `/cuenta`: correo, "Cambiar contraseña", "Cerrar sesión" (llama a `cerrarSesion`, limpia el token y la caché de TanStack Query y navega a `/ingresar`) y enlaces legales. Registrar las rutas de US2 en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: US1 y US2 funcionan juntas: registro, cierre de sesión, nuevo ingreso, renovación y bloqueo.
 

@@ -20,7 +20,8 @@ export function RutaProtegida({ roles, children }: RutaProtegidaProps) {
   const { estado, usuario } = useAuth();
   const ubicacion = useLocation();
 
-  if (estado === 'cargando') return <PantallaCarga />;
+  // Al cerrar sesión no se redirige con `?volver=`: el proveedor lleva a `/ingresar`.
+  if (estado === 'cargando' || estado === 'saliendo') return <PantallaCarga />;
 
   const destino = redireccionPara({
     usuario,

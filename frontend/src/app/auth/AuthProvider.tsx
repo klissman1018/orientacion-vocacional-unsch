@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { api, escuchar, refrescarSesion } from '../../shared/http/apiClient';
+import { useLocation, useNavigate } from 'react-router';
+import { cerrarSesion as cerrarSesionEnApi } from '../../features/auth/api';
+import { escuchar, refrescarSesion } from '../../shared/http/apiClient';
 import type { SesionDto, UsuarioSesionDto } from '../../shared/http/tipos';
 import * as token from '../../shared/http/token';
 import { AuthContext, type ContextoAuth, type EstadoSesion } from './contexto';
@@ -59,16 +60,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const cerrarSesion = useCallback(async () => {
     try {
-      await api<void>('/auth/logout', { metodo: 'POST' });
+      await cerrarSesionEnApi();
     } catch {
       // Aunque la API no responda, la sesión local se cierra igual.
     }
     token.limpiar();
     queryClient.clear();
     setUsuario(null);
-    setEstado('anonimo');
+    // Mientras se navega, las rutas protegidas no deben redirigir a `/ingresar?volver=…`.
+    setEstado('saliendo');
     void navigate(RUTAS.ingresar, { replace: true });
   }, [navigate, queryClient]);
+
+  // La salida termina cuando ya se muestra `/ingresar` (la ruta es lazy: puede tardar).
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (estado === 'saliendo' && pathname === RUTAS.ingresar) setEstado('anonimo');
+  }, [estado, pathname]);
 
   const valor = useMemo<ContextoAuth>(
     () => ({ usuario, estado, iniciarSesion, cerrarSesion }),

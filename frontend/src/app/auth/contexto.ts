@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 import type { SesionDto, UsuarioSesionDto } from '../../shared/http/tipos';
 
-export type EstadoSesion = 'cargando' | 'anonimo' | 'autenticado';
+/** `saliendo`: se está cerrando la sesión y todavía no se llegó a `/ingresar`. */
+export type EstadoSesion = 'cargando' | 'anonimo' | 'autenticado' | 'saliendo';
 
 export interface ContextoAuth {
   usuario: UsuarioSesionDto | null;
