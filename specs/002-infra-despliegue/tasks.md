@@ -156,13 +156,13 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T020 [P] [US1] Prueba en `frontend/src/shared/config/entorno.test.ts`:
+- [x] T020 [P] [US1] Prueba en `frontend/src/shared/config/entorno.test.ts`:
   - `impulsov.com` → `https://api.impulsov.com/api/v1` y `produccion`;
   - `staging.impulsov.com` → `https://api-staging.impulsov.com/api/v1` y `staging`;
   - `localhost` y cualquier otro host → `/api/v1` y `local`;
   - `VITE_API_URL` sobrescribe en desarrollo;
   - la versión sale de `VITE_APP_VERSION`.
-- [ ] T021 [P] [US1] Prueba en `frontend/src/shared/ui/AvisoStaging.test.tsx`:
+- [x] T021 [P] [US1] Prueba en `frontend/src/shared/ui/AvisoStaging.test.tsx`:
   - se muestra solo en `staging`, con `role="status"` y el texto "Entorno de pruebas: los datos no son reales";
   - no tapa la navegación (sin `position: fixed` sobre el contenido);
   - no se muestra en `produccion` ni en `local`.
@@ -188,8 +188,8 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `--verificar` no escribe y falla con las diferencias;
   - nunca imprime valores sustituidos.
 - [ ] T026 [US1] Crear `infra/cloudflare/borde.json` con las secciones 1, 2, 3 y 7 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (DNS, ajustes de zona, redirección `www` y transformaciones de origen y `noindex`). Implementar `infra/cloudflare/borde.mjs` (`aplicar` y `--verificar`) hasta que pase T025.
-- [ ] T027 [US1] Implementar `frontend/src/shared/config/entorno.ts` (T020) y usarlo en `frontend/src/shared/http/apiClient.ts` en lugar de `import.meta.env.VITE_API_URL ?? '/api/v1'`. Actualizar `frontend/src/vite-env.d.ts` (`VITE_APP_VERSION`, `VITE_SENTRY_DSN`).
-- [ ] T028 [US1] Implementar `frontend/src/shared/ui/AvisoStaging.tsx` y su CSS module según DESIGN.md (contraste AA, 44 px si tiene acción) y montarlo en el layout raíz de `frontend/src/app/layouts/`, hasta que pase T021.
+- [x] T027 [US1] Implementar `frontend/src/shared/config/entorno.ts` (T020) y usarlo en `frontend/src/shared/http/apiClient.ts` en lugar de `import.meta.env.VITE_API_URL ?? '/api/v1'`. Actualizar `frontend/src/vite-env.d.ts` (`VITE_APP_VERSION`, `VITE_SENTRY_DSN`).
+- [x] T028 [US1] Implementar `frontend/src/shared/ui/AvisoStaging.tsx` y su CSS module según DESIGN.md (contraste AA, 44 px si tiene acción) y montarlo en el layout raíz de `frontend/src/app/layouts/`, hasta que pase T021.
 - [ ] T029 [P] [US1] Crear `frontend/wrangler.jsonc`:
   - Worker `impulsov`, solo de archivos estáticos: `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`, `routes: [{ pattern: "impulsov.com", custom_domain: true }]`;
   - `env.staging`: nombre `impulsov-staging` y dominio `staging.impulsov.com`;

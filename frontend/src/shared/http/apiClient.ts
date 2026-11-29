@@ -1,9 +1,13 @@
+import { ENTORNO } from '../config/entorno';
 import { errorDeRed, errorDesdeRespuesta, type ErrorApi } from './problema';
 import type { SesionDto } from './tipos';
 import * as token from './token';
 
-/** Base de la API. En desarrollo y en `vite preview`, `/api` va por el proxy de Vite (R-05). */
-export const BASE_API: string = import.meta.env.VITE_API_URL ?? '/api/v1';
+/**
+ * Base de la API según el dominio (F02, R-02): `api.impulsov.com` en producción,
+ * `api-staging.impulsov.com` en staging y `/api/v1` (proxy de Vite) en local y E2E.
+ */
+export const BASE_API: string = ENTORNO.baseApi;
 
 export const RUTA_REFRESH = '/auth/refresh';
 
