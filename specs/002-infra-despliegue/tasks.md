@@ -83,7 +83,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - si `railway ssh --service api --environment staging -- node -e "console.log(1)"` funciona con el *project token* (operaciones puntuales, R-04), o si hace falta el comando puntual de Railway.
 
   Registrar el resultado en [research.md](./research.md) R-04 y R-05 y elegir el camino principal o la alternativa con `crane` y etiquetas por entorno.
-- [ ] T008 [P] Escribir `infra/railway/railway.test.mjs` (`node --test`, `fetch` simulado) para los comandos de [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
+- [x] T008 [P] Escribir `infra/railway/railway.test.mjs` (`node --test`, `fetch` simulado) para los comandos de [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - `desplegar` espera hasta `SUCCESS` y falla con `FAILED`, `CRASHED`, `REMOVED` o al agotarse el tiempo;
   - `vigente` devuelve el último `SUCCESS`;
   - `revertir` llama a `deploymentRollback`;
@@ -92,7 +92,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `verificar` informa las diferencias;
   - un error GraphQL dentro de una respuesta HTTP 200 se trata como fallo;
   - nunca imprime el token.
-- [ ] T009 Implementar `infra/railway/railway.mjs` (ESM, sin dependencias, Node 22) con los comandos del contrato, según la variante elegida en T007, y la configuración esperada por entorno para `verificar`, hasta que pase T008.
+- [x] T009 Implementar `infra/railway/railway.mjs` (ESM, sin dependencias, Node 22) con los comandos del contrato, según la variante elegida en T007, y la configuración esperada por entorno para `verificar`, hasta que pase T008.
 
 ### Imagen de la API y del worker
 

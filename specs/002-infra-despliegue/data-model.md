@@ -35,7 +35,7 @@ F02 **no cambia el esquema de la base de datos**. Las "entidades" de esta funcio
 | `respaldo` | Railway cron (`…/respaldo@sha256`) | production | — | heartbeat de Better Stack | — (se ejecuta y termina) |
 | `frontend` | Cloudflare Worker (solo archivos estáticos) | ambos | — (borde) | humo | no aplica |
 
-**Estados de un despliegue en Railway**: `QUEUED` → `BUILDING`/`DEPLOYING` → `SUCCESS` (activo) | `FAILED` | `CRASHED`; después, `REMOVED` o `SLEEPING`. Para el workflow, solo `SUCCESS` cuenta como éxito (R-05).
+**Estados de un despliegue en Railway**: `QUEUED` → `BUILDING`/`DEPLOYING` → `SUCCESS` (activo) | `FAILED` | `CRASHED`; después, `REMOVED` o `SLEEPING`. Para el workflow, solo `SUCCESS` cuenta como éxito de un despliegue o de una reversión (R-05). Para saber cuál es la versión vigente, también vale `SLEEPING`: es un despliegue sano de staging que está dormido (T007).
 
 ## 3. Versión desplegable
 
