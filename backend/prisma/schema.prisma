@@ -1,0 +1,273 @@
+// Esquema de F01 · Autenticación, roles, perfiles y consentimiento.
+// Fuente: specs/001-auth-roles-consent/data-model.md (convenciones de docs/03-modelo-datos.md).
+//
+// ÍNDICES CREADOS A MANO en la migración f01_init, que Prisma no sabe representar:
+//   - perfiles_nombre_completo_trgm_idx: GIN trigram sobre (coalesce(nombres,'') || ' ' || coalesce(apellidos,''))
+//   - usuarios_anonimizar_desde_pendiente_idx: parcial sobre anonimizar_desde WHERE estado = 'pendiente_eliminacion'
+// Con Prisma 6.19, `prisma migrate diff` no propone borrarlos (comprobado), pero revisa el SQL de
+// cada migración nueva por si aparece un DROP INDEX de alguno de ellos.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Rol {
+  postulante
+  estudiante
+  orientador
+  administrador
+}
+
+enum EstadoCuenta {
+  activa
+  suspendida
+  pendiente_eliminacion
+  anonimizada
+}
+
+enum AreaAcademica {
+  ciencias
+  letras
+  biomedicas
+  ingenierias
+}
+
+enum TipoDocumentoLegal {
+  terminos
+  privacidad
+}
+
+enum TipoConsentimiento {
+  terminos
+  privacidad
+  tutor
+}
+
+enum MotivoRevocacion {
+  rotacion
+  logout
+  reutilizacion
+  suspension
+  eliminacion
+  cambio_password
+  cambio_rol
+}
+
+enum AccionAuditoria {
+  registro
+  login_exitoso
+  login_fallido
+  login_bloqueado
+  alerta_intentos_masivos
+  logout
+  sesion_reutilizacion_detectada
+  cambio_password
+  password_temporal_asignada
+  cambio_rol
+  consentimiento_aceptado
+  usuario_creado_por_admin
+  cuenta_suspendida
+  cuenta_reactivada
+  eliminacion_solicitada
+  eliminacion_cancelada
+  cuenta_anonimizada
+}
+
+// ---------------------------------------------------------------------------
+// Módulo catalogo
+// ---------------------------------------------------------------------------
+
+model Universidad {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  nombre    String
+  siglas    String   @unique
+  slug      String   @unique
+  activa    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  carreras           Carrera[]
+  usuarios           Usuario[]
+  documentosLegales  DocumentoLegal[]
+  consentimientos    Consentimiento[]
+  registrosAuditoria Auditoria[]
+
+  @@map("universidades")
+}
+
+model Carrera {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  universidadId String        @map("universidad_id") @db.Uuid
+  nombre        String
+  slug          String
+  areaAcademica AreaAcademica @map("area_academica")
+  activa        Boolean       @default(true)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  universidad Universidad @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  perfiles    Perfil[]
+
+  @@unique([universidadId, slug])
+  @@index([universidadId])
+  @@index([universidadId, activa])
+  @@map("carreras")
+}
+
+// ---------------------------------------------------------------------------
+// Módulo auth
+// ---------------------------------------------------------------------------
+
+model Usuario {
+  id                      String       @id @default(uuid(7)) @db.Uuid
+  universidadId           String       @map("universidad_id") @db.Uuid
+  /// Normalizado (trim + minúsculas). NULL solo si la cuenta está anonimizada.
+  email                   String?      @unique
+  /// bcrypt. NULL solo si la cuenta está anonimizada.
+  passwordHash            String?      @map("password_hash")
+  rol                     Rol
+  esMentor                Boolean      @default(false) @map("es_mentor")
+  estado                  EstadoCuenta @default(activa)
+  debeCambiarPassword     Boolean      @default(false) @map("debe_cambiar_password")
+  emailVerificado         Boolean      @default(false) @map("email_verificado")
+  eliminacionSolicitadaAt DateTime?    @map("eliminacion_solicitada_at") @db.Timestamptz(6)
+  anonimizarDesde         DateTime?    @map("anonimizar_desde") @db.Timestamptz(6)
+  anonimizadaAt           DateTime?    @map("anonimizada_at") @db.Timestamptz(6)
+  ultimoAcceso            DateTime?    @map("ultimo_acceso") @db.Timestamptz(6)
+  deletedAt               DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  createdAt               DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  universidad     Universidad      @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  perfil          Perfil?
+  consentimientos Consentimiento[]
+  refreshTokens   RefreshToken[]
+  auditoria       Auditoria[]
+
+  // Búsqueda del administrador por correo (FR-028).
+  @@index([email(ops: raw("gin_trgm_ops"))], type: Gin, map: "usuarios_email_trgm_idx")
+  @@index([universidadId])
+  @@index([universidadId, rol])
+  @@index([universidadId, estado])
+  @@index([universidadId, createdAt])
+  @@map("usuarios")
+}
+
+model Perfil {
+  usuarioId          String   @id @map("usuario_id") @db.Uuid
+  nombres            String?
+  apellidos          String?
+  anioNacimiento     Int?     @map("anio_nacimiento") @db.SmallInt
+  colegioProcedencia String?  @map("colegio_procedencia")
+  carreraId          String?  @map("carrera_id") @db.Uuid
+  ciclo              Int?     @db.SmallInt
+  /// { modalidad, sede, notificaciones } validado con un DTO.
+  preferencias       Json     @default("{}")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usuario Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  carrera Carrera? @relation(fields: [carreraId], references: [id], onDelete: SetNull)
+
+  @@index([carreraId])
+  @@map("perfiles")
+}
+
+model DocumentoLegal {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  universidadId String             @map("universidad_id") @db.Uuid
+  tipo          TipoDocumentoLegal
+  version       Int
+  titulo        String
+  /// Markdown.
+  contenido     String
+  /// Vigente = la versión mayor con publicado_at <= now().
+  publicadoAt   DateTime           @map("publicado_at") @db.Timestamptz(6)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  universidad     Universidad      @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  consentimientos Consentimiento[]
+
+  @@unique([universidadId, tipo, version])
+  @@map("documentos_legales")
+}
+
+/// Solo inserción: aceptar una versión nueva añade una fila.
+model Consentimiento {
+  id               String             @id @default(uuid(7)) @db.Uuid
+  universidadId    String             @map("universidad_id") @db.Uuid
+  usuarioId        String             @map("usuario_id") @db.Uuid
+  tipo             TipoConsentimiento
+  /// Obligatorio para terminos y privacidad; NULL para tutor.
+  documentoId      String?            @map("documento_id") @db.Uuid
+  versionDocumento String             @map("version_documento")
+  aceptadoAt       DateTime           @default(now()) @map("aceptado_at") @db.Timestamptz(6)
+  /// NULL tras anonimizar.
+  ip               String?            @db.Inet
+  /// Solo en tutor; NULL tras anonimizar.
+  emailTutor       String?            @map("email_tutor")
+
+  universidad Universidad     @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  usuario     Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  documento   DocumentoLegal? @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId, tipo])
+  @@index([documentoId])
+  @@map("consentimientos")
+}
+
+model RefreshToken {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  usuarioId        String            @map("usuario_id") @db.Uuid
+  /// = sid del access token.
+  familiaId        String            @map("familia_id") @db.Uuid
+  /// SHA-256 en hexadecimal; el token nunca se guarda.
+  tokenHash        String            @unique @map("token_hash")
+  expiraAt         DateTime          @map("expira_at") @db.Timestamptz(6)
+  familiaExpiraAt  DateTime          @map("familia_expira_at") @db.Timestamptz(6)
+  revocadoAt       DateTime?         @map("revocado_at") @db.Timestamptz(6)
+  revocadoMotivo   MotivoRevocacion? @map("revocado_motivo")
+  reemplazadoPorId String?           @map("reemplazado_por_id") @db.Uuid
+  userAgent        String?           @map("user_agent")
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([familiaId])
+  // Limpieza diaria del worker (expira_at < now() - 1 día).
+  @@index([expiraAt])
+  @@map("refresh_tokens")
+}
+
+/// Solo inserción. `cambios` nunca contiene contraseñas, correos ni nombres.
+model Auditoria {
+  id            BigInt          @id @default(autoincrement())
+  universidadId String?         @map("universidad_id") @db.Uuid
+  /// Actor; NULL en un inicio de sesión fallido con un correo desconocido.
+  usuarioId     String?         @map("usuario_id") @db.Uuid
+  accion        AccionAuditoria
+  entidad       String?
+  /// Usuario afectado en las acciones del administrador.
+  entidadId     String?         @map("entidad_id") @db.Uuid
+  cambios       Json            @default("{}")
+  /// NULL tras anonimizar al actor.
+  ip            String?         @db.Inet
+  requestId     String?         @map("request_id")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  universidad Universidad? @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  usuario     Usuario?     @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  @@index([usuarioId])
+  @@index([universidadId, createdAt])
+  @@map("auditoria")
+}

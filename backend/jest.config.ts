@@ -8,6 +8,7 @@ const config: Config = {
   moduleFileExtensions: ['ts', 'js', 'json'],
   testMatch: ['<rootDir>/src/**/*.spec.ts'],
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }] },
+  setupFiles: ['reflect-metadata'],
   clearMocks: true,
   // La cobertura exigida (principio VIII) se mide sobre dominio y aplicación.
   collectCoverageFrom: [

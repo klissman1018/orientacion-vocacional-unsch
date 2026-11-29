@@ -24,6 +24,13 @@
     "resolveJsonModule": true,
     "types": ["node", "jest"]
   },
-  "include": ["src/**/*", "test/**/*", "prisma/**/*.ts", "scripts/**/*.ts", "jest*.config.ts"],
+  "include": [
+    "src/**/*",
+    "test/**/*",
+    "prisma/**/*.ts",
+    "scripts/**/*.ts",
+    "jest*.config.ts",
+    "prisma.config.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

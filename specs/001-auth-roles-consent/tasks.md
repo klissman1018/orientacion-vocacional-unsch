@@ -69,79 +69,79 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Backend · shared
 
-- [ ] T014 Implementar la validación de variables de entorno al arrancar en `backend/src/shared/config/configuracion.ts` y `backend/src/shared/config/config.module.ts`:
+- [x] T014 Implementar la validación de variables de entorno al arrancar en `backend/src/shared/config/configuracion.ts` y `backend/src/shared/config/config.module.ts`:
   - clase de variables con class-validator;
   - la API falla si falta `JWT_SECRET` o si tiene menos de 32 caracteres;
   - la API se niega a arrancar si `LOGIN_LOCK_DISABLED=true` y `NODE_ENV=production`.
-- [ ] T015 [P] Implementar el logger en `backend/src/shared/logger/logger.module.ts` con nestjs-pino en JSON:
+- [x] T015 [P] Implementar el logger en `backend/src/shared/logger/logger.module.ts` con nestjs-pino en JSON:
   - `genReqId` desde `X-Request-Id` o un UUID v7, devuelto en la cabecera de la respuesta;
   - ocultar `req.headers.authorization`, `cookie`, `set-cookie` y los campos `*.password*`, `*.email*`, `*.emailTutor` y `*.passwordTemporal`.
-- [ ] T016 [P] Implementar los errores RFC 9457 en `backend/src/shared/errores/`:
+- [x] T016 [P] Implementar los errores RFC 9457 en `backend/src/shared/errores/`:
   - `codigos.ts`: enum con todos los `code` de contracts/api-v1.md y su HTTP;
   - `problema.exception.ts`;
   - `global-exception.filter.ts`: `application/problem+json` con `type`, `title`, `status`, `detail`, `instance`, `requestId`, `code` y `errors[]`; convierte P2002 de Prisma en 409 y reporta los 5xx a Sentry;
   - `validation.pipe.ts`: `whitelist`, `forbidNonWhitelisted` y `transform`, y devuelve 422 con `errors[{campo, mensaje}]`.
-- [ ] T017 [P] Implementar `backend/src/shared/prisma/prisma.service.ts` y `prisma.module.ts` (global, `enableShutdownHooks`).
-- [ ] T018 [P] Implementar `backend/src/shared/redis/redis.service.ts` y `redis.module.ts` con ioredis (reconexión con backoff, `defineCommand` para scripts Lua y `ping()` para la salud).
-- [ ] T019 Escribir `backend/prisma/schema.prisma` con los modelos `Universidad`, `Carrera`, `Usuario`, `Perfil`, `DocumentoLegal`, `Consentimiento`, `RefreshToken` y `Auditoria`, los enums `Rol`, `EstadoCuenta`, `AreaAcademica`, `TipoDocumentoLegal`, `TipoConsentimiento`, `MotivoRevocacion` y `AccionAuditoria`, `@@map`/`@map` en snake_case, `@default(uuid(7))`, `@db.Timestamptz(6)` y todos los índices y UNIQUE de [data-model.md](./data-model.md), incluidos `@@index([usuarioId])` en `Auditoria`, `@@index([documentoId])` en `Consentimiento` y `@@index([carreraId])` en `Perfil` (principio VI).
-- [ ] T020 Generar la migración inicial `backend/prisma/migrations/<timestamp>_f01_init/migration.sql` con `prisma migrate dev`. Añadir a mano en el mismo SQL:
+- [x] T017 [P] Implementar `backend/src/shared/prisma/prisma.service.ts` y `prisma.module.ts` (global, `enableShutdownHooks`).
+- [x] T018 [P] Implementar `backend/src/shared/redis/redis.service.ts` y `redis.module.ts` con ioredis (reconexión con backoff, `defineCommand` para scripts Lua y `ping()` para la salud).
+- [x] T019 Escribir `backend/prisma/schema.prisma` con los modelos `Universidad`, `Carrera`, `Usuario`, `Perfil`, `DocumentoLegal`, `Consentimiento`, `RefreshToken` y `Auditoria`, los enums `Rol`, `EstadoCuenta`, `AreaAcademica`, `TipoDocumentoLegal`, `TipoConsentimiento`, `MotivoRevocacion` y `AccionAuditoria`, `@@map`/`@map` en snake_case, `@default(uuid(7))`, `@db.Timestamptz(6)` y todos los índices y UNIQUE de [data-model.md](./data-model.md), incluidos `@@index([usuarioId])` en `Auditoria`, `@@index([documentoId])` en `Consentimiento` y `@@index([carreraId])` en `Perfil` (principio VI).
+- [x] T020 Generar la migración inicial `backend/prisma/migrations/<timestamp>_f01_init/migration.sql` con `prisma migrate dev`. Añadir a mano en el mismo SQL:
   - `CREATE EXTENSION IF NOT EXISTS pg_trgm`;
   - un índice GIN trigram sobre `usuarios.email`;
   - un índice GIN trigram sobre `(coalesce(nombres,'') || ' ' || coalesce(apellidos,''))` en `perfiles`;
   - un índice parcial sobre `usuarios(anonimizar_desde) WHERE estado = 'pendiente_eliminacion'`.
-- [ ] T021 [P] Escribir pruebas unitarias en `backend/src/modules/auth/domain/politica-contrasena.spec.ts` y `backend/src/modules/auth/domain/correo.spec.ts` que lean `tests/fixtures/reglas-validacion.json` (deben fallar).
-- [ ] T022 [P] Implementar `backend/src/modules/auth/domain/politica-contrasena.ts`, una función pura `validarContrasena(p)` que devuelve las reglas incumplidas (≥ 8 caracteres, ≤ 72 bytes en UTF-8, una letra `\p{L}`, un número `\p{N}`).
-- [ ] T023 [P] Implementar `backend/src/modules/auth/domain/correo.ts` con `normalizarCorreo` (trim + minúsculas) y `esCorreoValido` (≤ 254 caracteres).
-- [ ] T024 [P] Escribir la prueba unitaria `backend/src/modules/auth/domain/avance-perfil.spec.ts`: postulante con solo los nombres → 25 % y `faltantes` correctos; estudiante completo → 100 %; las preferencias sin `sede` cuentan como incompletas; orientador y administrador → `null`.
-- [ ] T025 [P] Implementar `backend/src/modules/auth/domain/avance-perfil.ts` con `calcularAvance(rol, perfil)` → `{ porcentaje, faltantes } | null` (campos por rol de [data-model.md](./data-model.md), sección *Avance del perfil*).
-- [ ] T026 [P] Crear `backend/prisma/seed-data/carreras-unsch.ts` con una **lista provisional** de las carreras profesionales de la UNSCH (nombre, slug, `areaAcademica`), con un comentario `// PROVISIONAL: pendiente de verificar con el prospecto de admisión vigente de la UNSCH` y la constante exportada `CARRERAS_VERIFICADAS = false`. El seed muestra un *warning* mientras sea `false`. La verificación contra el prospecto queda registrada en T167.
-- [ ] T027 [P] Redactar en Markdown `backend/prisma/legal/terminos-v1.md` y `backend/prisma/legal/privacidad-v1.md`:
+- [x] T021 [P] Escribir pruebas unitarias en `backend/src/modules/auth/domain/politica-contrasena.spec.ts` y `backend/src/modules/auth/domain/correo.spec.ts` que lean `tests/fixtures/reglas-validacion.json` (deben fallar).
+- [x] T022 [P] Implementar `backend/src/modules/auth/domain/politica-contrasena.ts`, una función pura `validarContrasena(p)` que devuelve las reglas incumplidas (≥ 8 caracteres, ≤ 72 bytes en UTF-8, una letra `\p{L}`, un número `\p{N}`).
+- [x] T023 [P] Implementar `backend/src/modules/auth/domain/correo.ts` con `normalizarCorreo` (trim + minúsculas) y `esCorreoValido` (≤ 254 caracteres).
+- [x] T024 [P] Escribir la prueba unitaria `backend/src/modules/auth/domain/avance-perfil.spec.ts`: postulante con solo los nombres → 25 % y `faltantes` correctos; estudiante completo → 100 %; las preferencias sin `sede` cuentan como incompletas; orientador y administrador → `null`.
+- [x] T025 [P] Implementar `backend/src/modules/auth/domain/avance-perfil.ts` con `calcularAvance(rol, perfil)` → `{ porcentaje, faltantes } | null` (campos por rol de [data-model.md](./data-model.md), sección *Avance del perfil*).
+- [x] T026 [P] Crear `backend/prisma/seed-data/carreras-unsch.ts` con una **lista provisional** de las carreras profesionales de la UNSCH (nombre, slug, `areaAcademica`), con un comentario `// PROVISIONAL: pendiente de verificar con el prospecto de admisión vigente de la UNSCH` y la constante exportada `CARRERAS_VERIFICADAS = false`. El seed muestra un *warning* mientras sea `false`. La verificación contra el prospecto queda registrada en T167.
+- [x] T027 [P] Redactar en Markdown `backend/prisma/legal/terminos-v1.md` y `backend/prisma/legal/privacidad-v1.md`:
   - lenguaje sencillo para adolescentes, en tú;
   - qué datos se recogen (correo, año de nacimiento, nombres, colegio o carrera y ciclo, preferencias), para qué se usan, derechos ARCO, eliminación con 7 días de gracia, menores de 14 a 17 con autorización del tutor y menores de 14 excluidos;
   - Ley N.° 29733;
   - un encabezado "Borrador v1 pendiente de aprobación por la universidad".
-- [ ] T028 Implementar `backend/prisma/seed.ts`, idempotente con `upsert`:
+- [x] T028 Implementar `backend/prisma/seed.ts`, idempotente con `upsert`:
   - universidad UNSCH (`slug unsch`), carreras de T026 y documentos legales v1 de T027 (`publicado_at = now()`);
   - administrador inicial desde `ADMIN_INICIAL_EMAIL` y `ADMIN_INICIAL_PASSWORD` con `validarContrasena`, bcrypt de costo `BCRYPT_COST`, `debe_cambiar_password = true` y un perfil vacío (sin año de nacimiento), igual que el personal creado por el administrador en US5;
   - si faltan las variables o la contraseña no cumple la política, el script termina con código 1.
-- [ ] T029 [P] Implementar el contexto por petición en `backend/src/shared/tenant/contexto-peticion.ts` (AsyncLocalStorage con `universidadId`, `usuarioId`, `requestId` e `ip`) y `backend/src/shared/tenant/tenant.interceptor.ts`.
-- [ ] T030 [P] Crear los decoradores en `backend/src/shared/auth/decoradores.ts`: `@Public()`, `@Roles(...roles)`, `@PermitirPendientes()`, `@PermitirScope('cancelar_eliminacion')` y `@UsuarioActual()` (que devuelve `{ sub, uid, rol, sid, scope }`). Añadir `backend/src/shared/auth/politica-cache.decorator.ts` con `@PoliticaCache('no-store' | { edge: segundos, swr: segundos })`.
-- [ ] T031 Implementar `backend/src/modules/auth/application/tokens.service.ts`:
+- [x] T029 [P] Implementar el contexto por petición en `backend/src/shared/tenant/contexto-peticion.ts` (AsyncLocalStorage con `universidadId`, `usuarioId`, `requestId` e `ip`) y `backend/src/shared/tenant/tenant.interceptor.ts`.
+- [x] T030 [P] Crear los decoradores en `backend/src/shared/auth/decoradores.ts`: `@Public()`, `@Roles(...roles)`, `@PermitirPendientes()`, `@PermitirScope('cancelar_eliminacion')` y `@UsuarioActual()` (que devuelve `{ sub, uid, rol, sid, scope }`). Añadir `backend/src/shared/auth/politica-cache.decorator.ts` con `@PoliticaCache('no-store' | { edge: segundos, swr: segundos })`.
+- [x] T031 Implementar `backend/src/modules/auth/application/tokens.service.ts`:
   - firma el access JWT HS256 con `sub`, `uid`, `rol`, `sid`, `scope` y `pend` (`{ dcp: debeCambiarPassword, docs: documentosPendientes>0 }`), con TTL `JWT_ACCESS_TTL`;
   - genera el refresh token opaco de 32 bytes en base64url y calcula su `sha256`;
   - incluye un helper `backend/src/shared/auth/cookie-refresh.ts` para poner y borrar la cookie `rt` (`HttpOnly`, `Secure` según `COOKIE_SECURE`, `SameSite=Strict`, `Path=/api/v1/auth`, `Max-Age` de 7 días).
-- [ ] T032 Implementar `backend/src/modules/auth/infrastructure/refresh-tokens.repository.ts` con `crearFamilia`, `rotar` (un `UPDATE … WHERE id AND revocado_at IS NULL` atómico; si afecta 0 filas devuelve `reutilizado`), `revocarFamilia(familiaId, motivo)`, `revocarTodasDelUsuario(usuarioId, motivo, exceptoFamilia?)` y `borrarVencidos(antesDe)`.
-- [ ] T033 Implementar `backend/src/modules/auth/infrastructure/revocacion.store.ts` en Redis: `revocarSesion(sid)` (`ses:rev:{sid}`, TTL igual al del access token), `revocarUsuarioDesde(usuarioId, epoch)` (`usr:rev:{id}`) y `estaRevocado(sid, usuarioId, iat)` con un solo `MGET`.
-- [ ] T034 Implementar el guard global `backend/src/shared/auth/jwt-auth.guard.ts`:
+- [x] T032 Implementar `backend/src/modules/auth/infrastructure/refresh-tokens.repository.ts` con `crearFamilia`, `rotar` (un `UPDATE … WHERE id AND revocado_at IS NULL` atómico; si afecta 0 filas devuelve `reutilizado`), `revocarFamilia(familiaId, motivo)`, `revocarTodasDelUsuario(usuarioId, motivo, exceptoFamilia?)` y `borrarVencidos(antesDe)`.
+- [x] T033 Implementar `backend/src/modules/auth/infrastructure/revocacion.store.ts` en Redis: `revocarSesion(sid)` (`ses:rev:{sid}`, TTL igual al del access token), `revocarUsuarioDesde(usuarioId, epoch)` (`usr:rev:{id}`) y `estaRevocado(sid, usuarioId, iat)` con un solo `MGET`.
+- [x] T034 Implementar el guard global `backend/src/shared/auth/jwt-auth.guard.ts`:
   - omite las rutas `@Public`;
   - responde 401 `token_expirado` si el token venció y 401 `sesion_invalida` si es inválido o está revocado (vía `revocacion.store`);
   - rechaza `scope = cancelar_eliminacion` salvo en las rutas `@PermitirScope`;
   - si Redis falla, responde 503 `servicio_no_disponible`.
-- [ ] T035 Implementar `backend/src/shared/auth/roles.guard.ts` (403 `sin_permiso` si el rol no está en `@Roles`) y `backend/src/shared/auth/estado-cuenta.guard.ts` (con los claims `pend`: 403 `cambio_password_requerido` o 403 `consentimiento_requerido`, salvo en las rutas `@PermitirPendientes`).
-- [ ] T036 Implementar `backend/src/shared/auth/verificar-rutas.ts`: al arrancar recorre los controladores con `DiscoveryService` y lanza un error si una ruta no tiene `@Public` ni `@Roles` (denegación por defecto, R-07).
-- [ ] T037 [P] Implementar `backend/src/shared/cache/cache.service.ts` (`obtenerOCalcular(clave, ttl, fn)` e `invalidar(clave | prefijo)`) y `backend/src/shared/cache/cache-headers.interceptor.ts`, que aplica `@PoliticaCache` y usa `Cache-Control: no-store` por defecto.
-- [ ] T038 [P] Implementar `backend/src/shared/salud/salud.controller.ts`: `GET /health` (`@Public`, fuera del prefijo) con `@nestjs/terminus`, que revisa Prisma (`SELECT 1`) y Redis (`ping`).
-- [ ] T039 [P] Implementar `backend/src/shared/metricas/metricas.module.ts` con prom-client (histograma `http_request_duration_seconds{metodo,ruta,estado}`, contador de errores e interceptor) y `GET /metrics` protegido con `Bearer METRICS_TOKEN`.
-- [ ] T040 [P] Implementar `backend/src/shared/observabilidad/sentry.ts` con `@sentry/nestjs`; se activa solo si existe `SENTRY_DSN` y elimina las cookies y el cuerpo de las peticiones de auth.
-- [ ] T041 Implementar `backend/src/modules/auth/infrastructure/auditoria.repository.ts` y `backend/src/modules/auth/application/auditoria.service.ts`. `registrar(accion, { usuarioId?, entidadId?, cambios? })` toma `universidadId`, `ip` y `requestId` del contexto y rechaza en `cambios` las claves `email`, `password` y `nombres`.
-- [ ] T042 Configurar el throttler en `backend/src/app.module.ts` con `ThrottlerModule` y `ThrottlerStorageRedisService` (límite por defecto de 100/min por IP; nombres `registro` y `login` para los límites por ruta). Registrar los guards globales en este orden: Throttler → JwtAuth → EstadoCuenta → Roles. Registrar también `TenantInterceptor`, `CacheHeadersInterceptor` y el filtro global.
-- [ ] T043 Implementar `backend/src/main.ts`:
+- [x] T035 Implementar `backend/src/shared/auth/roles.guard.ts` (403 `sin_permiso` si el rol no está en `@Roles`) y `backend/src/shared/auth/estado-cuenta.guard.ts` (con los claims `pend`: 403 `cambio_password_requerido` o 403 `consentimiento_requerido`, salvo en las rutas `@PermitirPendientes`).
+- [x] T036 Implementar `backend/src/shared/auth/verificar-rutas.ts`: al arrancar recorre los controladores con `DiscoveryService` y lanza un error si una ruta no tiene `@Public` ni `@Roles` (denegación por defecto, R-07).
+- [x] T037 [P] Implementar `backend/src/shared/cache/cache.service.ts` (`obtenerOCalcular(clave, ttl, fn)` e `invalidar(clave | prefijo)`) y `backend/src/shared/cache/cache-headers.interceptor.ts`, que aplica `@PoliticaCache` y usa `Cache-Control: no-store` por defecto.
+- [x] T038 [P] Implementar `backend/src/shared/salud/salud.controller.ts`: `GET /health` (`@Public`, fuera del prefijo) con `@nestjs/terminus`, que revisa Prisma (`SELECT 1`) y Redis (`ping`).
+- [x] T039 [P] Implementar `backend/src/shared/metricas/metricas.module.ts` con prom-client (histograma `http_request_duration_seconds{metodo,ruta,estado}`, contador de errores e interceptor) y `GET /metrics` protegido con `Bearer METRICS_TOKEN`.
+- [x] T040 [P] Implementar `backend/src/shared/observabilidad/sentry.ts` con `@sentry/nestjs`; se activa solo si existe `SENTRY_DSN` y elimina las cookies y el cuerpo de las peticiones de auth.
+- [x] T041 Implementar `backend/src/modules/auth/infrastructure/auditoria.repository.ts` y `backend/src/modules/auth/application/auditoria.service.ts`. `registrar(accion, { usuarioId?, entidadId?, cambios? })` toma `universidadId`, `ip` y `requestId` del contexto y rechaza en `cambios` las claves `email`, `password` y `nombres`.
+- [x] T042 Configurar el throttler en `backend/src/app.module.ts` con `ThrottlerModule` y `ThrottlerStorageRedisService` (límite por defecto de 100/min por IP; nombres `registro` y `login` para los límites por ruta). Registrar los guards globales en este orden: Throttler → JwtAuth → EstadoCuenta → Roles. Registrar también `TenantInterceptor`, `CacheHeadersInterceptor` y el filtro global.
+- [x] T043 Implementar `backend/src/main.ts`:
   - `helmet()`, CORS con `CORS_ORIGINS` y `credentials: true`, `cookie-parser` y `trust proxy` (`TRUST_PROXY_HOPS`);
   - prefijo global `api/v1` excluyendo `health` y `metrics`, y `ValidationPipe` de T016;
   - Swagger en `/api/docs` (desactivado en producción salvo con `SWAGGER_HABILITADO`), `verificar-rutas` y `enableShutdownHooks`.
-- [ ] T044 Implementar las colas en `backend/src/shared/colas/colas.module.ts` (`@nestjs/bullmq`, conexión `REDIS_URL`, cola `cuentas` con `removeOnComplete: 1000` y `removeOnFail: 5000`), y el worker en `backend/src/worker.ts` y `backend/src/worker.module.ts` (`createApplicationContext` con un servidor HTTP mínimo `GET /health` en `WORKER_HEALTH_PORT`).
-- [ ] T045 Implementar el módulo catálogo mínimo:
+- [x] T044 Implementar las colas en `backend/src/shared/colas/colas.module.ts` (`@nestjs/bullmq`, conexión `REDIS_URL`, cola `cuentas` con `removeOnComplete: 1000` y `removeOnFail: 5000`), y el worker en `backend/src/worker.ts` y `backend/src/worker.module.ts` (`createApplicationContext` con un servidor HTTP mínimo `GET /health` en `WORKER_HEALTH_PORT`).
+- [x] T045 Implementar el módulo catálogo mínimo:
   - `backend/src/modules/catalogo/infrastructure/catalogo.repository.ts`;
   - `backend/src/modules/catalogo/application/catalogo.service.ts`;
   - `backend/src/modules/catalogo/index.ts`, que exporta `CatalogoFacade` con `resolverUniversidad(slug)` y `validarCarrera(universidadId, carreraId)`;
   - `backend/src/modules/catalogo/api/carreras.controller.ts`: `GET /carreras/opciones` paginado (`pagina` ≥ 1; `tamano` de 1 a 100, por defecto 100; respuesta con `items`, `pagina`, `tamano` y `total`; `tamano` > 100 → 422), `@Public`, `@PoliticaCache({ edge: 300, swr: 60 })` y Redis 5 min con la clave `catalogo:{slug}:opciones:p{pagina}:t{tamano}`. Incluye la prueba de integración `backend/test/carreras-opciones.e2e-spec.ts` (paginación, `total`, límite de 100 y cabecera de caché).
-- [ ] T046 Crear la base de las pruebas de integración en `backend/test/utils/`:
+- [x] T046 Crear la base de las pruebas de integración en `backend/test/utils/`:
   - `crear-app.ts` (levanta `AppModule` con la configuración de prueba);
   - `limpiar.ts` (`TRUNCATE … CASCADE` de las tablas de F01 y `FLUSHDB` de Redis, conservando UNSCH, carreras y documentos v1 sembrados);
   - `fabricas.ts` (`crearUsuario({rol, estado, anio})`, `iniciarSesionComo(rol)` que devuelve el access token y la cookie, y `crearSegundaUniversidad()`).
-- [ ] T047 [P] Escribir la prueba de integración `backend/test/salud.e2e-spec.ts`: `GET /health` 200 con `database` y `redis` up, cabecera `X-Request-Id`, formato Problem Details en una ruta inexistente (404) y `Cache-Control: no-store` por defecto.
-- [ ] T048 [P] Escribir la prueba unitaria `backend/src/shared/auth/verificar-rutas.spec.ts`: un controlador falso sin metadatos hace fallar el arranque.
-- [ ] T049 [P] Escribir la prueba unitaria `backend/src/shared/logger/redaccion.spec.ts`: un log con `password`, `email` y una cookie no contiene esos valores.
+- [x] T047 [P] Escribir la prueba de integración `backend/test/salud.e2e-spec.ts`: `GET /health` 200 con `database` y `redis` up, cabecera `X-Request-Id`, formato Problem Details en una ruta inexistente (404) y `Cache-Control: no-store` por defecto.
+- [x] T048 [P] Escribir la prueba unitaria `backend/src/shared/auth/verificar-rutas.spec.ts`: un controlador falso sin metadatos hace fallar el arranque.
+- [x] T049 [P] Escribir la prueba unitaria `backend/src/shared/logger/redaccion.spec.ts`: un log con `password`, `email` y una cookie no contiene esos valores.
 
 ### Frontend · shared y app
 

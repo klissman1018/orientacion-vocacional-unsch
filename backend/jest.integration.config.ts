@@ -11,6 +11,7 @@ const config: Config = {
   moduleFileExtensions: ['ts', 'js', 'json'],
   testMatch: ['<rootDir>/test/**/*.e2e-spec.ts'],
   transform: { '^.+\\.ts$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.json' }] },
+  setupFiles: ['reflect-metadata'],
   maxWorkers: 1,
   globalSetup: '<rootDir>/test/setup-integracion.ts',
   testTimeout: 30_000,
