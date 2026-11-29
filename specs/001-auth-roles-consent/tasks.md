@@ -479,12 +479,12 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T141 [P] [US6] Escribir la prueba unitaria `backend/src/modules/auth/domain/anonimizacion.spec.ts`: `planDeAnonimizacion()` pone en `NULL` exactamente `email`, `password_hash`, `nombres`, `apellidos`, `anio_nacimiento`, `colegio_procedencia`, `carrera_id`, `ciclo`, `email_tutor` y las `ip`, y vacía las preferencias; no toca `tipo`, `version_documento` ni `aceptado_at`.
-- [ ] T142 [P] [US6] Escribir la prueba de integración `backend/test/eliminacion.e2e-spec.ts`:
+- [x] T141 [P] [US6] Escribir la prueba unitaria `backend/src/modules/auth/domain/anonimizacion.spec.ts`: `planDeAnonimizacion()` pone en `NULL` exactamente `email`, `password_hash`, `nombres`, `apellidos`, `anio_nacimiento`, `colegio_procedencia`, `carrera_id`, `ciclo`, `email_tutor` y las `ip`, y vacía las preferencias; no toca `tipo`, `version_documento` ni `aceptado_at`.
+- [x] T142 [P] [US6] Escribir la prueba de integración `backend/test/eliminacion.e2e-spec.ts`:
   - **Solicitud:**
     - `POST /cuenta/eliminacion` con la contraseña incorrecta → 422;
     - con la correcta → 202 con `fechaAnonimizacion` = ahora + 7 días; las sesiones quedan revocadas y el token anterior → 401;
-    - existe un trabajo retrasado `anonimizar:{id}`;
+    - existe un trabajo retrasado `anonimizar-{id}` (BullMQ no admite `anonimizar:{id}`);
     - el último administrador → 409.
   - **Inicio de sesión durante el plazo:**
     - el login → 200 con `scope = cancelar_eliminacion` y sin cookie;
@@ -494,7 +494,7 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - `POST /cuenta/eliminacion/cancelar` → 200 con una sesión normal; el estado vuelve a `activa`, los datos están intactos y el trabajo retrasado se eliminó.
   - **Auditoría:**
     - existen `eliminacion_solicitada` y `eliminacion_cancelada` del titular.
-- [ ] T143 [P] [US6] Escribir la prueba de integración `backend/test/worker-anonimizacion.e2e-spec.ts`:
+- [x] T143 [P] [US6] Escribir la prueba de integración `backend/test/worker-anonimizacion.e2e-spec.ts`:
   - **Anonimización:**
     - se ejecuta el procesador directamente;
     - una cuenta vencida queda anonimizada (campos en `NULL`, `estado = anonimizada`, `deleted_at`) y sus consentimientos se conservan con `ip` y `email_tutor` en `NULL`;
@@ -509,28 +509,28 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Implementation for User Story 6
 
-- [ ] T144 [P] [US6] Implementar `backend/src/modules/auth/domain/anonimizacion.ts` con `planDeAnonimizacion()` y `fechaAnonimizacion(solicitadaAt, diasGracia)`.
-- [ ] T145 [US6] Implementar `backend/src/modules/auth/application/solicitar-eliminacion.service.ts`:
+- [x] T144 [P] [US6] Implementar `backend/src/modules/auth/domain/anonimizacion.ts` con `planDeAnonimizacion()` y `fechaAnonimizacion(solicitadaAt, diasGracia)`.
+- [x] T145 [US6] Implementar `backend/src/modules/auth/application/solicitar-eliminacion.service.ts`:
   - verifica la contraseña y aplica la política del último administrador (en una transacción con bloqueo);
   - pone `estado = pendiente_eliminacion` y las fechas, revoca todas las familias (`eliminacion`), escribe `usr:rev` y registra en auditoría;
-  - encola `anonimizar-cuenta` con `delay` y `jobId = anonimizar:{id}`.
-- [ ] T146 [US6] Implementar `backend/src/modules/auth/application/cancelar-eliminacion.service.ts`: con bloqueo de la fila, comprueba que la cuenta siga `pendiente_eliminacion` (si no, 409 `eliminacion_no_pendiente`), limpia las fechas, pone `activa`, elimina el trabajo por `jobId`, registra en auditoría y llama a `abrirSesion`.
-- [ ] T147 [US6] Implementar `backend/src/modules/auth/application/anonimizar-cuenta.service.ts`:
+  - encola `anonimizar-cuenta` con `delay` y `jobId = anonimizar-{id}`.
+- [x] T146 [US6] Implementar `backend/src/modules/auth/application/cancelar-eliminacion.service.ts`: con bloqueo de la fila, comprueba que la cuenta siga `pendiente_eliminacion` (si no, 409 `eliminacion_no_pendiente`), limpia las fechas, pone `activa`, elimina el trabajo por `jobId`, registra en auditoría y llama a `abrirSesion`.
+- [x] T147 [US6] Implementar `backend/src/modules/auth/application/anonimizar-cuenta.service.ts`:
   - `anonimizarVencidas(lote = 100)`, con `$queryRaw` `FOR UPDATE SKIP LOCKED` y una transacción por cuenta que aplica `planDeAnonimizacion` sobre usuarios, perfiles y consentimientos, borra sus `refresh_tokens` y deja `auditoria.ip` en `NULL`;
   - `anonimizarSiVencida(usuarioId)`;
   - `limpiarTokensVencidos()`.
-- [ ] T148 [US6] Ajustar `backend/src/modules/auth/application/iniciar-sesion.service.ts` para que una cuenta `pendiente_eliminacion` con credenciales correctas reciba un access token con `scope = cancelar_eliminacion`, sin familia de refresh ni cookie, y `UsuarioSesionDto.eliminacion.fechaAnonimizacion`.
-- [ ] T149 [US6] Implementar `backend/src/modules/auth/jobs/anonimizacion.processor.ts` (`@Processor('cuentas')`, que atiende `anonimizar-cuentas-vencidas` y `anonimizar-cuenta` con 5 reintentos y *backoff* exponencial, y registra en el log el número de cuentas procesadas) y `backend/src/modules/auth/jobs/programador.ts` (`upsertJobScheduler('anonimizar-cuentas-vencidas', { pattern: '0 3 * * *', tz: 'America/Lima' })` al arrancar la API). Registrar el procesador solo en `backend/src/worker.module.ts`.
-- [ ] T150 [US6] Implementar el script `backend/scripts/anonimizar-ahora.ts` (`--vencer` pone `anonimizar_desde = now()` en las cuentas pendientes y luego ejecuta `anonimizarVencidas`), solo para desarrollo y pruebas; termina con un error si `NODE_ENV=production`.
-- [ ] T151 [US6] Implementar `backend/src/modules/auth/api/cuenta.controller.ts` con `POST /cuenta/eliminacion` (`@Roles(todos)`, 202, borra la cookie) y `POST /cuenta/eliminacion/cancelar` (`@Roles(todos)`, `@PermitirScope('cancelar_eliminacion')`, 200 con cookie), y su DTO `backend/src/modules/auth/api/dto/solicitar-eliminacion.dto.ts`.
-- [ ] T152 [P] [US6] Crear `frontend/src/features/cuenta/api.ts` con `solicitarEliminacion` y `cancelarEliminacion`.
-- [ ] T153 [US6] Crear la página `frontend/src/features/cuenta/EliminarCuenta.tsx` para `/cuenta/eliminar`:
+- [x] T148 [US6] Ajustar `backend/src/modules/auth/application/iniciar-sesion.service.ts` para que una cuenta `pendiente_eliminacion` con credenciales correctas reciba un access token con `scope = cancelar_eliminacion`, sin familia de refresh ni cookie, y `UsuarioSesionDto.eliminacion.fechaAnonimizacion`.
+- [x] T149 [US6] Implementar `backend/src/modules/auth/jobs/anonimizacion.processor.ts` (`@Processor('cuentas')`, que atiende `anonimizar-cuentas-vencidas` y `anonimizar-cuenta` con 5 reintentos y *backoff* exponencial, y registra en el log el número de cuentas procesadas) y `backend/src/modules/auth/jobs/programador.ts` (`upsertJobScheduler('anonimizar-cuentas-vencidas', { pattern: '0 3 * * *', tz: 'America/Lima' })` al arrancar la API). Registrar el procesador solo en `backend/src/worker.module.ts`.
+- [x] T150 [US6] Implementar el script `backend/scripts/anonimizar-ahora.ts` (`--vencer` pone `anonimizar_desde = now()` en las cuentas pendientes y luego ejecuta `anonimizarVencidas`), solo para desarrollo y pruebas; termina con un error si `NODE_ENV=production`.
+- [x] T151 [US6] Implementar `backend/src/modules/auth/api/cuenta.controller.ts` con `POST /cuenta/eliminacion` (`@Roles(todos)`, 202, borra la cookie) y `POST /cuenta/eliminacion/cancelar` (`@Roles(todos)`, `@PermitirScope('cancelar_eliminacion')`, 200 con cookie), y su DTO `backend/src/modules/auth/api/dto/solicitar-eliminacion.dto.ts`.
+- [x] T152 [P] [US6] Crear `frontend/src/features/cuenta/api.ts` con `solicitarEliminacion` y `cancelarEliminacion`.
+- [x] T153 [US6] Crear la página `frontend/src/features/cuenta/EliminarCuenta.tsx` para `/cuenta/eliminar`:
   - explica qué se borra y qué se conserva (la constancia del consentimiento, sin datos tuyos);
   - aviso de 7 días para arrepentirse;
   - campo de contraseña y ELIMINAR MI CUENTA, con confirmación;
   - al terminar, una pantalla de despedida con la fecha y cierre de sesión local.
-- [ ] T154 [US6] Crear la página `frontend/src/features/cuenta/CancelarEliminacion.tsx` para `/cancelar-eliminacion` ("Tu cuenta se eliminará el {fecha}.", CANCELAR LA ELIMINACIÓN y "Salir"), y añadir en `frontend/src/app/auth/redirecciones.ts` la redirección por `scope = cancelar_eliminacion`.
-- [ ] T155 [US6] Añadir en `frontend/src/features/cuenta/MiCuenta.tsx` una zona separada "Eliminar mi cuenta" (botón neutro, no naranja) que lleve a `/cuenta/eliminar`, y registrar las rutas de US6 en `frontend/src/app/router.tsx`.
+- [x] T154 [US6] Crear la página `frontend/src/features/cuenta/CancelarEliminacion.tsx` para `/cancelar-eliminacion` ("Tu cuenta se eliminará el {fecha}.", CANCELAR LA ELIMINACIÓN y "Salir"), y añadir en `frontend/src/app/auth/redirecciones.ts` la redirección por `scope = cancelar_eliminacion`.
+- [x] T155 [US6] Añadir en `frontend/src/features/cuenta/MiCuenta.tsx` una zona separada "Eliminar mi cuenta" (botón neutro, no naranja) que lleve a `/cuenta/eliminar`, y registrar las rutas de US6 en `frontend/src/app/router.tsx`.
 
 **Checkpoint**: las 6 historias funcionan; la matriz de roles T109 cubre también las rutas nuevas.
 

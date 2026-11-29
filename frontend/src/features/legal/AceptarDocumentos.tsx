@@ -15,8 +15,9 @@ import { describirVersion, NOMBRE_DOCUMENTO, useAceptarDocumentos, useVigentes }
 import estilos from './legal.module.css';
 
 /**
- * `/aceptar-documentos`: se publicó una versión nueva de los términos o de la política y hay que
- * aceptarla antes de seguir (FR-009).
+ * `/aceptar-documentos` (FR-009): hay documentos legales vigentes sin aceptar. Si la persona ya
+ * había aceptado una versión anterior, es una actualización; si nunca aceptó ninguna (por
+ * ejemplo, el personal creado por un administrador), es una bienvenida.
  */
 export function AceptarDocumentos() {
   const { usuario, iniciarSesion } = useAuth();
@@ -30,6 +31,7 @@ export function AceptarDocumentos() {
 
   if (!usuario) return null;
   const pendientes = usuario.documentosPendientes;
+  const esActualizacion = pendientes.some(({ versionAceptada }) => versionAceptada !== null);
   const documentoAbierto = abierto ? vigentes.data?.[abierto] : undefined;
 
   const continuar = () => {
@@ -63,7 +65,9 @@ export function AceptarDocumentos() {
   return (
     <div className={estilos.pagina}>
       <BurbujaWari como="h1">
-        Actualizamos nuestras reglas. Revisemos juntos los cambios.
+        {esActualizacion
+          ? 'Actualizamos nuestras reglas. Revisemos juntos los cambios.'
+          : 'Antes de empezar, lee y acepta nuestras reglas.'}
       </BurbujaWari>
 
       {vigentes.isPending && <Aviso variante="carga" titulo="Cargando los documentos…" />}
@@ -77,7 +81,7 @@ export function AceptarDocumentos() {
 
       {vigentes.data && (
         <ul className={estilos.lista}>
-          {pendientes.map(({ tipo }) => {
+          {pendientes.map(({ tipo, versionAceptada }) => {
             const documento = vigentes.data[tipo];
             return (
               <li key={tipo} className={estilos.tarjeta}>
@@ -89,7 +93,9 @@ export function AceptarDocumentos() {
                     faltantes && !marcados[tipo] ? 'Marca esta casilla para continuar.' : undefined
                   }
                 >
-                  Acepto la nueva versión de {NOMBRE_DOCUMENTO[tipo]}
+                  {versionAceptada === null
+                    ? `Acepto ${NOMBRE_DOCUMENTO[tipo]}`
+                    : `Acepto la nueva versión de ${NOMBRE_DOCUMENTO[tipo]}`}
                 </Casilla>
                 <button
                   type="button"

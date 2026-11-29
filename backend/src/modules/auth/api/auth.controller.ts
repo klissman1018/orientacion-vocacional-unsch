@@ -104,7 +104,12 @@ export class AuthController {
   @Public()
   @LimiteDeRuta('login')
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: SesionDto, description: 'Cookie `rt` en Set-Cookie' })
+  @ApiOkResponse({
+    type: SesionDto,
+    description:
+      'Cookie `rt` en Set-Cookie. Con una cuenta pendiente_eliminacion: token con scope ' +
+      'cancelar_eliminacion y sin cookie',
+  })
   @ApiUnauthorizedResponse({ description: 'credenciales_invalidas (mismo cuerpo y tiempo)' })
   @ApiForbiddenResponse({ description: 'cuenta_suspendida' })
   @ApiTooManyRequestsResponse({
@@ -119,7 +124,8 @@ export class AuthController {
       datos,
       userAgent,
     );
-    ponerCookieRefresh(res, refreshToken, this.config);
+    // Una cuenta pendiente de eliminación recibe solo el token restringido, sin cookie.
+    if (refreshToken) ponerCookieRefresh(res, refreshToken, this.config);
     return sesion;
   }
 

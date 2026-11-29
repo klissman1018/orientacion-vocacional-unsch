@@ -2,6 +2,9 @@
 export { AuthModule } from './auth.module';
 export { AuditoriaService } from './application/auditoria.service';
 export { AuthFacade } from './application/auth.facade';
+// Worker (research R-10): anonimización de cuentas sin cargar la API.
+export { AnonimizacionModule } from './jobs/anonimizacion.module';
+export { AnonimizacionProcessor } from './jobs/anonimizacion.processor';
 export type {
   DatosNuevoPersonal,
   PaginaUsuarios,

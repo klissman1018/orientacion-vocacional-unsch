@@ -26,7 +26,7 @@ describe('redireccionPara', () => {
       ...USUARIO,
       eliminacion: { fechaAnonimizacion: '2026-12-05T00:00:00Z' },
       debeCambiarPassword: true,
-      documentosPendientes: [{ tipo: 'terminos', version: 2 }],
+      documentosPendientes: [{ tipo: 'terminos', version: 2, versionAceptada: 1 }],
     };
     const roles = ['administrador'] as const;
     expect(redireccionPara({ usuario: todo, ruta: '/admin/usuarios', roles })).toBe(

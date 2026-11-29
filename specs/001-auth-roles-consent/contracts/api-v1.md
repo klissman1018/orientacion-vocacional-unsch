@@ -28,7 +28,9 @@ interface UsuarioSesionDto {
   universidad: { id: string; slug: string; nombre: string };
   nombres: string | null;
   debeCambiarPassword: boolean;
-  documentosPendientes: { tipo: 'terminos' | 'privacidad'; version: number }[];
+  // versionAceptada: la última versión que aceptó; null si nunca aceptó ninguna
+  // (la pantalla muestra una bienvenida en lugar de un aviso de cambios).
+  documentosPendientes: { tipo: 'terminos' | 'privacidad'; version: number; versionAceptada: number | null }[];
   perfil: { porcentaje: number; faltantes: string[] } | null; // null para orientador y administrador
   eliminacion: { fechaAnonimizacion: string } | null;         // solo si está pendiente_eliminacion
 }

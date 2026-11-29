@@ -11,7 +11,7 @@ import { normalizarCorreo } from '../domain/correo';
 import { hashCorreo, IntentosStore } from '../infrastructure/intentos.store';
 import { UsuariosRepository } from '../infrastructure/usuarios.repository';
 import { AuditoriaService } from './auditoria.service';
-import { type SesionAbierta, SesionService } from './sesion.service';
+import { type SesionAbierta, type SesionRestringida, SesionService } from './sesion.service';
 
 export interface DatosLogin {
   email: string;
@@ -48,7 +48,10 @@ export class IniciarSesionService implements OnModuleInit {
     return this.hashFicticio;
   }
 
-  async iniciarSesion(datos: DatosLogin, userAgent?: string | null): Promise<SesionAbierta> {
+  async iniciarSesion(
+    datos: DatosLogin,
+    userAgent?: string | null,
+  ): Promise<SesionAbierta | SesionRestringida> {
     const email = normalizarCorreo(datos.email);
     const eh = hashCorreo(email);
     const ip = ipValida(obtenerContexto().ip) ?? IP_DESCONOCIDA;
@@ -77,8 +80,8 @@ export class IniciarSesionService implements OnModuleInit {
 
     // 3. Credenciales correctas: el estado de la cuenta decide.
     if (usuario.estado === 'suspendida') throw new ProblemaException(CodigoError.CuentaSuspendida);
-    if (usuario.estado !== 'activa') {
-      // `pendiente_eliminacion`: el token restringido para cancelarla llega con US6 (T148).
+    const pendienteEliminacion = usuario.estado === 'pendiente_eliminacion';
+    if (usuario.estado !== 'activa' && !pendienteEliminacion) {
       throw new ProblemaException(CodigoError.SinPermiso);
     }
 
@@ -88,7 +91,11 @@ export class IniciarSesionService implements OnModuleInit {
     await this.auditoria.registrar('login_exitoso', {
       usuarioId: usuario.id,
       universidadId: usuario.universidadId,
+      ...(pendienteEliminacion ? { cambios: { scope: 'cancelar_eliminacion' } } : {}),
     });
+    // Cuenta por eliminar: solo un token para cancelar la eliminación, sin refresh ni cookie
+    // (FR-016, FR-031a).
+    if (pendienteEliminacion) return this.sesiones.abrirSesionRestringida(usuario.id);
     return this.sesiones.abrirSesion(usuario.id, userAgent);
   }
 

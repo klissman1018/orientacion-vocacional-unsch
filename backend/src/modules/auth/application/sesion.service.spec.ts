@@ -104,7 +104,9 @@ describe('SesionService', () => {
       { tipo: 'privacidad', version: 1 },
     ]);
     const sesion = await servicio.emitir('usr-1', 'fam-1', 'app');
-    expect(sesion.usuario.documentosPendientes).toEqual([{ tipo: 'terminos', version: 2 }]);
+    expect(sesion.usuario.documentosPendientes).toEqual([
+      { tipo: 'terminos', version: 2, versionAceptada: 1 },
+    ]);
     expect(jwt.decode<{ pend: { docs: boolean } }>(sesion.accessToken).pend.docs).toBe(true);
   });
 

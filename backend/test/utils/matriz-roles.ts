@@ -37,6 +37,9 @@ export const MATRIZ_ESPERADA: Readonly<Record<string, AccesoEsperado>> = {
   'POST /api/v1/admin/usuarios/:id/suspender': ['administrador'],
   'POST /api/v1/admin/usuarios/:id/reactivar': ['administrador'],
   'POST /api/v1/admin/usuarios/:id/password-temporal': ['administrador'],
+  // Eliminación de la cuenta (US6): cualquier rol; cancelar acepta además el token restringido.
+  'POST /api/v1/cuenta/eliminacion': ROLES_TODOS,
+  'POST /api/v1/cuenta/eliminacion/cancelar': ROLES_TODOS,
   // Catálogo mínimo.
   'GET /api/v1/carreras/opciones': 'publica',
 };

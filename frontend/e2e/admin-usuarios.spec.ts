@@ -14,6 +14,11 @@ const NUEVA = 'AdminNueva2026';
  */
 async function aceptarDocumentos(page: Page) {
   await expect(page).toHaveURL(/\/aceptar-documentos/);
+  // Nunca aceptó ninguna versión: es una bienvenida, no un aviso de cambios.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'Antes de empezar, lee y acepta',
+  );
+  await expect(page.getByText(/actualizamos nuestras reglas/i)).toHaveCount(0);
   await page.getByRole('checkbox', { name: /términos de uso/i }).check();
   await page.getByRole('checkbox', { name: /política de privacidad/i }).check();
   await page.getByRole('button', { name: /aceptar y continuar/i }).click();

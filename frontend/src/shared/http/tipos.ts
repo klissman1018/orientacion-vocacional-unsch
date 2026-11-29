@@ -10,7 +10,12 @@ export interface UsuarioSesionDto {
   universidad: { id: string; slug: string; nombre: string };
   nombres: string | null;
   debeCambiarPassword: boolean;
-  documentosPendientes: { tipo: TipoDocumentoLegal; version: number }[];
+  /** `versionAceptada`: la última versión que aceptó; `null` si nunca aceptó ninguna. */
+  documentosPendientes: {
+    tipo: TipoDocumentoLegal;
+    version: number;
+    versionAceptada: number | null;
+  }[];
   /** `null` para orientador y administrador. */
   perfil: { porcentaje: number; faltantes: string[] } | null;
   /** Solo si la cuenta está pendiente de eliminación. */

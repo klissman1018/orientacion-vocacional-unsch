@@ -178,6 +178,48 @@ export class UsuariosRepository {
     return filas.map((f) => f.id);
   }
 
+  /**
+   * Bloquea (`FOR UPDATE`) la fila del usuario y devuelve su estado actual. Así la solicitud, la
+   * cancelación y la anonimización de una misma cuenta no se pisan (data-model, concurrencia).
+   */
+  async bloquearPorId(
+    tx: Prisma.TransactionClient,
+    id: string,
+  ): Promise<{ id: string; universidadId: string; rol: Rol; estado: EstadoCuenta } | null> {
+    const [fila] = await tx.$queryRaw<
+      { id: string; universidadId: string; rol: Rol; estado: EstadoCuenta }[]
+    >`
+      SELECT id, universidad_id AS "universidadId", rol, estado
+      FROM usuarios WHERE id = ${id}::uuid
+      FOR UPDATE`;
+    return fila ?? null;
+  }
+
+  /** `pendiente_eliminacion` con sus fechas (FR-031). */
+  async marcarPendienteEliminacion(
+    cliente: Cliente,
+    id: string,
+    solicitadaAt: Date,
+    anonimizarDesde: Date,
+  ): Promise<void> {
+    await cliente.usuario.update({
+      where: { id },
+      data: {
+        estado: 'pendiente_eliminacion',
+        eliminacionSolicitadaAt: solicitadaAt,
+        anonimizarDesde,
+      },
+    });
+  }
+
+  /** Vuelve a `activa` y limpia las fechas de la eliminación (FR-031a). */
+  async cancelarEliminacion(cliente: Cliente, id: string): Promise<void> {
+    await cliente.usuario.update({
+      where: { id },
+      data: { estado: 'activa', eliminacionSolicitadaAt: null, anonimizarDesde: null },
+    });
+  }
+
   async actualizarEstado(cliente: Cliente, id: string, estado: EstadoCuenta): Promise<void> {
     await cliente.usuario.update({ where: { id }, data: { estado } });
   }

@@ -64,3 +64,85 @@
   font-weight: 800;
   text-underline-offset: 3px;
 }
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-6);
+  margin: 0;
+  padding-left: var(--espacio-22);
+}
+
+/* Plazo para arrepentirse: información, no alarma (morado = contexto, DESIGN.md §2.2). */
+.plazo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-6);
+  padding: var(--espacio-14) var(--espacio-16);
+  border: var(--borde-ancho) solid var(--morado-50);
+  border-radius: var(--radio-tarjeta);
+  background: var(--fondo-sutil);
+}
+
+.plazoTitulo {
+  font-weight: 900;
+}
+
+/* La acción principal queda abajo, al alcance del pulgar. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin-top: auto;
+  padding-top: var(--espacio-8);
+}
+
+.alternativa {
+  text-align: center;
+}
+
+.alternativa a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--area-tactil);
+  color: var(--naranja-texto);
+  font-weight: 800;
+  text-underline-offset: 3px;
+}
+
+/* Zona "Eliminar mi cuenta": separada del resto y con un botón neutro, nunca naranja. */
+.zonaEliminar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-12);
+  margin-top: var(--espacio-12);
+  padding-top: var(--espacio-18);
+  border-top: var(--borde-ancho) solid var(--borde);
+}
+
+.avisoEliminar {
+  color: var(--tinta-suave);
+}
+
+.dialogo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-14);
+}
+
+.accionesDialogo {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--espacio-10);
+}
+
+@media (min-width: 768px) {
+  .accionesDialogo {
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+
+  .accionesDialogo > * {
+    width: auto;
+  }
+}

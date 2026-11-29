@@ -9,6 +9,13 @@ class UniversidadSesionDto {
 class DocumentoPendienteDto {
   @ApiProperty({ enum: ['terminos', 'privacidad'] }) tipo!: string;
   @ApiProperty({ example: 2 }) version!: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    example: 1,
+    description: 'Última versión aceptada; null si nunca aceptó ninguna',
+  })
+  versionAceptada!: number | null;
 }
 
 class AvancePerfilDto {

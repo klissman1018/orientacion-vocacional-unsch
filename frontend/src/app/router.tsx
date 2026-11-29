@@ -130,7 +130,7 @@ export const rutas: RouteObject[] = [
         ],
       },
       {
-        // Pantallas que se permiten con pendientes (cualquier rol con sesión).
+        // Pantallas sin navegación para cualquier rol con sesión (incluidas las de pendientes).
         element: (
           <RutaProtegida roles={TODOS_LOS_ROLES}>
             <LayoutPublico />
@@ -156,7 +156,21 @@ export const rutas: RouteObject[] = [
               Component: (await import('./paginas/SinPermiso')).SinPermiso,
             }),
           },
-          // `/cancelar-eliminacion` (US6).
+          {
+            // Token restringido de una cuenta pendiente de eliminación (US6, FR-031a).
+            path: 'cancelar-eliminacion',
+            lazy: async () => ({
+              Component: (await import('../features/cuenta/CancelarEliminacion'))
+                .CancelarEliminacion,
+            }),
+          },
+          {
+            // Sin navegación: una sola decisión en la pantalla y, al terminar, la despedida.
+            path: 'cuenta/eliminar',
+            lazy: async () => ({
+              Component: (await import('../features/cuenta/EliminarCuenta')).EliminarCuenta,
+            }),
+          },
         ],
       },
       {

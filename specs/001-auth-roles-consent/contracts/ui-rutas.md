@@ -11,7 +11,7 @@ Mobile-first (diseño base de 360–430 px), con el estilo de `DESIGN.md` (Ruta 
 | `/registro/menor` | público | Aviso para menores de 14 | Wari normal y mensaje amable; no se guardó ningún dato | FR-005a |
 | `/ingresar` | público | Inicio de sesión | Correo · contraseña · INGRESAR · avisos de bloqueo (con cuenta regresiva) y de suspensión · `?volver=` | US2 |
 | `/legal/terminos` · `/legal/privacidad` | público | Documento legal | Markdown renderizado, versión y fecha | FR-008 |
-| `/aceptar-documentos` | autenticado con pendientes | Nueva versión | Resumen de los cambios, enlace al texto completo, casillas, ACEPTAR Y CONTINUAR | FR-009 |
+| `/aceptar-documentos` | autenticado con pendientes | Documentos por aceptar | Si ya había aceptado una versión anterior: "Actualizamos nuestras reglas…" y casillas "Acepto la nueva versión de…"; si nunca aceptó ninguna: "Antes de empezar, lee y acepta nuestras reglas." y casillas "Acepto…" · enlace al texto completo · ACEPTAR Y CONTINUAR | FR-009 |
 | `/cambiar-contrasena` | autenticado | Cambio de contraseña (también es obligatorio en el primer ingreso) | Actual · nueva con reglas · GUARDAR | FR-022, R-14 |
 | `/cancelar-eliminacion` | token `cancelar_eliminacion` | Cuenta por eliminar | "Tu cuenta se eliminará el {fecha}." · CANCELAR LA ELIMINACIÓN · "Salir" | FR-031a |
 | `/inicio` | `postulante`, `estudiante` | Inicio | Wari: "¡Hola, {nombre}!" · tarjeta de avance del perfil (turquesa) con "Completar mi perfil" · tarjeta "Muy pronto: descubre tu carrera" · navegación inferior | FR-010 |

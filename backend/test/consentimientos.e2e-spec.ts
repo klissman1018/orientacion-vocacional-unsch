@@ -81,7 +81,9 @@ describe('Documentos legales y consentimientos (integración)', () => {
       .get('/api/v1/auth/sesion')
       .set('Authorization', `Bearer ${sesion.accessToken}`)
       .expect(200);
-    expect(enSesion.body.documentosPendientes).toEqual([{ tipo: 'terminos', version: 2 }]);
+    expect(enSesion.body.documentosPendientes).toEqual([
+      { tipo: 'terminos', version: 2, versionAceptada: 1 },
+    ]);
 
     // Un token nuevo (como en el siguiente ingreso o refresh) lleva el pendiente y bloquea.
     const conPendiente = await prueba.app
