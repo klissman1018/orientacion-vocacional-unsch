@@ -142,7 +142,7 @@ erDiagram
     }
 ```
 
-> **Contenido destacado (RF-30, RF-31):** `universidad_id` es la universidad (tenant) que publica el contenido. Las filas `universidad_propia` alimentan el panel "Tu universidad" y las `universidad_publica` el carrusel de pantallas grandes (`DESIGN.md` §14); el nombre de cada universidad pública va en `titulo`. `credito_autor`, `licencia` y `url_fuente` son obligatorios para mostrar el crédito visible de cada foto.
+> **Contenido destacado (RF-30, RF-31):** `universidad_id` es la universidad (tenant) que publica el contenido. Las filas `universidad_propia` alimentan el panel "Tu universidad" y las `universidad_publica` el carrusel de pantallas grandes (`DESIGN.md` §14); el nombre de cada universidad pública va en `titulo`. `credito_autor`, `licencia` y `url_fuente` son obligatorios para mostrar el crédito visible de cada foto. El número de carreras del panel ("{N} carreras te esperan") **no** se guarda en esta tabla: se calcula como la cantidad de `carreras` activas de la universidad (el `total` de `GET /carreras/opciones`), así que `titulo` y `subtitulo` no deben contener cifras que puedan quedar desactualizadas.
 >
 > **Modelo RIASEC (Holland):** cada carrera tiene un perfil de 6 dimensiones (Realista, Investigador, Artístico, Social, Emprendedor, Convencional). El motor compara ese perfil con los puntajes del usuario.
 

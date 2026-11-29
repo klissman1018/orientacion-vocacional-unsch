@@ -266,7 +266,7 @@ Se aplica en **bienvenida**, **registro** e **inicio de sesión**:
 
 | Columna | Ancho | Contenido |
 |---|---|---|
-| Izquierda · "Tu universidad" | Flexible | Foto del campus de la UNSCH, texto "Ayacucho · desde 1677" y "28 carreras te esperan" |
+| Izquierda · "Tu universidad" | Flexible | Foto del campus de la UNSCH, texto "Ayacucho · desde 1677" y "{N} carreras te esperan" (N calculado, ver §14.3) |
 | Central | 460 px fijos | El contenido actual de la pantalla (el mismo de la versión móvil) |
 | Derecha · carrusel | Flexible | Universidades públicas del Perú |
 
@@ -282,3 +282,4 @@ Se aplica en **bienvenida**, **registro** e **inicio de sesión**:
 - **Crédito visible** de autor y licencia en cada foto.
 - **Nunca** logos ni escudos oficiales de las universidades.
 - En pantallas **menores de 1024 px** los paneles laterales se ocultan y solo queda la columna central.
+- **Ninguna cifra va escrita a mano.** El número de "{N} carreras te esperan" es la cantidad de carreras **activas** de la universidad en la base de datos: el `total` de `GET /carreras/opciones` (el mismo que alimenta los selectores, con caché de 5 min). Si la universidad abre o cierra una carrera, el panel cambia solo. Mientras carga, o si la consulta falla, se muestra "Conoce sus carreras" (sin número), nunca un valor fijo de respaldo.
