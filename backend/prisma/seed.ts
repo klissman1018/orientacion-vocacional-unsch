@@ -105,6 +105,20 @@ export async function sembrar(
     });
   }
 
+  // Las carreras que salieron de la lista se desactivan en lugar de borrarse: un perfil de
+  // estudiante puede apuntar a ellas y no debe perder el dato sin aviso.
+  const retiradas = await prisma.carrera.updateMany({
+    where: {
+      universidadId: universidad.id,
+      activa: true,
+      slug: { notIn: CARRERAS_UNSCH.map((c) => c.slug) },
+    },
+    data: { activa: false },
+  });
+  if (retiradas.count > 0) {
+    log(`Carreras que ya no están en la lista, desactivadas: ${retiradas.count}.`);
+  }
+
   let documentosCreados = 0;
   for (const { tipo, archivo } of DOCUMENTOS_V1) {
     const contenido = readFileSync(path.join(__dirname, 'legal', archivo), 'utf8');

@@ -1,10 +1,11 @@
-// PROVISIONAL: pendiente de verificar con el prospecto de admisión vigente de la UNSCH
+// Escuelas profesionales de la Universidad Nacional de San Cristóbal de Huamanga: 28 escuelas
+// en 9 facultades.
 //
-// Lista armada de memoria a partir de las escuelas profesionales conocidas de la Universidad
-// Nacional de San Cristóbal de Huamanga. Puede tener nombres inexactos, carreras faltantes o
-// carreras que ya no se ofrecen, y el área académica asignada a cada una es una aproximación.
-// La verificación contra la fuente oficial queda registrada en la tarea T167; al terminarla,
-// corrige la lista y cambia CARRERAS_VERIFICADAS a true.
+// Fuente: portal institucional de la UNSCH (enlinea.unsch.edu.pe) y lista de carreras de
+// admisión. Verificada el 2026-11-28.
+//
+// Si la universidad abre o cierra una escuela, actualiza esta lista: el seed desactiva
+// (no borra) las carreras de la UNSCH que ya no figuren aquí.
 
 export type AreaAcademicaSeed = 'ciencias' | 'letras' | 'biomedicas' | 'ingenierias';
 
@@ -14,8 +15,8 @@ export interface CarreraSeed {
   areaAcademica: AreaAcademicaSeed;
 }
 
-/** `false` mientras la lista no se compare con el prospecto vigente. El seed muestra un aviso. */
-export const CARRERAS_VERIFICADAS = false;
+/** `true`: la lista coincide con la fuente oficial (ver el comentario de arriba). */
+export const CARRERAS_VERIFICADAS = true;
 
 export const CARRERAS_UNSCH: readonly CarreraSeed[] = [
   // Ingenierías
@@ -52,7 +53,6 @@ export const CARRERAS_UNSCH: readonly CarreraSeed[] = [
     slug: 'ciencias-fisico-matematicas',
     areaAcademica: 'ciencias',
   },
-  { nombre: 'Estadística', slug: 'estadistica', areaAcademica: 'ciencias' },
 
   // Biomédicas
   { nombre: 'Medicina Humana', slug: 'medicina-humana', areaAcademica: 'biomedicas' },
