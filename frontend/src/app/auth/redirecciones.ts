@@ -22,7 +22,12 @@ export function inicioPorRol(rol: Rol): string {
 
 /** `/ingresar?volver=…` para volver a la pantalla pedida tras ingresar (US3-AS3). */
 export function rutaIngresar(volver?: string): string {
-  if (!volver || volver === RUTAS.bienvenida || volver.startsWith(RUTAS.ingresar)) {
+  if (
+    !volver ||
+    volver === RUTAS.bienvenida ||
+    volver.startsWith(RUTAS.ingresar) ||
+    volverSeguro(volver, '') === ''
+  ) {
     return RUTAS.ingresar;
   }
   return `${RUTAS.ingresar}?volver=${encodeURIComponent(volver)}`;

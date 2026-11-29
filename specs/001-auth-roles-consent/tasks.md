@@ -332,8 +332,8 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T108 [P] [US3] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-roles.spec.ts`: roles que se registran solos = {postulante, estudiante}; única transición permitida = postulante → estudiante.
-- [ ] T109 [P] [US3] Escribir la prueba de integración `backend/test/rbac.e2e-spec.ts`:
+- [x] T108 [P] [US3] Escribir la prueba unitaria `backend/src/modules/auth/domain/politica-roles.spec.ts`: roles que se registran solos = {postulante, estudiante}; única transición permitida = postulante → estudiante.
+- [x] T109 [P] [US3] Escribir la prueba de integración `backend/test/rbac.e2e-spec.ts`:
   - **Matriz de roles:**
     - descubre **todas** las rutas registradas con `DiscoveryService` y sus metadatos `@Roles` y `@Public`;
     - para cada ruta privada × los 4 roles, sin token → 401, rol no listado → 403 `sin_permiso` y rol listado → distinto de 401 y de 403.
@@ -341,19 +341,19 @@ description: "Lista de tareas de F01 · Autenticación, roles, perfiles y consen
     - ninguna ruta bajo `/perfil` o `/cuenta` acepta un parámetro `:id`;
     - un token firmado con otra clave → 401.
   - La matriz crece sola cuando US4, US5 y US6 añaden rutas.
-- [ ] T110 [P] [US3] Escribir la prueba Vitest `frontend/src/app/auth/RutaProtegida.test.tsx`: sin sesión → `/ingresar?volver=/perfil`; postulante en una ruta de administrador → `/sin-permiso`; administrador en `/admin/usuarios` → se renderiza.
-- [ ] T111 [P] [US3] Escribir la prueba E2E `frontend/e2e/acceso-por-rol.spec.ts`:
+- [x] T110 [P] [US3] Escribir la prueba Vitest `frontend/src/app/auth/RutaProtegida.test.tsx`: sin sesión → `/ingresar?volver=/perfil`; postulante en una ruta de administrador → `/sin-permiso`; administrador en `/admin/usuarios` → se renderiza.
+- [x] T111 [P] [US3] Escribir la prueba E2E `frontend/e2e/acceso-por-rol.spec.ts`:
   - un postulante abre `/admin/usuarios` → `/sin-permiso` y una llamada directa a `GET /api/v1/admin/usuarios` → 403;
   - un visitante abre `/perfil` → `/ingresar?volver=/perfil` y, tras ingresar, vuelve a `/perfil`;
   - axe en `/sin-permiso`.
 
 ### Implementation for User Story 3
 
-- [ ] T112 [P] [US3] Implementar `backend/src/modules/auth/domain/politica-roles.ts` con `rolesRegistrables`, `puedeTransicionar(desde, hacia)` y `ROLES_TODOS`, y usarla en `registro.dto.ts` (`@IsIn(rolesRegistrables)`).
-- [ ] T113 [US3] Revisar todos los controladores existentes y asignar `@Roles` exactos según [contracts/api-v1.md](./contracts/api-v1.md). Exportar `ROLES_TODOS` y la matriz esperada en `backend/test/utils/matriz-roles.ts` para T109.
-- [ ] T114 [P] [US3] Crear la página `frontend/src/app/paginas/SinPermiso.tsx`: "No tienes permiso para ver esta página." con el botón "Ir a mi inicio", que lleva al inicio según el rol.
-- [ ] T115 [P] [US3] Crear la página `frontend/src/features/inicio/InicioOrientador.tsx` para `/orientador`: saludo y tarjeta "Muy pronto: reportes y mentorías".
-- [ ] T116 [US3] Completar en `frontend/src/app/router.tsx` las rutas por rol (`/inicio` para postulante y estudiante, `/orientador`, `/admin/*` para administrador, y `/sin-permiso`), con `RutaProtegida` y la redirección de `/` al inicio del rol si hay sesión. Asegurar en `frontend/src/app/auth/RutaProtegida.tsx` que se conserve `volver` solo cuando es una ruta interna (`/…`, sin `//`), para evitar redirecciones abiertas.
+- [x] T112 [P] [US3] Implementar `backend/src/modules/auth/domain/politica-roles.ts` con `rolesRegistrables`, `puedeTransicionar(desde, hacia)` y `ROLES_TODOS`, y usarla en `registro.dto.ts` (`@IsIn(rolesRegistrables)`).
+- [x] T113 [US3] Revisar todos los controladores existentes y asignar `@Roles` exactos según [contracts/api-v1.md](./contracts/api-v1.md). Exportar `ROLES_TODOS` y la matriz esperada en `backend/test/utils/matriz-roles.ts` para T109.
+- [x] T114 [P] [US3] Crear la página `frontend/src/app/paginas/SinPermiso.tsx`: "No tienes permiso para ver esta página." con el botón "Ir a mi inicio", que lleva al inicio según el rol.
+- [x] T115 [P] [US3] Crear la página `frontend/src/features/inicio/InicioOrientador.tsx` para `/orientador`: saludo y tarjeta "Muy pronto: reportes y mentorías".
+- [x] T116 [US3] Completar en `frontend/src/app/router.tsx` las rutas por rol (`/inicio` para postulante y estudiante, `/orientador`, `/admin/*` para administrador, y `/sin-permiso`), con `RutaProtegida` y la redirección de `/` al inicio del rol si hay sesión. Asegurar en `frontend/src/app/auth/RutaProtegida.tsx` que se conserve `volver` solo cuando es una ruta interna (`/…`, sin `//`), para evitar redirecciones abiertas.
 
 **Checkpoint**: las 3 historias P1 completas; SC-004 verificado automáticamente.
 

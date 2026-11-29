@@ -10,14 +10,12 @@ import { CatalogoFacade } from '../../catalogo';
 import { consentimientosDeRegistro } from '../domain/consentimientos';
 import { esCorreoValido, normalizarCorreo } from '../domain/correo';
 import { anioActualLima, evaluarEdad } from '../domain/politica-edad';
+import { esRolRegistrable, type RolRegistrable } from '../domain/politica-roles';
 import { ConsentimientosRepository } from '../infrastructure/consentimientos.repository';
 import { UsuariosRepository } from '../infrastructure/usuarios.repository';
 import { AuditoriaService } from './auditoria.service';
 import { DocumentosLegalesService } from './documentos-legales.service';
 import { type SesionAbierta, SesionService } from './sesion.service';
-
-export const ROLES_REGISTRABLES = ['postulante', 'estudiante'] as const;
-type RolRegistrable = (typeof ROLES_REGISTRABLES)[number];
 
 export interface DatosRegistro {
   rol: string;
@@ -28,9 +26,6 @@ export interface DatosRegistro {
   declaracionTutor?: boolean;
   emailTutor?: string;
 }
-
-const esRolRegistrable = (rol: string): rol is RolRegistrable =>
-  (ROLES_REGISTRABLES as readonly string[]).includes(rol);
 
 /**
  * Registro de postulantes y estudiantes (US1). Todo lo que puede rechazarse se comprueba

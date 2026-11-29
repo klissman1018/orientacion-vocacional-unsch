@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-r
 import { Bienvenida } from '../features/auth/Bienvenida';
 import type { Rol } from '../shared/http/tipos';
 import { AuthProvider } from './auth/AuthProvider';
+import { useAuth } from './auth/contexto';
+import { inicioPorRol } from './auth/redirecciones';
 import { RutaProtegida } from './auth/RutaProtegida';
 import { LayoutPublico } from './layouts/LayoutPublico';
 import { ErrorDeRuta } from './paginas/ErrorDeRuta';
@@ -17,9 +19,16 @@ const LayoutUsuario = lazy(() =>
 const LayoutAdmin = lazy(() =>
   import('./layouts/LayoutAdmin').then((m) => ({ default: m.LayoutAdmin })),
 );
+const LayoutOrientador = lazy(() =>
+  import('./layouts/LayoutOrientador').then((m) => ({ default: m.LayoutOrientador })),
+);
+const LayoutPorRol = lazy(() =>
+  import('./layouts/LayoutPorRol').then((m) => ({ default: m.LayoutPorRol })),
+);
 
 export const ROLES_USUARIO: readonly Rol[] = ['postulante', 'estudiante'];
 export const ROLES_ADMIN: readonly Rol[] = ['administrador'];
+export const ROLES_ORIENTADOR: readonly Rol[] = ['orientador'];
 export const TODOS_LOS_ROLES: readonly Rol[] = [
   'postulante',
   'estudiante',
@@ -39,8 +48,27 @@ function RaizApp() {
 }
 
 /**
+ * `/`: la bienvenida, o el inicio de su rol si ya hay sesión. Mientras se recupera la sesión se
+ * muestra la bienvenida (es la primera pantalla y no debe esperar a la API).
+ */
+function Entrada() {
+  const { estado, usuario } = useAuth();
+  if (estado === 'autenticado' && usuario)
+    return <Navigate to={inicioPorRol(usuario.rol)} replace />;
+  return <Bienvenida />;
+}
+
+/** Pantalla provisional de las secciones que llegan con otras historias. */
+const muyPronto =
+  (titulo: string, detalle: string, volver: string): RouteObject['lazy'] =>
+  async () => {
+    const { MuyPronto } = await import('./paginas/MuyPronto');
+    return { Component: () => <MuyPronto titulo={titulo} detalle={detalle} volver={volver} /> };
+  };
+
+/**
  * Rutas de contracts/ui-rutas.md. Cada historia registra aquí sus pantallas, en el grupo que le
- * corresponde: US1 y US2 en el público; US3 completa los grupos por rol (T116); US4 a US6 añaden
+ * corresponde: US1 y US2 en el público; US3 completa los grupos por rol; US4 a US6 añaden
  * perfil, administración y cuenta (T126, T139 y T155).
  */
 export const rutas: RouteObject[] = [
@@ -52,7 +80,7 @@ export const rutas: RouteObject[] = [
         element: <LayoutPublico />,
         children: [
           // La bienvenida va en el paquete principal: es la primera pantalla (LCP).
-          { index: true, element: <Bienvenida /> },
+          { index: true, element: <Entrada /> },
           {
             path: 'registro',
             lazy: async () => ({
@@ -130,7 +158,29 @@ export const rutas: RouteObject[] = [
               Component: (await import('../features/auth/CambiarContrasena')).CambiarContrasena,
             }),
           },
+          {
+            path: 'sin-permiso',
+            lazy: async () => ({
+              Component: (await import('./paginas/SinPermiso')).SinPermiso,
+            }),
+          },
           // `/cancelar-eliminacion` (US6).
+        ],
+      },
+      {
+        // Pantallas de todos los roles, dentro de la navegación de cada uno.
+        element: (
+          <RutaProtegida roles={TODOS_LOS_ROLES}>
+            <LayoutPorRol />
+          </RutaProtegida>
+        ),
+        children: [
+          {
+            path: 'cuenta',
+            lazy: async () => ({
+              Component: (await import('../features/cuenta/MiCuenta')).MiCuenta,
+            }),
+          },
         ],
       },
       {
@@ -147,12 +197,14 @@ export const rutas: RouteObject[] = [
             }),
           },
           {
-            path: 'cuenta',
-            lazy: async () => ({
-              Component: (await import('../features/cuenta/MiCuenta')).MiCuenta,
-            }),
+            // Provisional: el perfil completo llega con US4 (T126).
+            path: 'perfil',
+            lazy: muyPronto(
+              'Tu perfil',
+              'Muy pronto podrás completar aquí tus datos, tu colegio o tu carrera.',
+              '/inicio',
+            ),
           },
-          // `/perfil` (US4).
         ],
       },
       {
@@ -161,8 +213,35 @@ export const rutas: RouteObject[] = [
             <LayoutAdmin />
           </RutaProtegida>
         ),
-        // `/admin/usuarios` y `/admin/usuarios/nuevo` (US5).
-        children: [],
+        children: [
+          { path: 'admin', element: <Navigate to="/admin/usuarios" replace /> },
+          {
+            // Provisional: la gestión de usuarios llega con US5 (T139).
+            path: 'admin/usuarios',
+            lazy: muyPronto(
+              'Usuarios',
+              'Muy pronto podrás buscar, crear y suspender cuentas desde aquí.',
+              '/admin/usuarios',
+            ),
+          },
+          // Cualquier otra ruta de administración también exige el rol (404 solo para él).
+          { path: 'admin/*', element: <NoEncontrado /> },
+        ],
+      },
+      {
+        element: (
+          <RutaProtegida roles={ROLES_ORIENTADOR}>
+            <LayoutOrientador />
+          </RutaProtegida>
+        ),
+        children: [
+          {
+            path: 'orientador',
+            lazy: async () => ({
+              Component: (await import('../features/inicio/InicioOrientador')).InicioOrientador,
+            }),
+          },
+        ],
       },
     ],
   },

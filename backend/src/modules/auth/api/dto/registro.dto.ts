@@ -3,12 +3,14 @@ import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDefined,
+  IsIn,
   IsInt,
   IsOptional,
-  IsString,
   Min,
   ValidateNested,
 } from 'class-validator';
+import { CodigoError } from '../../../../shared/errores/codigos';
+import { rolesRegistrables } from '../../domain/politica-roles';
 import {
   EsContrasenaSegura,
   EsCorreo,
@@ -35,8 +37,11 @@ export class VersionesDocumentosDto {
  */
 export class RegistroDto {
   /** Solo `postulante` o `estudiante`; otro valor responde 422 `rol_no_permitido`. */
-  @ApiProperty({ enum: ['postulante', 'estudiante'], example: 'postulante' })
-  @IsString({ message: MENSAJES.rol })
+  @ApiProperty({ enum: rolesRegistrables, example: 'postulante' })
+  @IsIn(rolesRegistrables, {
+    message: MENSAJES.rol,
+    context: { codigo: CodigoError.RolNoPermitido },
+  })
   rol!: string;
 
   @ApiProperty({ example: 'ana@correo.com', maxLength: 254 })
