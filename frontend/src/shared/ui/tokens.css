@@ -34,10 +34,7 @@
   --sobre-naranja: #2a1a10;
   --sobre-turquesa: #06312c;
 
-  /*
-   * Pelaje de Wari. DESIGN.md no los define (solo el chullo usa tokens): son los tonos de la
-   * vicuña de Pampa Galeras. Propuesta para agregarlos a DESIGN.md §6.
-   */
+  /* Pelaje de Wari (DESIGN.md §6): solo para el SVG de Wari. */
   --wari-pelaje: #d99a5b;
   --wari-pelaje-oscuro: #b8773d;
   --wari-pelaje-claro: #f7e6cf;

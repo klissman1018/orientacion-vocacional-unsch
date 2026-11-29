@@ -121,7 +121,7 @@ Nunca menos de 12 px. Nunca peso menor a 600.
 | **Pestañas** | Altura 44 px, activa con subrayado naranja de 4 px y texto `--naranja-texto` | Ficha de carrera |
 | **Burbuja de Wari** | Wari a la izquierda (62–84 px) y burbuja con borde de 2 px y radio 16 | Inicio, preguntas, pasos |
 | **Nodo de la ruta** | Círculo de 60 px con borde inferior de 6 px; completado = turquesa ✓, actual = naranja ▶ más grande con halo, bloqueado = gris 🔒 | Inicio |
-| **Navegación inferior** | 4 iconos de 26 px en áreas de 56 × 48 px; el activo con fondo naranja-50 y borde | Inicio |
+| **Navegación inferior** | Iconos de 26 px con texto visible debajo (Inicio, Perfil, Cuenta), en áreas de al menos 72 × 56 px; el activo con fondo naranja-50, borde y texto `--naranja-texto` | Inicio |
 
 ---
 
@@ -139,6 +139,16 @@ Mascota original del proyecto, inspirada en la vicuña de Ayacucho (Reserva Naci
 - Aparece como máximo **una vez por pantalla**.
 - Nunca regaña ni se muestra triste por una respuesta.
 - Se dibuja como SVG propio, con `role="img"` y `aria-label`.
+
+**Colores del pelaje** (tonos de la vicuña; el chullo usa los tokens de la sección 2):
+
+| Token | Hex | Uso |
+|---|---|---|
+| `--wari-pelaje` | `#D99A5B` | Cabeza y cuello |
+| `--wari-pelaje-oscuro` | `#B8773D` | Orejas |
+| `--wari-pelaje-claro` | `#F7E6CF` | Hocico, interior de las orejas y pecho |
+
+Son exclusivos de Wari: no se usan en otros componentes.
 
 ---
 
@@ -211,6 +221,7 @@ Mascota original del proyecto, inspirada en la vicuña de Ayacucho (Reserva Naci
   --tinta: #2E2A3B; --tinta-suave: #5E5870; --tinta-tenue: #6E6880; --icono-inactivo: #8C849E;
   --borde: #EEEAF3; --borde-fuerte: #D9D3E3; --fondo: #FFFFFF; --fondo-sutil: #FAF9FC;
   --sobre-naranja: #2A1A10; --sobre-turquesa: #06312C;
+  --wari-pelaje: #D99A5B; --wari-pelaje-oscuro: #B8773D; --wari-pelaje-claro: #F7E6CF;
 
   /* Tipografía */
   --fuente: 'Nunito', system-ui, sans-serif;
