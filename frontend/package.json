@@ -12,6 +12,8 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:produccion": "wrangler deploy --env=\"\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test:unit": "vitest run",
     "test:watch": "vitest",

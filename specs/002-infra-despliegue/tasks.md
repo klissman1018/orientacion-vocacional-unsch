@@ -190,7 +190,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [x] T026 [US1] Crear `infra/cloudflare/borde.json` con las secciones 1, 2, 3 y 7 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (DNS, ajustes de zona, redirección `www` y transformaciones de origen y `noindex`). Implementar `infra/cloudflare/borde.mjs` (`aplicar` y `--verificar`) hasta que pase T025.
 - [x] T027 [US1] Implementar `frontend/src/shared/config/entorno.ts` (T020) y usarlo en `frontend/src/shared/http/apiClient.ts` en lugar de `import.meta.env.VITE_API_URL ?? '/api/v1'`. Actualizar `frontend/src/vite-env.d.ts` (`VITE_APP_VERSION`, `VITE_SENTRY_DSN`).
 - [x] T028 [US1] Implementar `frontend/src/shared/ui/AvisoStaging.tsx` y su CSS module según DESIGN.md (contraste AA, 44 px si tiene acción) y montarlo en el layout raíz de `frontend/src/app/layouts/`, hasta que pase T021.
-- [ ] T029 [P] [US1] Crear `frontend/wrangler.jsonc`:
+- [x] T029 [P] [US1] Crear `frontend/wrangler.jsonc`:
   - Worker `impulsov`, solo de archivos estáticos: `assets.directory: "./dist"`, `not_found_handling: "single-page-application"`, `routes: [{ pattern: "impulsov.com", custom_domain: true }]`;
   - `env.staging`: nombre `impulsov-staging` y dominio `staging.impulsov.com`;
   - `compatibility_date` fijada;
@@ -204,12 +204,12 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   5. lo mismo en producción, con el administrador real.
 
   Comprobar `GET /health` por los dominios de los dos entornos (el DNS y el certificado ya existen por T030).
-- [ ] T032 [P] [US1] Crear `tests/validacion/borde-f02.mjs` con las filas 1, 2, 3 y 8 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
+- [x] T032 [P] [US1] Crear `tests/validacion/borde-f02.mjs` con las filas 1, 2, 3 y 8 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
   - salida por fila ✓/✗ y código de salida;
   - opción `--base` para apuntar a staging;
   - sin dependencias, con `fetch` y `redirect: 'manual'`.
 
-  Ejecutarlo contra los dos entornos.
+  Ejecutarlo contra los dos entornos. *(Script listo y probado con respuestas simuladas; la ejecución real queda para después del primer despliegue, T030–T031.)*
 - [ ] T033 [P] [US1] Prueba en `backend/src/worker-reposo.spec.ts`:
   - con `WORKER_REPOSO_MIN=15`, tras 15 min simulados sin trabajos completados, el worker cierra las colas, Prisma y Redis y sale con código 0, con un log claro;
   - cualquier trabajo reinicia el contador;

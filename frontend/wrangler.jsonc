@@ -1,0 +1,31 @@
+// Frontend como Worker solo de archivos estáticos (F02, research R-01). La misma compilación
+// (`dist/`) se publica en los dos entornos; la API se elige por el dominio (R-02).
+//   npm run deploy:staging -w frontend      → impulsov-staging en staging.impulsov.com
+//   npm run deploy:produccion -w frontend   → impulsov en impulsov.com
+// El token (CLOUDFLARE_API_TOKEN) y la cuenta (CLOUDFLARE_ACCOUNT_ID) llegan por variables de
+// entorno desde los GitHub Environments; nunca van en este archivo.
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "impulsov",
+  // Fija el comportamiento del runtime; se sube a propósito, nunca sola.
+  "compatibility_date": "2026-11-01",
+  // Sin telemetría de wrangler (privacidad; los logs de la CI son públicos).
+  "send_metrics": false,
+  "assets": {
+    "directory": "./dist",
+    // Una ruta sin archivo (por ejemplo, /perfil) devuelve index.html con 200: la SPA resuelve.
+    "not_found_handling": "single-page-application",
+  },
+  // Solo dominios propios: sin *.workers.dev ni URLs de vista previa públicas.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "impulsov.com", "custom_domain": true }],
+  "env": {
+    "staging": {
+      "name": "impulsov-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "staging.impulsov.com", "custom_domain": true }],
+    },
+  },
+}
