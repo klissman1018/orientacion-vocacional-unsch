@@ -17,7 +17,10 @@ const env = process.env;
 async function gql(query, variables = {}) {
   const respuesta = await fetch('https://backboard.railway.com/graphql/v2', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Project-Access-Token': env.RAILWAY_TOKEN ?? '' },
+    headers: {
+      'Content-Type': 'application/json',
+      'Project-Access-Token': env.RAILWAY_TOKEN ?? '',
+    },
     body: JSON.stringify({ query, variables }),
   });
   const cuerpo = await respuesta.json();
@@ -34,8 +37,18 @@ const a = await gql(
   }`,
   ids,
 );
-console.log('entorno:', a.environment.name, '| cambios sin aplicar:', a.environment.unmergedChangesCount);
-console.log('serviceInstance.numReplicas:', a.serviceInstance.numReplicas, '| region:', a.serviceInstance.region);
+console.log(
+  'entorno:',
+  a.environment.name,
+  '| cambios sin aplicar:',
+  a.environment.unmergedChangesCount,
+);
+console.log(
+  'serviceInstance.numReplicas:',
+  a.serviceInstance.numReplicas,
+  '| region:',
+  a.serviceInstance.region,
+);
 
 try {
   const b = await gql(
