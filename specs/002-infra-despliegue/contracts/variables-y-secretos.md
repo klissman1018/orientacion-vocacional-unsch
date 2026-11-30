@@ -21,7 +21,7 @@ Cada sistema usa su propio nombre, y las reglas de configuración comparan el va
 | Variable | production | staging | Notas |
 |---|---|---|---|
 | `NODE_ENV` | `production` | `production` (`loadtest` solo en `carga.yml`) | |
-| `PORT` | la inyecta Railway | igual | |
+| `PORT` | `3000` | `3000` | fijo: es el puerto destino de los dominios propios en Railway (T022); si cambia, hay que cambiarlo también en el dominio |
 | `APP_VERSION` | se fija en la imagen | igual | `ARG` de compilación (SHA) |
 | `DATABASE_URL` | `${{postgres.DATABASE_URL}}?connection_limit=10` | `…?connection_limit=5` | red privada |
 | `REDIS_URL` | `${{redis.REDIS_URL}}?family=0` | igual | IPv4/IPv6 en la red privada |

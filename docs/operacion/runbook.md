@@ -70,7 +70,7 @@ Estas tareas **solo las puede hacer el dueño** de las cuentas: crean cuentas, t
    - secreto `RAILWAY_TOKEN`: el *project token* de ese entorno;
    - variables (no secretas): `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_API`, `RAILWAY_SERVICE_WORKER` y `CLOUDFLARE_ACCOUNT_ID`.
 
-### [ ] T022 · Dominios de la API en Railway
+### [x] T022 · Dominios de la API en Railway
 
 1. En el servicio `api` de `production`, añade el dominio propio `api.impulsov.com`. En el de `staging`, `api-staging.impulsov.com`.
 2. **No** generes ningún dominio `*.up.railway.app`.
@@ -87,6 +87,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
    - `CORS_ORIGINS`: `https://impulsov.com` en producción y `https://staging.impulsov.com` en staging;
    - `COOKIE_SECURE=true`;
    - `IP_CLIENTE_CABECERA=cf-connecting-ip`;
+   - `PORT=3000` en `api`, en los dos entornos: es el puerto destino que se indicó a los dominios propios en T022;
    - `DATABASE_URL` y `REDIS_URL` como referencias con sus parámetros.
 3. **Configuración de `api`**:
    - comando previo `npx prisma migrate deploy`;

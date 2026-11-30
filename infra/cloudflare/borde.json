@@ -1,5 +1,5 @@
 {
-  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los valores PENDIENTE_T022 los da Railway al conectar los dominios (no son secretos). La caché se añade en T056 y el WAF y el límite de peticiones en T065.",
+  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. La caché se añade en T056 y el WAF y el límite de peticiones en T065.",
   "zona": "impulsov.com",
   "ajustes": {
     "ssl": "strict",
@@ -30,30 +30,30 @@
     {
       "nombre": "api.impulsov.com",
       "tipo": "CNAME",
-      "contenido": "PENDIENTE_T022",
+      "contenido": "0r7j9meb.up.railway.app",
       "proxied": true,
       "comentario": "Destino de Railway del servicio api (production)"
     },
     {
       "nombre": "api-staging.impulsov.com",
       "tipo": "CNAME",
-      "contenido": "PENDIENTE_T022",
+      "contenido": "s6b2ueep.up.railway.app",
       "proxied": true,
       "comentario": "Destino de Railway del servicio api (staging)"
     },
     {
-      "nombre": "PENDIENTE_T022",
+      "nombre": "_railway-verify.api.impulsov.com",
       "tipo": "TXT",
-      "contenido": "PENDIENTE_T022",
+      "contenido": "railway-verify=f30f3714d56a5a80667ac56e14285daa03c31a425d7a9bbdc5f39002d3a8aa5f",
       "proxied": false,
-      "comentario": "Verificación de Railway de api.impulsov.com: nombre y valor que indique Railway"
+      "comentario": "Verificación de Railway de api.impulsov.com"
     },
     {
-      "nombre": "PENDIENTE_T022",
+      "nombre": "_railway-verify.api-staging.impulsov.com",
       "tipo": "TXT",
-      "contenido": "PENDIENTE_T022",
+      "contenido": "railway-verify=47a005a1f909c69d7a88400ec8c8044862cb902801e61a5532f11fe251d6edd3",
       "proxied": false,
-      "comentario": "Verificación de Railway de api-staging.impulsov.com: nombre y valor que indique Railway"
+      "comentario": "Verificación de Railway de api-staging.impulsov.com"
     }
   ],
   "rulesets": {
