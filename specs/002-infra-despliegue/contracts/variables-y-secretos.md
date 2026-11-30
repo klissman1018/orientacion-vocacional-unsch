@@ -62,6 +62,7 @@ Las mismas variables que `api` (con referencias compartidas), excepto:
 | Variable / ajuste | production | staging |
 |---|---|---|
 | Comando de inicio | `node dist/worker.js` | igual |
+| `PORT` | `3001` | igual |
 | `WORKER_HEALTH_PORT` | `${{PORT}}` | igual |
 | Healthcheck | `/health` | igual |
 | `WORKER_REPOSO_MIN` | (vacío: nunca sale) | `15` |
@@ -70,6 +71,8 @@ Las mismas variables que `api` (con referencias compartidas), excepto:
 | Reinicio | `ON_FAILURE` | `ON_FAILURE` (la salida 0 por inactividad no reinicia) |
 | Dominio público | ninguno | ninguno |
 | `DATABASE_URL` | `…?connection_limit=5` | `…?connection_limit=3` |
+
+> **`PORT` en el worker (T031).** En el primer despliegue de staging, el worker (sin dominio) no tenía `PORT` definido: `${{PORT}}` no resolvía, el worker escuchó en su valor por defecto (`3001`) y el healthcheck de Railway miró otro puerto y falló. Por eso `PORT=3001` se declara explícitamente en `worker`, en los dos entornos.
 
 ## 3. Railway · `postgres` y `redis`
 

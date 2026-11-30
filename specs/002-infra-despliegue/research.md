@@ -68,7 +68,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 | Servicio | production | staging |
 |---|---|---|
 | `api` | 2 réplicas · healthcheck `/health` · comando previo `npx prisma migrate deploy` · dominio `api.impulsov.com` | 1 réplica (2 durante la prueba de carga) · *Serverless* · dominio `api-staging.impulsov.com` |
-| `worker` | 1 réplica · `node dist/worker.js` · healthcheck `/health` en `PORT` (`WORKER_HEALTH_PORT=${{PORT}}`) | 1 réplica · *Serverless* + salida por inactividad (R-08) |
+| `worker` | 1 réplica · `node dist/worker.js` · healthcheck `/health` en `PORT` (`PORT=3001` declarado y `WORKER_HEALTH_PORT=${{PORT}}`) | 1 réplica · *Serverless* + salida por inactividad (R-08) |
 | `postgres` | PostgreSQL **16** administrado (plantilla de Railway fijada en la imagen 16), con volumen | Igual · *Serverless* |
 | `redis` | Redis 7 administrado, con volumen, `maxmemory-policy noeviction` (BullMQ) | Igual · *Serverless* |
 | `respaldo` | *Cron* diario (R-13) | No existe |

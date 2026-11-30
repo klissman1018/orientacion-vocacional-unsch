@@ -96,7 +96,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
    - reinicio `ON_FAILURE`.
 4. **Configuración de `worker`**:
    - comando de inicio `node dist/worker.js`;
-   - `WORKER_HEALTH_PORT=${{PORT}}` y healthcheck `/health`;
+   - `PORT=3001` (sin él, el healthcheck falla: ver [contrato §2](../../specs/002-infra-despliegue/contracts/variables-y-secretos.md)), `WORKER_HEALTH_PORT=${{PORT}}` y healthcheck `/health`;
    - en staging, `WORKER_REPOSO_MIN=15`.
 5. Activa ***Serverless*** en los **cuatro** servicios de staging. En producción, en ninguno.
 6. En GitHub, crea el environment `infra` (solo `main`) con los secretos `ORIGEN_BORDE_PROD` y `ORIGEN_BORDE_STAGING`, con los mismos valores que `ORIGEN_BORDE_SECRETO` de cada entorno.
