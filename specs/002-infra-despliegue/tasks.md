@@ -207,13 +207,15 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
      - si `serviceInstance.numReplicas` ya es 2 tras el despliegue: no cambiar el script;
      - en cualquier caso, borrar `replicas-diagnostico.mjs` al cerrar la duda.
 
+     *(Resultado: `multiRegionConfig` = `{"us-east4-eqdc4a":{"numReplicas":2}}` y `numReplicas` null, antes y después del despliegue. Se corrigieron `verificar` y `escalar`, se actualizaron `railway.test.mjs` y R-05, y se borró el script.)*
+
   Comprobar `GET /health` por los dominios de los dos entornos (el DNS y el certificado ya existen por T030).
 - [x] T032 [P] [US1] Crear `tests/validacion/borde-f02.mjs` con las filas 1, 2, 3 y 8 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
   - salida por fila ✓/✗ y código de salida;
   - opción `--base` para apuntar a staging;
   - sin dependencias, con `fetch` y `redirect: 'manual'`.
 
-  Ejecutarlo contra los dos entornos. *(Script listo y probado con respuestas simuladas; la ejecución real queda para después del primer despliegue, T030–T031.)*
+  Ejecutarlo contra los dos entornos. *(Ejecutado el 2026-11-30 tras T031: staging, filas 1, 3 y 8 ✓; producción, filas 1, 2, 3 y 8 ✓.)*
 - [x] T033 [P] [US1] Prueba en `backend/src/worker-reposo.spec.ts`:
   - con `WORKER_REPOSO_MIN=15`, tras 15 min simulados sin trabajos completados, el worker cierra las colas, Prisma y Redis y sale con código 0, con un log claro;
   - cualquier trabajo reinicia el contador;

@@ -261,14 +261,47 @@ describe('despertar', () => {
 });
 
 describe('escalar', () => {
-  it('cambia numReplicas', async () => {
-    const { ctx, llamadas } = contexto(() => ({ serviceInstanceUpdate: true }));
+  /** Responde `Entorno` con el `deploy` dado para srv-api, y acepta la actualización. */
+  const conDeploy = (deploy) => (op) => {
+    if (op === 'Entorno') {
+      return { environment: { name: 'staging', config: { services: { 'srv-api': { deploy } } } } };
+    }
+    if (op === 'Actualizar') return { serviceInstanceUpdate: true };
+    throw new Error(`operación inesperada ${op}`);
+  };
+  const actualizacion = (llamadas) => llamadas.find((l) => l.operacion === 'Actualizar');
+
+  it('sin multiRegionConfig cambia numReplicas', async () => {
+    const { ctx, llamadas } = contexto(conDeploy({}));
     await escalar(ctx, 'api', 2);
-    assert.deepEqual(llamadas[0].variables, {
+    assert.deepEqual(actualizacion(llamadas).variables, {
       servicio: 'srv-api',
       entorno: ENTORNO,
       input: { numReplicas: 2 },
     });
+  });
+
+  it('con multiRegionConfig escribe las réplicas en su región (T031)', async () => {
+    const { ctx, llamadas } = contexto(
+      conDeploy({ multiRegionConfig: { 'us-east4-eqdc4a': { numReplicas: 1 } } }),
+    );
+    await escalar(ctx, 'api', 2);
+    assert.deepEqual(actualizacion(llamadas).variables.input, {
+      multiRegionConfig: { 'us-east4-eqdc4a': { numReplicas: 2 } },
+    });
+  });
+
+  it('se niega si hay réplicas en más de una región', async () => {
+    const { ctx, llamadas } = contexto(
+      conDeploy({
+        multiRegionConfig: {
+          'us-east4-eqdc4a': { numReplicas: 1 },
+          'europe-west4-drams3a': { numReplicas: 1 },
+        },
+      }),
+    );
+    await assert.rejects(escalar(ctx, 'api', 2), /regiones/);
+    assert.equal(actualizacion(llamadas), undefined);
   });
 
   it('rechaza un número fuera de 1–6 (límite de Hobby)', async () => {
@@ -375,6 +408,41 @@ describe('verificar', () => {
     assert.deepEqual(
       diferencias.map((d) => [d.servicio, d.campo, d.esperado, d.actual]),
       [['api', 'numReplicas', 2, 1]],
+    );
+  });
+
+  it('lee las réplicas y la región de multiRegionConfig, como las guarda el panel (T031)', async () => {
+    const worker = instancia({
+      preDeployCommand: null,
+      startCommand: 'node dist/worker.js',
+      sleepApplication: false,
+    });
+    const config = (multiRegionConfig) => ({
+      services: { 'srv-api': { deploy: { numReplicas: null, multiRegionConfig } } },
+    });
+    const responder = (multi) => (op, v) => {
+      if (op === 'Entorno') return { environment: { name: 'production', config: config(multi) } };
+      if (op === 'Instancia') {
+        return {
+          serviceInstance:
+            v.servicio === 'srv-api'
+              ? instancia({ numReplicas: null, sleepApplication: false })
+              : worker,
+        };
+      }
+      throw new Error(`operación inesperada ${op}`);
+    };
+
+    const conforme = contexto(responder({ 'us-east4-eqdc4a': { numReplicas: 2 } }));
+    assert.deepEqual(await verificar(conforme.ctx), []);
+
+    const fuera = contexto(responder({ 'europe-west4-drams3a': { numReplicas: 1 } }));
+    assert.deepEqual(
+      (await verificar(fuera.ctx)).map((d) => [d.servicio, d.campo, d.esperado, d.actual]),
+      [
+        ['api', 'numReplicas', 2, 1],
+        ['api', 'region', 'us-east*', 'europe-west4-drams3a'],
+      ],
     );
   });
 

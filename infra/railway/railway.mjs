@@ -103,7 +103,11 @@ const Q = {
   redesplegar: `mutation Redesplegar($servicio: String!, $entorno: String!) {
     serviceInstanceRedeploy(serviceId: $servicio, environmentId: $entorno)
   }`,
-  entorno: `query Entorno($id: String!) { environment(id: $id) { name } }`,
+  // `config` es el JSON de configuración del entorno (sin valores de variables). Las réplicas
+  // que fija el panel viven en `services.<id>.deploy.multiRegionConfig`, no en `numReplicas`.
+  entorno: `query Entorno($id: String!) {
+    environment(id: $id) { name config(decryptVariables: false) }
+  }`,
   instancia: `query Instancia($servicio: String!, $entorno: String!) {
     serviceInstance(serviceId: $servicio, environmentId: $entorno) {
       numReplicas healthcheckPath preDeployCommand startCommand
@@ -313,17 +317,40 @@ export async function despertar(ctx, url) {
   }
 }
 
-/** Cambia el número de réplicas (prueba de carga). */
+/** `deploy` del servicio en el JSON de configuración del entorno ({} si no está). */
+function despliegueEnConfig(environment, servicio) {
+  return environment?.config?.services?.[servicio]?.deploy ?? {};
+}
+
+/** Regiones con réplicas de `multiRegionConfig` ([] si el servicio no lo usa). */
+function regionesMulti(deploy) {
+  const multi = deploy.multiRegionConfig;
+  return multi && typeof multi === 'object' ? Object.keys(multi) : [];
+}
+
+/**
+ * Cambia el número de réplicas (prueba de carga). Si el servicio tiene `multiRegionConfig`
+ * (lo que escribe el panel, T031), se escribe ahí, en su única región; si no, `numReplicas`.
+ */
 export async function escalar(ctx, nombre, n) {
   const replicas = Number(n);
   if (!Number.isInteger(replicas) || replicas < 1 || replicas > MAX_REPLICAS) {
     throw new ErrorRailway(`El número de réplicas debe estar entre 1 y ${MAX_REPLICAS}.`);
   }
-  await ctx.gql(Q.actualizar, {
-    servicio: ctx.servicio(nombre),
-    entorno: ctx.entorno(),
-    input: { numReplicas: replicas },
-  });
+  const servicio = ctx.servicio(nombre);
+  const entorno = ctx.entorno();
+  const { environment } = await ctx.gql(Q.entorno, { id: entorno });
+  const regiones = regionesMulti(despliegueEnConfig(environment, servicio));
+  if (regiones.length > 1) {
+    throw new ErrorRailway(
+      `${nombre} tiene réplicas en ${regiones.length} regiones; se espera una sola (R-04).`,
+    );
+  }
+  const input =
+    regiones.length === 1
+      ? { multiRegionConfig: { [regiones[0]]: { numReplicas: replicas } } }
+      : { numReplicas: replicas };
+  await ctx.gql(Q.actualizar, { servicio, entorno, input });
   ctx.log(`${nombre}: ${replicas} réplica(s)`);
 }
 
@@ -341,11 +368,26 @@ export async function redesplegar(ctx, nombre) {
 }
 
 /**
- * Valores efectivos: Railway devuelve `numReplicas` vacío cuando el servicio usa el valor por
- * defecto (1 réplica), igual que `region` (T007). `multiRegionConfig` no se puede consultar en
- * `ServiceInstance` (solo existe en el input), así que no se usa.
+ * Valores efectivos de un servicio (T031):
+ * - réplicas: la suma de `multiRegionConfig` del JSON de configuración del entorno, que es donde
+ *   las guarda el panel (`serviceInstance.numReplicas` queda en null); si no lo hay,
+ *   `deploy.numReplicas`, luego `serviceInstance.numReplicas` y por último 1, el valor por
+ *   defecto de Railway;
+ * - región: la de `serviceInstance` o, si viene vacía, las claves de `multiRegionConfig`.
  */
-const efectivos = (instancia) => ({ ...instancia, numReplicas: instancia.numReplicas ?? 1 });
+function efectivos(instancia, deploy) {
+  const regiones = regionesMulti(deploy);
+  const replicasMulti = regiones.reduce(
+    (total, region) => total + (Number(deploy.multiRegionConfig[region]?.numReplicas) || 0),
+    0,
+  );
+  return {
+    ...instancia,
+    numReplicas:
+      regiones.length > 0 ? replicasMulti : (deploy.numReplicas ?? instancia.numReplicas ?? 1),
+    regiones: instancia.region ? [instancia.region] : regiones,
+  };
+}
 
 const normalizar = (valor) => (Array.isArray(valor) && valor.length === 0 ? null : (valor ?? null));
 const iguales = (a, b) => JSON.stringify(normalizar(a)) === JSON.stringify(normalizar(b));
@@ -373,7 +415,7 @@ export async function verificar(ctx) {
       diferencias.push({ servicio: nombre, campo: 'existe', esperado: true, actual: false });
       continue;
     }
-    const efectivo = efectivos(instancia);
+    const efectivo = efectivos(instancia, despliegueEnConfig(environment, ctx.servicio(nombre)));
     for (const [campo, valor] of Object.entries(campos)) {
       if (!iguales(efectivo[campo], valor)) {
         diferencias.push({
@@ -384,12 +426,13 @@ export async function verificar(ctx) {
         });
       }
     }
-    if (efectivo.region && !REGION_ESPERADA.test(efectivo.region)) {
+    const fueraDeRegion = efectivo.regiones.filter((r) => !REGION_ESPERADA.test(r));
+    if (fueraDeRegion.length > 0) {
       diferencias.push({
         servicio: nombre,
         campo: 'region',
         esperado: 'us-east*',
-        actual: efectivo.region,
+        actual: fueraDeRegion.join(', '),
       });
     }
   }

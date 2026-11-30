@@ -11,7 +11,7 @@ Procedimientos para operar los entornos de staging y producción de F02 (infraes
 ## Índice
 
 1. [Tareas del dueño de las cuentas](#1-tareas-del-dueño-de-las-cuentas)
-2. Primer despliegue: pendiente, T031
+2. [Primer despliegue](#2-primer-despliegue)
 3. [Operaciones puntuales](#3-operaciones-puntuales) (`railway ssh`)
 4. Cómo se despliega, reversión manual y despliegue de una versión concreta: pendiente, T050
 5. Qué hacer con un issue `despliegue-fallido`: pendiente, T050
@@ -61,7 +61,7 @@ Estas tareas **solo las puede hacer el dueño** de las cuentas: crean cuentas, t
 2. En **cada** entorno, crea los servicios:
    - `api`: fuente imagen Docker. La imagen la publicará la CI; mientras tanto, puede quedar sin desplegar.
    - `worker`: la misma fuente que `api`.
-   - `postgres`: plantilla de PostgreSQL de Railway con la imagen **16** fijada.
+   - `postgres`: plantilla de PostgreSQL de Railway con la imagen **16** fijada **antes del primer arranque**. Si el volumen llega a inicializarse con otra versión, `postgres` no arranca (ver [Primer despliegue](#2-primer-despliegue)).
    - `redis`: plantilla de Redis de Railway.
 3. En `postgres` y `redis` de los dos entornos, **desactiva el TCP proxy público**: la base y Redis solo se alcanzan por la red privada.
 4. Crea un ***project token*** por entorno: uno con alcance `production` y otro con alcance `staging`.
@@ -102,7 +102,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
 6. En GitHub, crea el environment `infra` (solo `main`) con los secretos `ORIGEN_BORDE_PROD` y `ORIGEN_BORDE_STAGING`, con los mismos valores que `ORIGEN_BORDE_SECRETO` de cada entorno.
 7. Avisa al agente para ejecutar `node infra/railway/railway.mjs verificar`.
 
-> **Pendiente (T031, paso 6).** En staging, `verificar` dio conforme. En producción informó `api.numReplicas` esperado 2, actual 1, aunque el panel muestra 2 réplicas en US East y no hay cambios pendientes. Probablemente el panel guarda las réplicas en `multiRegionConfig` y `verificar` lee `numReplicas`. En el primer despliegue se ejecuta `infra/railway/replicas-diagnostico.mjs` y, según el resultado, se corrigen `verificar` y `escalar`. **No cambies las réplicas en Railway** para que coincidan.
+> **Réplicas (resuelto en T031).** El panel guarda las réplicas en `multiRegionConfig` (`{"us-east4-…": {"numReplicas": 2}}`) y deja `numReplicas` vacío. `verificar` y `escalar` ya lo leen y lo escriben ahí. **No cambies las réplicas en Railway** para que coincidan con lo que diga un script: si hay una diferencia, avisa.
 >
 > Para ejecutar los scripts sin que el token salga de tu máquina: guarda las variables en un archivo fuera del repositorio (`CLAVE=valor`, UTF-8) y usa `node --env-file=<archivo> …`. Bórralo al terminar.
 
@@ -202,6 +202,69 @@ En una ventana de bajo uso acordada con el equipo, ejecuta el paso 1 de §8 del 
 
 ---
 
+## 2. Primer despliegue
+
+Cómo se pusieron en línea los dos entornos por primera vez (T031, 2026-11-30), a mano y desde la máquina del dueño. A partir de aquí despliega la CI (sección 4); este procedimiento sirve para reconstruir un entorno desde cero.
+
+**Antes de empezar**
+- El borde ya está aplicado (T030): DNS, certificados de `api*` en Railway y nube naranja.
+- Herramientas: Docker, la CLI de Railway (`npm i -g @railway/cli`, `railway login` y una llave SSH registrada en Railway para `railway ssh`) y wrangler (dependencia de `frontend`).
+- Un PAT *classic* de GitHub con `write:packages`, con **caducidad corta** (7 días), solo para `docker login ghcr.io`. Bórralo al terminar.
+- Las variables se cargan en la sesión de PowerShell (`$env:CLAVE = '…'`), nunca en un archivo del repositorio. Usa **una ventana por entorno y herramienta**:
+
+| Ventana | Variables |
+|---|---|
+| Railway | `RAILWAY_TOKEN` (*project token* del entorno), `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID`, `RAILWAY_SERVICE_API`, `RAILWAY_SERVICE_WORKER` |
+| `railway ssh` | **ninguna**: con `RAILWAY_TOKEN` definido, la CLI usa el *project token* y `ssh` responde `Unauthorized`. Usa la sesión de `railway login` |
+| Cloudflare | `CLOUDFLARE_API_TOKEN` (el del entorno) y `CLOUDFLARE_ACCOUNT_ID`. Ejecuta antes `npx wrangler logout` y `npx wrangler whoami`, que debe indicar que usas el token: si no, wrangler usa tu sesión OAuth y el token queda sin probar |
+
+**Pasos**
+
+1. **Imagen**, desde la raíz del repositorio y con el árbol limpio:
+   ```powershell
+   $sha = git rev-parse HEAD
+   docker build --platform linux/amd64 -f backend/Dockerfile --build-arg APP_VERSION=$sha -t ghcr.io/klissman1018/orientacion-vocacional-unsch/api:$sha .
+   docker push ghcr.io/klissman1018/orientacion-vocacional-unsch/api:$sha
+   ```
+   Anota el digest que devuelve el push (`digest: sha256:…`): los servicios se despliegan **por digest**, nunca por etiqueta. La primera vez, cambia el paquete a **público** en GitHub (*Packages → api → Package settings*): Railway lo descarga sin credenciales.
+2. **Staging**, ventana Railway de staging:
+   ```powershell
+   node infra/railway/railway.mjs desplegar api ghcr.io/klissman1018/orientacion-vocacional-unsch/api@sha256:<digest>
+   node infra/railway/railway.mjs desplegar worker ghcr.io/klissman1018/orientacion-vocacional-unsch/api@sha256:<digest>
+   node infra/railway/railway.mjs verificar
+   ```
+   `desplegar api` también fija el comando previo (`node dist/scripts/migrar.js`). Si `api` falla, no despliegues `worker`.
+3. **Seed de staging** (ventana `railway ssh`), con el administrador sintético que ya está en las variables de `api`:
+   ```powershell
+   railway ssh --service api --environment staging -- node dist/scripts/seed.js
+   ```
+   Salida esperada: `UNSCH, 31 carreras, 2 documento(s) legal(es) nuevo(s), administrador creado.` Es idempotente.
+4. **Frontend de staging**, ventana Cloudflare de staging:
+   ```powershell
+   cd frontend
+   $env:VITE_APP_VERSION = '<sha>'; npm run build
+   npx wrangler deploy --env staging
+   ```
+   La misma compilación (`dist/`) se publica después en producción: no vuelvas a compilar entre los dos entornos.
+5. **Producción**: repite los pasos 2 a 4 con las variables de producción, el administrador real y `npx wrangler deploy --env=""`.
+6. **Comprobaciones**, en los dos entornos:
+   - `https://api.impulsov.com/health` y `https://api-staging.impulsov.com/health` → `status: ok`, con `database` y `redis` en `up`;
+   - `node tests/validacion/borde-f02.mjs` (producción) y `--base=https://staging.impulsov.com`: todo en verde;
+   - `https://staging.impulsov.com` muestra la franja "Entorno de pruebas" y `https://impulsov.com` no.
+7. Borra el PAT de GHCR y, si iniciaste sesión por OAuth, ejecuta `npx wrangler logout`.
+
+**Problemas encontrados en el primer despliegue**
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| El comando previo de `api` falla con `P1001` | PostgreSQL de staging (*Serverless*) estaba dormido | `migrar.js` reintenta solo P1001 durante 3 min (R-07). Si aun así falla, vuelve a ejecutar `desplegar api` |
+| `postgres` no arranca: `This image runs PostgreSQL 16 but the data directory holds major version 18` | El volumen se inicializó con PostgreSQL 18 antes de fijar la imagen 16 | Solo si la base está **vacía** (primer despliegue): *Wipe Volume* y redespliegue de `postgres`. Con datos, **nunca**: restaura según [restauraciones.md](./restauraciones.md) |
+| El healthcheck de `worker` falla | `PORT` no estaba definido en `worker`, así que `WORKER_HEALTH_PORT=${{PORT}}` no resolvía y el worker escuchaba en `3001` | `PORT=3001` en `worker` ([contrato §2](../../specs/002-infra-despliegue/contracts/variables-y-secretos.md)) |
+| `railway ssh` responde `Unauthorized` | `RAILWAY_TOKEN` está definido en la ventana | Ventana sin esa variable, con `railway login` |
+| `verificar` dice `api.numReplicas` esperado 2, actual 1, con 2 réplicas en el panel | El panel guarda las réplicas en `multiRegionConfig` | Corregido: `verificar` y `escalar` usan `multiRegionConfig` (R-05). **No cambies las réplicas en el panel** para que coincidan |
+
+---
+
 ## 3. Operaciones puntuales
 
 La base de datos y Redis **no tienen acceso público** (TCP proxy desactivado). Por eso, las operaciones sobre los datos se ejecutan **dentro del contenedor `api`** del entorno: en la red privada y con sus variables (`DATABASE_URL` y `REDIS_URL`). `railway run` no sirve, porque ejecuta en tu máquina.
@@ -219,7 +282,7 @@ Todos aceptan `--ayuda`, que muestra su uso y no toca nada.
 
 **Cómo ejecutarlos**
 
-1. Instala la CLI de Railway en tu máquina (`npm i -g @railway/cli`) e inicia sesión con `railway login`, o exporta el *project token* del entorno en `RAILWAY_TOKEN` (sin pegarlo en ningún sitio compartido).
+1. Instala la CLI de Railway en tu máquina (`npm i -g @railway/cli`), inicia sesión con `railway login` y registra una llave SSH en tu cuenta de Railway. Usa una ventana **sin** `RAILWAY_TOKEN`: con el *project token* definido, `railway ssh` responde `Unauthorized` (comprobado en T031).
 2. Ejecuta el script en el contenedor del entorno:
    ```bash
    railway ssh --service api --environment staging -- node dist/scripts/seed.js --ayuda
@@ -228,7 +291,7 @@ Todos aceptan `--ayuda`, que muestra su uso y no toca nada.
    El directorio de trabajo del contenedor es `/app/backend`.
 3. Revisa la salida. Los scripts solo imprimen conteos y mensajes: nunca correos, contraseñas ni filas.
 
-**Si `railway ssh` no funciona con el token** (se comprueba en el primer despliegue, T031): usa un **comando puntual**.
+**Si `railway ssh` no está disponible** (en T031 funcionó con `railway login`): usa un **comando puntual**.
 1. En el entorno, crea un servicio temporal con la **misma imagen** (`…/api@sha256:<digest>` vigente) y las mismas variables por referencia (`${{api.DATABASE_URL}}`…).
 2. Como comando de inicio, pon el del script (por ejemplo, `node dist/scripts/seed.js`) y la política de reinicio `NEVER`.
 3. Despliégalo, revisa sus logs y **bórralo** al terminar.
