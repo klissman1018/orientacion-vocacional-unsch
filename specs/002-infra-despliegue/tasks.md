@@ -172,7 +172,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [x] T022 [US1] [DUEÑO] Conectar el dominio de la API en Railway, según [research R-11](./research.md):
   - añadir `api.impulsov.com` (production) y `api-staging.impulsov.com` (staging) como dominios propios del servicio `api`, sin generar `*.up.railway.app`;
   - copiar el destino del `CNAME` y el `TXT` de verificación a `infra/cloudflare/borde.json` (no son secretos).
-- [ ] T023 [US1] [DUEÑO] Cargar las variables y la configuración de los servicios `api` y `worker` de cada entorno en Railway, según [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §1–§2:
+- [x] T023 [US1] [DUEÑO] Cargar las variables y la configuración de los servicios `api` y `worker` de cada entorno en Railway, según [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §1–§2:
   - secretos sellados (`JWT_SECRET`, `ORIGEN_BORDE_SECRETO`, `METRICS_TOKEN`, `ADMIN_INICIAL_*`), distintos por entorno;
   - comando previo, healthcheck, réplicas, comando de inicio del worker, `WORKER_HEALTH_PORT=${{PORT}}`;
   - *Serverless* en los cuatro servicios de staging;

@@ -77,7 +77,7 @@ Estas tareas **solo las puede hacer el dueño** de las cuentas: crean cuentas, t
 3. Copia el **destino del `CNAME`** y el **`TXT` de verificación** que muestra Railway y pásalos al agente para `infra/cloudflare/borde.json`. No son secretos.
 4. No crees los registros a mano en Cloudflare: los aplica `borde.mjs` en T030, primero en nube gris.
 
-### [ ] T023 · Variables y configuración de `api` y `worker`
+### [x] T023 · Variables y configuración de `api` y `worker`
 
 Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despliegue/contracts/variables-y-secretos.md).
 
