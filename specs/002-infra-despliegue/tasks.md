@@ -196,7 +196,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `compatibility_date` fijada;
   - scripts `deploy:staging` y `deploy:produccion` en `frontend/package.json`.
 - [x] T030 [US1] Aplicar el borde **antes del primer despliegue**: `node infra/cloudflare/borde.mjs aplicar`, con el `CNAME` de `api*` primero en nube gris hasta que Railway muestre la marca verde del certificado, y luego naranja con *Full (strict)* (runbook, R-11). *(Hecho el 2026-11-30 en local: `--verificar --sin-proxy` dio 14 diferencias en la zona vacía; `aplicar --sin-proxy` aplicó 12 cambios; Railway mostró el certificado en `api` y `api-staging`; `aplicar` pasó los 2 `CNAME` a naranja y `--verificar` final dio conforme. Después se renovaron `CLOUDFLARE_BORDE_TOKEN` y `CLOUDFLARE_LECTURA_TOKEN` en el environment `infra`.)*
-- [ ] T031 [US1] Primer despliegue manual, documentado en `docs/operacion/runbook.md` ("Primer despliegue"):
+- [x] T031 [US1] Primer despliegue manual, documentado en `docs/operacion/runbook.md` ("Primer despliegue"):
   1. construir y publicar la imagen en GHCR (paquete público);
   2. `railway.mjs desplegar api` y `desplegar worker` en staging, y comprobar que terminan en `SUCCESS`;
   3. ejecutar el seed **dentro del contenedor `api` de staging**: `railway ssh --service api --environment staging -- node dist/scripts/seed.js` (o el comando puntual de R-04), con el administrador sintético;
@@ -209,7 +209,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
      *(Resultado: `multiRegionConfig` = `{"us-east4-eqdc4a":{"numReplicas":2}}` y `numReplicas` null, antes y después del despliegue. Se corrigieron `verificar` y `escalar`, se actualizaron `railway.test.mjs` y R-05, y se borró el script.)*
 
-  Comprobar `GET /health` por los dominios de los dos entornos (el DNS y el certificado ya existen por T030).
+  Comprobar `GET /health` por los dominios de los dos entornos (el DNS y el certificado ya existen por T030). *(Hecho el 2026-11-30 con la imagen `sha256:84126582…` (commit `844cc95`): `api` y `worker` en `SUCCESS` en los dos entornos, seed aplicado, frontend publicado en `staging.impulsov.com` e `impulsov.com`, `/health` correcto y `verificar` conforme. Detalle y problemas encontrados en el runbook, "Primer despliegue".)*
 - [x] T032 [P] [US1] Crear `tests/validacion/borde-f02.mjs` con las filas 1, 2, 3 y 8 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
   - salida por fila ✓/✗ y código de salida;
   - opción `--base` para apuntar a staging;
@@ -346,7 +346,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [ ] T055 [US3] Implementar en `frontend/src/shared/http/apiClient.ts` la opción `publica` (o una lista de rutas públicas) que omite `Authorization`, y usarla en las llamadas al catálogo y a los documentos legales de `frontend/src/features/`, hasta que pase T052.
 - [ ] T056 [US3] Añadir a `infra/cloudflare/borde.json` la sección 6 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (`cache-publico-api` con la exclusión de las peticiones con `Authorization`, y `sin-cache-api`), con su caso en `infra/cloudflare/borde.test.mjs`, y aplicar con `borde.mjs aplicar`. Si Cloudflare rechaza `http.request.headers.names` en el plan gratuito, usar la alternativa del contrato y registrarlo.
 - [ ] T057 [P] [US3] Crear `frontend/public/_headers` con la regla `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`. Comprobar con `vite build` que se copia a `dist/` y que `index.html` conserva la cabecera por defecto.
-- [ ] T058 [US3] Ejecutar `node infra/railway/railway.mjs verificar` en los dos entornos y confirmar `api` con 2 réplicas en producción y 1 en staging (la configuración la carga T023 y la esperada la define T009). Depende del paso 6 de T031 (lectura de réplicas multi-región).
+- [x] T058 [US3] Ejecutar `node infra/railway/railway.mjs verificar` en los dos entornos y confirmar `api` con 2 réplicas en producción y 1 en staging (la configuración la carga T023 y la esperada la define T009). Depende del paso 6 de T031 (lectura de réplicas multi-región). *(2026-11-30: `verificar` conforme en production y en staging, con la lectura de `multiRegionConfig`.)*
 - [ ] T059 [US3] Validar [quickstart.md](./quickstart.md) §4 (caché, SC-004) y §5 (reiniciar una réplica con `humo.js` en bucle, al menos el 99 % de `checks`, SC-009), y registrarlo en `checklists/validacion-f02.md`.
 
 **Checkpoint**: caché del borde medida y disponibilidad con réplicas comprobada.
