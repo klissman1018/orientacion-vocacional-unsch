@@ -195,7 +195,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `env.staging`: nombre `impulsov-staging` y dominio `staging.impulsov.com`;
   - `compatibility_date` fijada;
   - scripts `deploy:staging` y `deploy:produccion` en `frontend/package.json`.
-- [ ] T030 [US1] Aplicar el borde **antes del primer despliegue**: `node infra/cloudflare/borde.mjs aplicar`, con el `CNAME` de `api*` primero en nube gris hasta que Railway muestre la marca verde del certificado, y luego naranja con *Full (strict)* (runbook, R-11).
+- [x] T030 [US1] Aplicar el borde **antes del primer despliegue**: `node infra/cloudflare/borde.mjs aplicar`, con el `CNAME` de `api*` primero en nube gris hasta que Railway muestre la marca verde del certificado, y luego naranja con *Full (strict)* (runbook, R-11). *(Hecho el 2026-11-30 en local: `--verificar --sin-proxy` dio 14 diferencias en la zona vacía; `aplicar --sin-proxy` aplicó 12 cambios; Railway mostró el certificado en `api` y `api-staging`; `aplicar` pasó los 2 `CNAME` a naranja y `--verificar` final dio conforme. Después se renovaron `CLOUDFLARE_BORDE_TOKEN` y `CLOUDFLARE_LECTURA_TOKEN` en el environment `infra`.)*
 - [ ] T031 [US1] Primer despliegue manual, documentado en `docs/operacion/runbook.md` ("Primer despliegue"):
   1. construir y publicar la imagen en GHCR (paquete público);
   2. `railway.mjs desplegar api` y `desplegar worker` en staging, y comprobar que terminan en `SUCCESS`;
