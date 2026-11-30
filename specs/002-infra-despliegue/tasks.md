@@ -237,19 +237,19 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T036 [US7] Ejecutar `gitleaks git --redact` (versión fijada) sobre todo el historial y registrar el resultado en `docs/operacion/secretos.md`.
+- [x] T036 [US7] Ejecutar `gitleaks git --redact` (versión fijada) sobre todo el historial y registrar el resultado en `docs/operacion/secretos.md`. *(2026-11-30, gitleaks 8.30.1: 55 commits; 2 hallazgos, los dos valores de prueba, sin nada que rotar; 0 con `.gitleaks.toml`. Registrado en `docs/operacion/secretos.md` §3.)*
   - Si encuentra algo: rotar el secreto, documentarlo y añadir solo los valores de prueba conocidos a `.gitleaks.toml`.
   - Nunca reescribir el historial sin aprobación del dueño.
 
 ### Implementation for User Story 7
 
 - [ ] T037 [US7] [DUEÑO] Abrir un PR de prueba con una clave falsa con formato real (por ejemplo, `AKIA` + 16 caracteres) en un archivo temporal. Confirmar que el job `secretos` falla y que la *push protection* de GitHub lo detecta. Después, cerrar el PR y borrar la rama.
-- [ ] T038 [P] [US7] Crear `.gitleaks.toml` (`[extend] useDefault = true`) con una *allowlist* mínima para los valores de prueba de `.github/workflows/ci.yml` (`secreto-de-ci-solo-para-pruebas-…`, `AdminCi2026`), los de `frontend/e2e/entorno.ts` y los de `docker-compose*.yml`, cada uno con un comentario de por qué no es secreto.
-- [ ] T039 [US7] Añadir a `.github/workflows/ci.yml` el job `secretos`:
+- [x] T038 [P] [US7] Crear `.gitleaks.toml` (`[extend] useDefault = true`) con una *allowlist* mínima para los valores de prueba de `.github/workflows/ci.yml` (`secreto-de-ci-solo-para-pruebas-…`, `AdminCi2026`), los de `frontend/e2e/entorno.ts` y los de `docker-compose*.yml`, cada uno con un comentario de por qué no es secreto. *(Allowlist de valores exactos `^…$`, no de rutas; incluye también los dos valores de prueba que encontró T036.)*
+- [x] T039 [US7] Añadir a `.github/workflows/ci.yml` el job `secretos`: *(gitleaks 8.30.1 con SHA-256 del tar de linux_x64.)*
   - descarga de gitleaks con suma SHA-256 verificada;
   - `gitleaks git --redact --log-opts="origin/main..HEAD"`;
   - `fetch-depth: 0`.
-- [ ] T040 [P] [US7] Escribir `docs/operacion/secretos.md`:
+- [x] T040 [P] [US7] Escribir `docs/operacion/secretos.md`:
   - inventario completo de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §6 (nombre, dónde vive, propósito, efecto de rotarlo, frecuencia), sin valores;
   - procedimiento de rotación paso a paso para cada uno, incluida la rotación sin corte de `ORIGEN_BORDE_SECRETO` (dos valores) y de la clave de age (conservar la anterior 30 días);
   - qué hacer si se filtra un secreto.
