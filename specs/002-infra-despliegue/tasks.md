@@ -201,7 +201,11 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   2. `railway.mjs desplegar api` y `desplegar worker` en staging, y comprobar que terminan en `SUCCESS`;
   3. ejecutar el seed **dentro del contenedor `api` de staging**: `railway ssh --service api --environment staging -- node dist/scripts/seed.js` (o el comando puntual de R-04), con el administrador sintético;
   4. `wrangler deploy --env staging`;
-  5. lo mismo en producción, con el administrador real.
+  5. lo mismo en producción, con el administrador real;
+  6. **réplicas de `api` en producción**: tras T023, `railway.mjs verificar` informó `api.numReplicas` esperado 2, actual 1, aunque el panel muestra 2 réplicas en US East ("Num Replicas us-east4: 1 → 2") y no hay cambios pendientes. Ejecutar `node --env-file=<archivo.env> infra/railway/replicas-diagnostico.mjs` en producción. Según la salida:
+     - si `config.deploy.multiRegionConfig` muestra 2 réplicas y `numReplicas` es null: corregir `verificar` para leer las réplicas de `Environment.config` (`multiRegionConfig`, sumando regiones, con `numReplicas` como respaldo), y `escalar` para escribir `multiRegionConfig`; actualizar `railway.test.mjs` y la nota de [research R-05](./research.md);
+     - si `serviceInstance.numReplicas` ya es 2 tras el despliegue: no cambiar el script;
+     - en cualquier caso, borrar `replicas-diagnostico.mjs` al cerrar la duda.
 
   Comprobar `GET /health` por los dominios de los dos entornos (el DNS y el certificado ya existen por T030).
 - [x] T032 [P] [US1] Crear `tests/validacion/borde-f02.mjs` con las filas 1, 2, 3 y 8 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
@@ -340,7 +344,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [ ] T055 [US3] Implementar en `frontend/src/shared/http/apiClient.ts` la opción `publica` (o una lista de rutas públicas) que omite `Authorization`, y usarla en las llamadas al catálogo y a los documentos legales de `frontend/src/features/`, hasta que pase T052.
 - [ ] T056 [US3] Añadir a `infra/cloudflare/borde.json` la sección 6 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (`cache-publico-api` con la exclusión de las peticiones con `Authorization`, y `sin-cache-api`), con su caso en `infra/cloudflare/borde.test.mjs`, y aplicar con `borde.mjs aplicar`. Si Cloudflare rechaza `http.request.headers.names` en el plan gratuito, usar la alternativa del contrato y registrarlo.
 - [ ] T057 [P] [US3] Crear `frontend/public/_headers` con la regla `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`. Comprobar con `vite build` que se copia a `dist/` y que `index.html` conserva la cabecera por defecto.
-- [ ] T058 [US3] Ejecutar `node infra/railway/railway.mjs verificar` en los dos entornos y confirmar `api` con 2 réplicas en producción y 1 en staging (la configuración la carga T023 y la esperada la define T009).
+- [ ] T058 [US3] Ejecutar `node infra/railway/railway.mjs verificar` en los dos entornos y confirmar `api` con 2 réplicas en producción y 1 en staging (la configuración la carga T023 y la esperada la define T009). Depende del paso 6 de T031 (lectura de réplicas multi-región).
 - [ ] T059 [US3] Validar [quickstart.md](./quickstart.md) §4 (caché, SC-004) y §5 (reiniciar una réplica con `humo.js` en bucle, al menos el 99 % de `checks`, SC-009), y registrarlo en `checklists/validacion-f02.md`.
 
 **Checkpoint**: caché del borde medida y disponibilidad con réplicas comprobada.

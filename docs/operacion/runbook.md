@@ -102,6 +102,10 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
 6. En GitHub, crea el environment `infra` (solo `main`) con los secretos `ORIGEN_BORDE_PROD` y `ORIGEN_BORDE_STAGING`, con los mismos valores que `ORIGEN_BORDE_SECRETO` de cada entorno.
 7. Avisa al agente para ejecutar `node infra/railway/railway.mjs verificar`.
 
+> **Pendiente (T031, paso 6).** En staging, `verificar` dio conforme. En producción informó `api.numReplicas` esperado 2, actual 1, aunque el panel muestra 2 réplicas en US East y no hay cambios pendientes. Probablemente el panel guarda las réplicas en `multiRegionConfig` y `verificar` lee `numReplicas`. En el primer despliegue se ejecuta `infra/railway/replicas-diagnostico.mjs` y, según el resultado, se corrigen `verificar` y `escalar`. **No cambies las réplicas en Railway** para que coincidan.
+>
+> Para ejecutar los scripts sin que el token salga de tu máquina: guarda las variables en un archivo fuera del repositorio (`CLAVE=valor`, UTF-8) y usa `node --env-file=<archivo> …`. Bórralo al terminar.
+
 ### [ ] T024 · Tokens de Cloudflare
 
 1. **`CLOUDFLARE_BORDE_TOKEN`** (environment `infra`):
