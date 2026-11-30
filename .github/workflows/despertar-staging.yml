@@ -1,0 +1,46 @@
+# Despierta staging (F02, research R-08): la API, PostgreSQL y Redis se despiertan con el primer
+# tráfico; el worker, que sale solo tras WORKER_REPOSO_MIN sin trabajos, se vuelve a desplegar.
+# Úsalo antes de una sesión con usuarios (por ejemplo, la de usabilidad) o para procesar los
+# trabajos diferidos. El repositorio y sus logs son públicos: no se imprime ningún secreto.
+name: Despertar staging
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: despertar-staging
+  cancel-in-progress: false
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 15
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+      RAILWAY_SERVICE_API: ${{ vars.RAILWAY_SERVICE_API }}
+      RAILWAY_SERVICE_WORKER: ${{ vars.RAILWAY_SERVICE_WORKER }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Despertar la API (y con ella PostgreSQL y Redis)
+        run: node infra/railway/railway.mjs despertar https://api-staging.impulsov.com/health
+
+      - name: Volver a desplegar el worker
+        run: node infra/railway/railway.mjs redesplegar worker
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Staging despierto"
+            echo "- API: \`/health\` respondió 200"
+            echo "- Worker: redespliegue solicitado (vuelve a dormir tras \`WORKER_REPOSO_MIN\` sin trabajos)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -9,6 +9,7 @@ import {
   despertar,
   ejecutar,
   escalar,
+  redesplegar,
   revertir,
   verificar,
   vigente,
@@ -263,6 +264,20 @@ describe('escalar', () => {
     const { ctx } = contexto(() => ({}));
     await assert.rejects(escalar(ctx, 'api', 0), /réplicas/);
     await assert.rejects(escalar(ctx, 'api', 7), /réplicas/);
+  });
+});
+
+describe('redesplegar', () => {
+  it('llama a serviceInstanceRedeploy del servicio en el entorno', async () => {
+    const { ctx, llamadas } = contexto(() => ({ serviceInstanceRedeploy: true }));
+    await redesplegar(ctx, 'worker');
+    assert.equal(llamadas[0].operacion, 'Redesplegar');
+    assert.deepEqual(llamadas[0].variables, { servicio: 'srv-worker', entorno: ENTORNO });
+  });
+
+  it('falla si Railway no lo acepta', async () => {
+    const { ctx } = contexto(() => ({ serviceInstanceRedeploy: false }));
+    await assert.rejects(redesplegar(ctx, 'worker'), /redesplegar/);
   });
 });
 

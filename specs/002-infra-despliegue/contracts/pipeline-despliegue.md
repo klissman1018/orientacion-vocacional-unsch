@@ -40,6 +40,7 @@ Todos los workflows fijan sus acciones a una versión, declaran `permissions` m�
 | `revertir <servicio> <deploymentId>` | `deploymentRollback(id)` → espera `SUCCESS` | 0 / 1 |
 | `verificar` | Compara `serviceInstance` (réplicas, healthcheck, comando previo, inicio, *serverless*, región) con lo esperado por entorno | 0 / 1 con las diferencias |
 | `escalar <servicio> <n>` | `numReplicas` (prueba de carga) | 0 / 1 |
+| `redesplegar <servicio>` | `serviceInstanceRedeploy` (despertar el worker de staging) | 0 / 1 |
 
 Variables de entorno: `RAILWAY_TOKEN` (*project token* del entorno), `RAILWAY_PROJECT_ID`, `RAILWAY_ENVIRONMENT_ID` y los ids de los servicios. La alternativa de R-05 (etiquetas por entorno con `crane` y `serviceInstanceRedeploy`) cambia solo `desplegar` y `revertir`.
 

@@ -210,11 +210,11 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - sin dependencias, con `fetch` y `redirect: 'manual'`.
 
   Ejecutarlo contra los dos entornos. *(Script listo y probado con respuestas simuladas; la ejecución real queda para después del primer despliegue, T030–T031.)*
-- [ ] T033 [P] [US1] Prueba en `backend/src/worker-reposo.spec.ts`:
+- [x] T033 [P] [US1] Prueba en `backend/src/worker-reposo.spec.ts`:
   - con `WORKER_REPOSO_MIN=15`, tras 15 min simulados sin trabajos completados, el worker cierra las colas, Prisma y Redis y sale con código 0, con un log claro;
   - cualquier trabajo reinicia el contador;
   - sin la variable, nunca sale.
-- [ ] T034 [US1] Implementar la salida por inactividad en `backend/src/worker.ts` (y un servicio en `backend/src/shared/colas/`) hasta que pase T033. Crear `.github/workflows/despertar-staging.yml` (`workflow_dispatch`, environment `staging`): `railway.mjs despertar https://api-staging.impulsov.com/health` y redespliegue del worker.
+- [x] T034 [US1] Implementar la salida por inactividad en `backend/src/worker.ts` (y un servicio en `backend/src/shared/colas/`) hasta que pase T033. Crear `.github/workflows/despertar-staging.yml` (`workflow_dispatch`, environment `staging`): `railway.mjs despertar https://api-staging.impulsov.com/health` y redespliegue del worker.
 - [ ] T035 [US1] Validar [quickstart.md](./quickstart.md) §4 (sin la caché ni el límite) y §6, y registrarlo en `specs/002-infra-despliegue/checklists/validacion-f02.md`:
   - redirecciones, HSTS, sesión en staging, sin sesión cruzada, `noindex` y el aviso;
   - staging pasa a `SLEEPING` tras 30 min sin uso; si la API no se duerme, aplicar la alternativa de R-08 (`dormir-staging.yml`) y registrar la desviación.

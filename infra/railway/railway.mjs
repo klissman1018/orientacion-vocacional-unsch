@@ -8,6 +8,7 @@
 //   node infra/railway/railway.mjs revertir <servicio> <deploymentId>
 //   node infra/railway/railway.mjs verificar
 //   node infra/railway/railway.mjs escalar <servicio> <n>
+//   node infra/railway/railway.mjs redesplegar <servicio>
 //
 // Variables: RAILWAY_TOKEN (project token del entorno), RAILWAY_PROJECT_ID,
 // RAILWAY_ENVIRONMENT_ID, RAILWAY_SERVICE_API, RAILWAY_SERVICE_WORKER y, solo en producción,
@@ -98,6 +99,9 @@ const Q = {
     deployments(first: 1, input: $input) { edges { node { id status createdAt } } }
   }`,
   revertir: `mutation Revertir($id: String!) { deploymentRollback(id: $id) }`,
+  redesplegar: `mutation Redesplegar($servicio: String!, $entorno: String!) {
+    serviceInstanceRedeploy(serviceId: $servicio, environmentId: $entorno)
+  }`,
   entorno: `query Entorno($id: String!) { environment(id: $id) { name } }`,
   instancia: `query Instancia($servicio: String!, $entorno: String!) {
     serviceInstance(serviceId: $servicio, environmentId: $entorno) {
@@ -312,6 +316,19 @@ export async function escalar(ctx, nombre, n) {
 }
 
 /**
+ * Vuelve a desplegar el despliegue vigente del servicio (misma imagen y variables). Lo usa
+ * `despertar-staging.yml` para levantar el worker de staging tras su salida por inactividad.
+ */
+export async function redesplegar(ctx, nombre) {
+  const { serviceInstanceRedeploy: aceptado } = await ctx.gql(Q.redesplegar, {
+    servicio: ctx.servicio(nombre),
+    entorno: ctx.entorno(),
+  });
+  if (!aceptado) throw new ErrorRailway(`Railway no aceptó redesplegar ${nombre}.`);
+  ctx.log(`${nombre}: redespliegue solicitado`);
+}
+
+/**
  * Valores efectivos: Railway devuelve `numReplicas` vacío cuando el servicio usa el valor por
  * defecto (1 réplica), igual que `region` (T007). `multiRegionConfig` no se puede consultar en
  * `ServiceInstance` (solo existe en el input), así que no se usa.
@@ -374,6 +391,7 @@ const USO = `Uso: node infra/railway/railway.mjs <comando>
   revertir <servicio> <deploymentId>      vuelve a ese despliegue y espera SUCCESS
   verificar                               compara la configuración con la esperada del entorno
   escalar <servicio> <n>                  cambia el número de réplicas
+  redesplegar <servicio>                  vuelve a desplegar la versión vigente (despertar el worker)
 Servicios: api, worker, respaldo.`;
 
 /** Punto de entrada de la CLI. Devuelve el código de salida (0 bien, 1 fallo). */
@@ -411,6 +429,10 @@ export async function ejecutar(argumentos, dependencias = {}) {
       case 'escalar':
         await comprobarEntorno(ctx);
         await escalar(ctx, resto[0], resto[1]);
+        break;
+      case 'redesplegar':
+        await comprobarEntorno(ctx);
+        await redesplegar(ctx, resto[0]);
         break;
       default:
         ctx.log(USO);
