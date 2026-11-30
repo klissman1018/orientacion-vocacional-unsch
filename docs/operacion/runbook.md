@@ -117,7 +117,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
    - *Zone → Workers Routes: Edit*, *Zone: Read* y *DNS: Edit* en `impulsov.com`.
 4. Si quieres, ponle una fecha de expiración a cada token (por ejemplo, un año) y anótala en [secretos.md](./secretos.md).
 
-### [ ] T037 · PR de prueba con un secreto falso
+### [x] T037 · PR de prueba con un secreto falso
 
 1. Crea una rama de prueba con un archivo temporal que contenga una clave falsa con formato real (por ejemplo, `AKIA` seguido de 16 caracteres).
 2. Intenta hacer push.

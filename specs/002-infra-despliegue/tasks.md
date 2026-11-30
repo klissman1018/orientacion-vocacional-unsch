@@ -243,7 +243,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 7
 
-- [ ] T037 [US7] [DUEÑO] Abrir un PR de prueba con una clave falsa con formato real (por ejemplo, `AKIA` + 16 caracteres) en un archivo temporal. Confirmar que el job `secretos` falla y que la *push protection* de GitHub lo detecta. Después, cerrar el PR y borrar la rama.
+- [x] T037 [US7] [DUEÑO] Abrir un PR de prueba con una clave falsa con formato real (por ejemplo, `AKIA` + 16 caracteres) en un archivo temporal. Confirmar que el job `secretos` falla y que la *push protection* de GitHub lo detecta. Después, cerrar el PR y borrar la rama. *(2026-11-30: la push protection rechazó una clave AWS falsa (`GH013`); con un `generic-api-key` falso, el PR #4 tuvo `secretos` en rojo. PR cerrado y rama borrada. Detalle en `checklists/validacion-f02.md` §9.)*
 - [x] T038 [P] [US7] Crear `.gitleaks.toml` (`[extend] useDefault = true`) con una *allowlist* mínima para los valores de prueba de `.github/workflows/ci.yml` (`secreto-de-ci-solo-para-pruebas-…`, `AdminCi2026`), los de `frontend/e2e/entorno.ts` y los de `docker-compose*.yml`, cada uno con un comentario de por qué no es secreto. *(Allowlist de valores exactos `^…$`, no de rutas; incluye también los dos valores de prueba que encontró T036.)*
 - [x] T039 [US7] Añadir a `.github/workflows/ci.yml` el job `secretos`: *(gitleaks 8.30.1 con SHA-256 del tar de linux_x64.)*
   - descarga de gitleaks con suma SHA-256 verificada;

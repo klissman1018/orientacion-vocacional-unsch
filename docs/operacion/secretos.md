@@ -79,7 +79,8 @@ Inventario de todos los secretos de Ruta Wari, cómo se rotan y qué hacer si un
 
 - **CI**: el job `secretos` de `.github/workflows/ci.yml` ejecuta gitleaks **8.30.1** (binario verificado con su SHA-256) sobre los commits de cada PR (`origin/main..HEAD`), con `--redact`. Si encuentra algo, el PR no se puede fusionar.
 - **Configuración**: `.gitleaks.toml` = reglas por defecto + una *allowlist* de **valores exactos** de prueba (CI, pruebas de integración y la base local). Cada entrada explica por qué no es secreto. Nunca se añaden rutas ni patrones amplios.
-- **GitHub**: *secret scanning* y *push protection* (gratuitos en un repositorio público). El dueño confirma que están activos en T037.
+- **GitHub**: *Secret Protection* (secret scanning) y *Push protection* activados en *Settings → Advanced Security* (gratuitos en un repositorio público). Comprobado en T037 (2026-11-30): un push con una clave AWS falsa fue rechazado con `GH013`. Si GitHub ofrece un enlace para "permitir" un secreto bloqueado, **no se usa**: se quita el secreto del commit.
+- **Comprobación del job** (T037): un PR con un `generic-api-key` falso, que la push protection no bloquea, dejó `secretos` en rojo.
 
 ### Escaneo del historial completo (T036)
 
