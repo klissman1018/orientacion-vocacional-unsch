@@ -90,7 +90,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
    - `PORT=3000` en `api`, en los dos entornos: es el puerto destino que se indicó a los dominios propios en T022;
    - `DATABASE_URL` y `REDIS_URL` como referencias con sus parámetros.
 3. **Configuración de `api`**:
-   - comando previo `npx prisma migrate deploy`;
+   - comando previo `node dist/scripts/migrar.js` (`prisma migrate deploy` que reintenta hasta 3 min si la base está dormida, P1001);
    - healthcheck `/health`;
    - réplicas: 2 en producción y 1 en staging;
    - reinicio `ON_FAILURE`.

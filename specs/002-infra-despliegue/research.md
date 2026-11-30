@@ -67,7 +67,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 
 | Servicio | production | staging |
 |---|---|---|
-| `api` | 2 réplicas · healthcheck `/health` · comando previo `npx prisma migrate deploy` · dominio `api.impulsov.com` | 1 réplica (2 durante la prueba de carga) · *Serverless* · dominio `api-staging.impulsov.com` |
+| `api` | 2 réplicas · healthcheck `/health` · comando previo `node dist/scripts/migrar.js` · dominio `api.impulsov.com` | 1 réplica (2 durante la prueba de carga) · *Serverless* · dominio `api-staging.impulsov.com` |
 | `worker` | 1 réplica · `node dist/worker.js` · healthcheck `/health` en `PORT` (`PORT=3001` declarado y `WORKER_HEALTH_PORT=${{PORT}}`) | 1 réplica · *Serverless* + salida por inactividad (R-08) |
 | `postgres` | PostgreSQL **16** administrado (plantilla de Railway fijada en la imagen 16), con volumen | Igual · *Serverless* |
 | `redis` | Redis 7 administrado, con volumen, `maxmemory-policy noeviction` (BullMQ) | Igual · *Serverless* |
@@ -173,10 +173,11 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 
 ## R-07 · Migraciones en el despliegue
 
-- **Decisión**: el comando previo al despliegue del servicio `api` es `npx prisma migrate deploy`. Railway lo ejecuta en un contenedor aparte, entre la construcción y el despliegue, con la red privada y las variables del servicio. Si falla, el despliegue no continúa y las réplicas anteriores siguen atendiendo. El worker no tiene comando previo y se despliega después de `api`.
+- **Decisión**: el comando previo al despliegue del servicio `api` es `node dist/scripts/migrar.js`, que ejecuta `prisma migrate deploy` (actualización de T031: antes era `npx prisma migrate deploy` directamente). Railway lo ejecuta en un contenedor aparte, entre la construcción y el despliegue, con la red privada y las variables del servicio. Si falla, el despliegue no continúa y las réplicas anteriores siguen atendiendo. El worker no tiene comando previo y se despliega después de `api`.
 - **Compatibilidad hacia atrás (FR-012)**: regla de "expandir y luego contraer", que se documenta en `docs/operacion/migraciones.md` y en la plantilla del PR.
   - Agregar columnas como opcionales o con valor por defecto; nunca renombrar ni borrar en la misma versión que deja de usarlas.
   - Las eliminaciones van en una versión posterior.
+- **Base dormida (T031)**: en el primer despliegue de staging, el comando previo falló con P1001 porque PostgreSQL (*Serverless*) estaba dormido; el reintento manual funcionó. `migrar.js` reintenta **solo P1001**, con esperas de 2, 4, 8, 15 y 30 s (la última se repite) y un tope de 3 minutos; cualquier otro error falla en el acto. Se prefirió a despertar la base desde `railway.mjs` antes de desplegar porque cubre también cualquier otro camino de despliegue (CI, redespliegue desde el panel).
 - **Una sola ejecución**: aunque Railway lanzara el comando más de una vez, `prisma migrate deploy` toma un *advisory lock* de PostgreSQL. Además, el workflow es serial (R-06).
 - **Migración que falla en producción tras pasar en staging**: Prisma aplica cada migración en una transacción. Si falla la k-ésima de un lote, las anteriores quedan aplicadas, y como son compatibles hacia atrás, la versión anterior sigue funcionando. El runbook explica cómo marcarla con `prisma migrate resolve`.
 

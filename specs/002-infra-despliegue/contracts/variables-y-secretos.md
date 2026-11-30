@@ -47,7 +47,7 @@ Cada sistema usa su propio nombre, y las reglas de configuración comparan el va
 | Ajuste | production | staging |
 |---|---|---|
 | Fuente | `…/api@sha256:<digest>` | igual |
-| Comando previo | `npx prisma migrate deploy` | igual |
+| Comando previo | `node dist/scripts/migrar.js` (`prisma migrate deploy` con reintento de P1001, ver R-07) | igual |
 | Healthcheck | `/health`, 120 s | igual |
 | Réplicas | 2 | 1 |
 | *Serverless* | no | sí |

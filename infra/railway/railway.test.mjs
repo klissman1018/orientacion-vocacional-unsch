@@ -285,7 +285,7 @@ describe('verificar', () => {
   const instancia = (extra = {}) => ({
     numReplicas: 1,
     healthcheckPath: '/health',
-    preDeployCommand: ['npx prisma migrate deploy'],
+    preDeployCommand: ['node dist/scripts/migrar.js'],
     startCommand: null,
     sleepApplication: true,
     restartPolicyType: 'ON_FAILURE',
@@ -376,7 +376,7 @@ describe('verificar', () => {
     assert.equal(ESPERADO.production.api.numReplicas, 2);
     assert.equal(ESPERADO.staging.api.sleepApplication, true);
     assert.equal(ESPERADO.production.worker.sleepApplication, false);
-    assert.deepEqual(ESPERADO.production.api.preDeployCommand, ['npx prisma migrate deploy']);
+    assert.deepEqual(ESPERADO.production.api.preDeployCommand, ['node dist/scripts/migrar.js']);
   });
 });
 

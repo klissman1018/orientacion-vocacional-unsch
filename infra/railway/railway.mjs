@@ -34,7 +34,8 @@ const SERVICIOS = {
   respaldo: 'RAILWAY_SERVICE_RESPALDO',
 };
 
-const MIGRACIONES = ['npx prisma migrate deploy'];
+// `prisma migrate deploy` con reintento si la base aún no responde (P1001, base dormida).
+const MIGRACIONES = ['node dist/scripts/migrar.js'];
 
 /** Configuración esperada por entorno (contracts/variables-y-secretos.md §1, §2 y §4). */
 export const ESPERADO = {
