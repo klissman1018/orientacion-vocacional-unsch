@@ -132,6 +132,8 @@ curl -s -o /dev/null -w "%{http_code}
 2. **API acepta los dos**: en Railway, `api` del entorno, pon `ORIGEN_BORDE_SECRETO=A,N`. Aplica y espera `SUCCESS`.
 3. Comprobación del borde → `401`.
 4. **El borde envía el nuevo**: en el environment `infra` de GitHub, cambia `ORIGEN_BORDE_STAGING` (o `ORIGEN_BORDE_PROD`) a **N**. Aplica el borde con ese valor: `node infra/cloudflare/borde.mjs aplicar` con las variables de `infra` en la sesión (o el workflow del borde, cuando exista).
+
+   > **Cuidado: `aplicar` escribe los dos valores a la vez.** Al rotar el de un entorno, la sesión necesita también el valor **vigente** del otro. Si ese otro valor no es exacto, ese entorno empieza a responder `403`. Por eso, **antes** de cambiar nada, carga en la sesión los dos valores vigentes y ejecuta `node infra/cloudflare/borde.mjs --verificar`: tiene que decir "La zona coincide con borde.json". Si informa una diferencia en la *transform rule* del otro entorno, el valor que tienes no es el vigente: **no apliques**. Después cambia solo la variable del entorno que rotas a **N** y ejecuta `aplicar`.
 5. Comprobación del borde → `401`, y `node tests/validacion/borde-f02.mjs` (con `--base` para staging).
 6. **API solo acepta el nuevo**: en Railway, `ORIGEN_BORDE_SECRETO=N`. Aplica y espera `SUCCESS`.
 7. Comprobación del borde → `401`, y `borde.mjs --verificar` → "La zona coincide con borde.json".
