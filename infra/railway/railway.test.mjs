@@ -87,9 +87,20 @@ describe('desplegar', () => {
     assert.deepEqual(cambio.variables, {
       servicio: 'srv-api',
       entorno: ENTORNO,
-      input: { source: { image: IMAGEN } },
+      input: { source: { image: IMAGEN }, preDeployCommand: ['node dist/scripts/migrar.js'] },
     });
     assert.equal(llamadas.filter((l) => l.operacion === 'EstadoDespliegue').length, 3);
+  });
+
+  it('en el worker solo cambia la imagen (sin comando previo)', async () => {
+    const { ctx, llamadas } = contexto((op) => {
+      if (op === 'CambiarImagen') return { serviceInstanceUpdate: true };
+      if (op === 'Desplegar') return { serviceInstanceDeployV2: 'dep-w' };
+      return { deployment: { id: 'dep-w', status: 'SUCCESS' } };
+    });
+    await desplegar(ctx, 'worker', IMAGEN);
+    const cambio = llamadas.find((l) => l.operacion === 'CambiarImagen');
+    assert.deepEqual(cambio.variables.input, { source: { image: IMAGEN } });
   });
 
   for (const final of ['FAILED', 'CRASHED', 'REMOVED']) {

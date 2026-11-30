@@ -197,6 +197,14 @@ async function esperarDespliegue(ctx, id, etiqueta) {
   throw new ErrorRailway(`${etiqueta}: tiempo agotado (${LIMITE_DESPLIEGUE_MS / MINUTO} min).`);
 }
 
+/**
+ * Comando previo que viaja con la imagen, por servicio (igual en los dos entornos). Se envía en
+ * la misma actualización que la imagen porque el comando depende de lo que trae la imagen
+ * (`dist/scripts/migrar.js`): cambiarlo antes, en el panel, redesplegaría la imagen anterior con
+ * un comando que no existe en ella.
+ */
+const PREVIO_CON_IMAGEN = { api: MIGRACIONES };
+
 /** Cambia la imagen del servicio en el entorno, despliega y espera `SUCCESS`. Devuelve el id. */
 export async function desplegar(ctx, nombre, imagen) {
   if (!/^[\w.\-/:]+@sha256:[a-f0-9]{64}$/.test(imagen ?? '')) {
@@ -209,7 +217,10 @@ export async function desplegar(ctx, nombre, imagen) {
   await ctx.gql(Q.cambiarImagen, {
     servicio,
     entorno,
-    input: { source: { image: imagen } },
+    input: {
+      source: { image: imagen },
+      ...(PREVIO_CON_IMAGEN[nombre] && { preDeployCommand: PREVIO_CON_IMAGEN[nombre] }),
+    },
   });
   const { serviceInstanceDeployV2: id } = await ctx.gql(Q.desplegar, { servicio, entorno });
   if (!id) throw new ErrorRailway(`Railway no devolvió el id del despliegue de ${nombre}.`);
@@ -387,7 +398,7 @@ export async function verificar(ctx) {
 
 const USO = `Uso: node infra/railway/railway.mjs <comando>
   despertar <url-health>                  GET con reintentos hasta 200 (3 min)
-  desplegar <servicio> <imagen@sha256:…>  cambia la imagen, despliega y espera SUCCESS (10 min)
+  desplegar <servicio> <imagen@sha256:…>  cambia la imagen (y el comando previo de api), despliega y espera SUCCESS (10 min)
   vigente <servicio>                      imprime el id del último despliegue sano
   revertir <servicio> <deploymentId>      vuelve a ese despliegue y espera SUCCESS
   verificar                               compara la configuración con la esperada del entorno
