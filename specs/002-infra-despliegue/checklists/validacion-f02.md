@@ -31,9 +31,9 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 | # | Comprobación | Resultado | Evidencia |
 |---|---|---|---|
-| 1 | `http://impulsov.com`, `www.impulsov.com` y `https://impulsov.com/perfil` terminan en `https://impulsov.com/...` | ⏳ | |
-| 2 | Registrarse en **staging** con una cuenta de prueba, cerrar la pestaña, volver: la sesión sigue | ⏳ | |
-| 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ⏳ | La franja en staging ya la vio el dueño en T031 |
+| 1 | `http://impulsov.com`, `www.impulsov.com` y `https://impulsov.com/perfil` terminan en `https://impulsov.com/...` | ✅ | 2026-11-30, dueño: HTTP → HTTPS y `www` → raíz |
+| 2 | Registrarse en **staging** con una cuenta de prueba, cerrar la pestaña, volver: la sesión sigue | ✅ | 2026-11-30, dueño: la sesión persiste al cerrar y volver |
+| 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ✅ | 2026-11-30, dueño: sin sesión ni franja; la franja en staging se vio en T031 |
 
 ---
 
