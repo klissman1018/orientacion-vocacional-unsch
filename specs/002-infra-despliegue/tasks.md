@@ -179,7 +179,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - `ORIGEN_BORDE_PROD` y `ORIGEN_BORDE_STAGING` en el GitHub Environment `infra`.
 
   Comprobarlo con `node infra/railway/railway.mjs verificar`.
-- [ ] T024 [US1] [DUEÑO] Crear en Cloudflare el token `CLOUDFLARE_BORDE_TOKEN` (alcance de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §5, environment `infra`) y el token de despliegue de Workers para los environments `staging` y `production`.
+- [x] T024 [US1] [DUEÑO] Crear en Cloudflare el token `CLOUDFLARE_BORDE_TOKEN` (alcance de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §5, environment `infra`) y el token de despliegue de Workers para los environments `staging` y `production`.
 - [x] T025 [P] [US1] Escribir `infra/cloudflare/borde.test.mjs` (`node --test`, `fetch` simulado):
   - `aplicar` hace `PATCH` de los ajustes de zona;
   - `aplicar` hace `PUT` de cada fase de rulesets con las reglas de `borde.json` (por `ref`);

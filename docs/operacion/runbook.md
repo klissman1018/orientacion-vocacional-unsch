@@ -106,7 +106,7 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
 >
 > Para ejecutar los scripts sin que el token salga de tu máquina: guarda las variables en un archivo fuera del repositorio (`CLAVE=valor`, UTF-8) y usa `node --env-file=<archivo> …`. Bórralo al terminar.
 
-### [ ] T024 · Tokens de Cloudflare
+### [x] T024 · Tokens de Cloudflare
 
 1. **`CLOUDFLARE_BORDE_TOKEN`** (environment `infra`):
    - permisos de edición sobre la zona `impulsov.com`: *Zone Settings*, *Zone WAF*, *Cache Rules*, *Transform Rules*, *Single Redirect* y *DNS*;
