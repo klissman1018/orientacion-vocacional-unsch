@@ -1,0 +1,59 @@
+# Validación de F02 · registro
+
+Resultado de [quickstart.md](../quickstart.md), una sección por apartado, con la evidencia y las desviaciones. **Sin valores secretos**: solo nombres, códigos de estado y resultados.
+
+Estados: ✅ conforme · ❌ falla · ⏳ pendiente · ➖ no aplica todavía.
+
+---
+
+## §4 · Entornos, HTTPS y borde (T035, sin la caché ni el límite)
+
+Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend `af68c55`.
+
+### Automático (agente)
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `borde-f02.mjs` contra producción (filas 1, 2, 3 y 8) | ✅ | Todo en verde |
+| `borde-f02.mjs --base=https://staging.impulsov.com` (filas 1, 3 y 8) | ✅ | Todo en verde; la fila 2 (`www`) solo aplica a producción |
+| `http://impulsov.com/` | ✅ | `301` → `https://impulsov.com/` |
+| `http://www.impulsov.com/` | ✅ | `301` → `https://impulsov.com/` |
+| `https://www.impulsov.com/perfil?x=1` | ✅ | `301` → `https://impulsov.com/perfil?x=1` (conserva ruta y consulta) |
+| `https://impulsov.com/perfil` | ✅ | `200` (la SPA resuelve la ruta) |
+| `http://staging.impulsov.com/perfil` y `http://api.impulsov.com/health` | ✅ | `301` a la misma ruta en HTTPS |
+| HSTS en los 4 hosts | ✅ | `max-age=31536000; includeSubDomains` |
+| `noindex` | ✅ | `staging.impulsov.com`: `X-Robots-Tag: noindex, nofollow`; `impulsov.com`: sin cabecera (se indexa); las dos APIs: `noindex` |
+| `/health` de las dos APIs | ✅ | `status: ok`, `database` y `redis` en `up` |
+| Sin sesión cruzada: cookie | ✅ | `rt` es *host-only* (sin `Domain`), `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/v1/auth` (`backend/src/shared/auth/cookie-refresh.ts`): la de `api-staging` nunca viaja a `api` |
+| Sin sesión cruzada: CORS | ✅ | Preflight a `api.impulsov.com` con `Origin: https://staging.impulsov.com` → sin `Access-Control-Allow-Origin`; y al revés, igual. Cada API solo acepta su propio frontend |
+
+### Desde un celular con datos móviles (dueño)
+
+| # | Comprobación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | `http://impulsov.com`, `www.impulsov.com` y `https://impulsov.com/perfil` terminan en `https://impulsov.com/...` | ⏳ | |
+| 2 | Registrarse en **staging** con una cuenta de prueba, cerrar la pestaña, volver: la sesión sigue | ⏳ | |
+| 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ⏳ | La franja en staging ya la vio el dueño en T031 |
+
+---
+
+## §6 · Staging que duerme (T035, FR-018a)
+
+| # | Comprobación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Tras 30 min sin uso, `api`, `postgres` y `redis` de staging en `SLEEPING` (panel de Railway) | ⏳ | |
+| 2 | `worker` detenido con el log "Sin trabajos en 15 min: el worker de staging se detiene" | ⏳ | |
+| 3 | `https://staging.impulsov.com`: primera carga más lenta (arranque en frío) y la aplicación funciona; `despertar-staging.yml` levanta el worker | ⏳ | |
+| 4 | Si `api` no se duerme: alternativa de R-08 (`dormir-staging.yml`) y desviación registrada aquí | ⏳ | |
+
+---
+
+## §9 · Secretos (US7 · SC-006)
+
+| # | Acción | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | `gitleaks git --redact` sobre todo el historial | ✅ | T036, 2026-11-30: 0 hallazgos con `.gitleaks.toml` (2 valores de prueba añadidos a la allowlist); detalle en `docs/operacion/secretos.md` §3 |
+| 2 | PR de prueba con `AKIA…`: el job `secretos` falla | ⏳ | T037 (dueño) |
+| 3 | Secretos de staging y producción distintos | ⏳ | T042 (dueño) |
+| 4 | API con `NODE_ENV=production` sin `ORIGEN_BORDE_SECRETO` se niega a arrancar | ⏳ | T042 |
+| 5 | Rotación de prueba de `ORIGEN_BORDE_SECRETO` en staging sin 403 | ⏳ | T041 (dueño) |
