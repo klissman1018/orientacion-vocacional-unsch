@@ -27,6 +27,35 @@ env:
   ADMIN_INICIAL_PASSWORD: AdminCi2026
 
 jobs:
+  # US7 (research R-17): ningún secreto entra al repositorio. Revisa solo los commits del PR
+  # (origin/main..HEAD) con las reglas por defecto de gitleaks y la allowlist de .gitleaks.toml.
+  # --redact: el log de Actions es público y nunca debe mostrar el valor encontrado.
+  secretos:
+    name: Secretos (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # SHA-256 de gitleaks_8.30.1_linux_x64.tar.gz (gitleaks_8.30.1_checksums.txt de la release).
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Historial completo: hace falta origin/main para el rango del PR.
+          fetch-depth: 0
+      - name: Descargar gitleaks (suma verificada)
+        run: |
+          archivo="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archivo" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/$archivo"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/$archivo" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archivo" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" version
+      - name: gitleaks sobre los commits del PR
+        run: |
+          "$RUNNER_TEMP/gitleaks" git --redact --no-banner --config .gitleaks.toml \
+            --log-opts="origin/main..HEAD" .
+
   lint:
     name: Lint (ESLint, Prettier y tipos)
     runs-on: ubuntu-latest
