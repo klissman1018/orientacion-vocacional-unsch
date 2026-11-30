@@ -53,7 +53,7 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | # | Acción | Resultado | Evidencia |
 |---|---|---|---|
 | 1 | `gitleaks git --redact` sobre todo el historial | ✅ | T036, 2026-11-30: 0 hallazgos con `.gitleaks.toml` (2 valores de prueba añadidos a la allowlist); detalle en `docs/operacion/secretos.md` §3 |
-| 2 | PR de prueba con `AKIA…`: el job `secretos` falla | ⏳ | T037 (dueño) |
+| 2 | PR de prueba con `AKIA…`: el job `secretos` falla | ⏳ | T037, 2026-11-30. **Push protection de GitHub ✅**: el push de la rama `prueba-secretos` con una clave AWS falsa (`AKIA` + 16 y *secret key* de 40) fue **rechazado** (`GH013: Repository rule violations… Push cannot contain secrets`), con *Amazon AWS Access Key ID* y *Amazon AWS Secret Access Key* detectados; no se usaron los enlaces para permitirlos. *Secret Protection* y *Push protection* activados (*Settings → Advanced Security*). **Job `secretos`**: PR con un `generic-api-key` falso (que la push protection no bloquea) → pendiente |
 | 3 | Secretos de staging y producción distintos | ⏳ | T042 (dueño) |
 | 4 | API con `NODE_ENV=production` sin `ORIGEN_BORDE_SECRETO` se niega a arrancar | ✅ | 2026-11-30, imagen `844cc95` en local: sale con código 1 y "Configuración inválida: ORIGEN_BORDE_SECRETO es obligatorio en producción" (y la regla de `IP_CLIENTE_CABECERA`) |
 | 5 | Rotación de prueba de `ORIGEN_BORDE_SECRETO` en staging sin 403 | ⏳ | T041 (dueño) |
