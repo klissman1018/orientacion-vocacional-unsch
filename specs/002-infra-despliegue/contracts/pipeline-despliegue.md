@@ -6,7 +6,7 @@ Todos los workflows fijan sus acciones a una versión, declaran `permissions` m�
 
 - **Disparador**: `pull_request` hacia `main` (sin cambios).
 - **Job nuevo `secretos`**: `gitleaks git --redact --log-opts="origin/main..HEAD"` con `.gitleaks.toml`. Falla si encuentra un secreto, y `main` lo exige como *required check* (FR-034).
-- **Jobs existentes**: lint, unit, integration, build y E2E, sin cambios. `main` exige todos y "branches up to date" (tarea **[DUEÑO]**: *branch protection*).
+- **Jobs existentes**: lint, unit, integration, build y E2E, sin cambios, salvo que `unit` ejecuta además `npm run test:infra` (pruebas de `infra/**/*.test.mjs`, con la red simulada; en el mismo job para no cambiar los checks obligatorios). `main` exige todos y "branches up to date" (tarea **[DUEÑO]**: *branch protection*).
 
 ## `deploy.yml` (nuevo)
 
