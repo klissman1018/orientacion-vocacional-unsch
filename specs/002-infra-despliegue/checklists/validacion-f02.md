@@ -6,6 +6,24 @@ Estados: ✅ conforme · ❌ falla · ⏳ pendiente · ➖ no aplica todavía.
 
 ---
 
+## §3 · Despliegue continuo (T051, SC-001, SC-002)
+
+Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`: un commit que no está en `main` solo llega a staging, así que se validan sin fusionar código roto ni saltar la protección de `main`.
+
+| # | Comprobación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Merge a `main`: `deploy.yml` en verde, `promovida`, < 15 min, el cambio visible en producción | ✅ | **Despliegue #2** (2026-12-01, merge `9baae28` del PR #6): *Success* en **6 min 54 s** (construir 58 s, staging 2 min 37 s con el humo en verde, producción 3 min 3 s; `avisar` no se ejecutó). Imagen `api@sha256:8a9aa724…`. Sin cambio visible en la página (acordado con el dueño): la evidencia es la versión. `infra/cloudflare/esperar-frontend.mjs` con el build local de `9baae28`: `https://impulsov.com` y `https://staging.impulsov.com` sirven exactamente ese `index.html` y sus 64 archivos, y el bundle lleva el sha `9baae28…` (`VITE_APP_VERSION`). **Despliegue #1** (merge `9fb05fe` del PR #3): falló en el humo de staging (Playwright, "Failed to load module script … MIME type text/html"), porque justo después de `wrangler deploy` el borde mezcló versiones y un *chunk* cayó en el *fallback* de SPA. Producción no se tocó y se abrió el issue. Corregido en el PR #6 (espera al borde tras publicar); issue cerrado por el dueño |
+| 2 | `/health` de producción y `APP_VERSION` = sha del merge | ⏳ | `GET https://api.impulsov.com/health` (2026-12-01): `status: ok`, `database` y `redis` en `up`; staging, igual. Pendiente: la línea de arranque en los logs de Railway (`API escuchando en el puerto … · versión 9baae28…`) |
+| 3 | `prueba/api-no-arranca`: falla `staging.api`; producción sigue igual; issue abierto | ⏳ | |
+| 4 | `prueba/migracion-invalida`: falla el comando previo de staging; el esquema de producción no cambia | ⏳ | |
+| 5 | `prueba/csp-rota`: falla el humo de staging; producción intacta | ⏳ | |
+| 6 | `HUMO_FORZAR_FALLO=1` en `production`: `revertida` en < 10 min; issue abierto | ⏳ | |
+| 7 | Dos despliegues seguidos: el segundo espera al primero | ⏳ | |
+| 8 | Reversión manual según el runbook en < 10 min | ⏳ | |
+| 9 | `prueba/build-roto`: falla `construir`; ni staging ni producción cambian; issue abierto | ⏳ | |
+
+---
+
 ## §4 · Entornos, HTTPS y borde (T035, sin la caché ni el límite)
 
 Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend `af68c55`.
