@@ -16,7 +16,7 @@ Todos los workflows fijan sus acciones a una versión, declaran `permissions` m�
 - **Concurrencia**: `group: deploy`, `cancel-in-progress: false`.
 - **Permisos**: `contents: read`, `packages: write` (solo `construir`), `issues: write` (solo `avisar`).
 - **Implementación (T046–T048)**:
-  - `workflow_dispatch` solo admite un sha de 40 caracteres que ya esté en `main` (`git merge-base --is-ancestor`); la etiqueta `:main` solo se mueve con `push`.
+  - `workflow_dispatch` admite un sha de 40 caracteres. Si está en `main` (`git merge-base --is-ancestor`), recorre el camino completo; si no (una rama de prueba, quickstart §3 filas 3, 4, 5 y 9), **solo se despliega en staging** y el job `produccion` se omite. Así se validan los fallos sin fusionar código roto ni saltar la protección de `main`. La etiqueta `:main` solo se mueve con `push`.
   - La imagen es un único manifiesto `linux/amd64` sin atestaciones (`provenance: false`), para que Railway la descargue por digest.
   - `staging` y `produccion` usan las herramientas (`railway.mjs`, el humo, `wrangler.jsonc`) del commit de la ejecución, y la imagen y el bundle de `construir`.
   - Humo y comprobación: k6 en `grafana/k6:1.3.0` y Playwright en `mcr.microsoft.com/playwright:v1.65.1-noble` (la misma versión que `@playwright/test`).

@@ -4,6 +4,10 @@
 # la versión anterior (API, worker y frontend; nunca el esquema). Cualquier fallo abre o comenta
 # un issue `despliegue-fallido`.
 #
+# Despliegue manual (workflow_dispatch con `sha`): un commit de main recorre el camino completo;
+# un commit de otra rama (una rama de prueba, quickstart §3 filas 3, 4, 5 y 9) llega SOLO a
+# staging: producción solo recibe lo que pasó por un PR con la CI y la protección de main.
+#
 # El repositorio y sus logs son públicos: ningún paso imprime secretos, cuerpos de respuesta ni
 # datos; solo ids, estados y duraciones.
 name: Despliegue
@@ -14,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       sha:
-        description: 'Commit de main que se despliega (40 caracteres hexadecimales)'
+        description: 'Commit (40 caracteres hexadecimales). Si no está en main, solo se despliega en staging'
         required: true
         type: string
 
@@ -43,6 +47,7 @@ jobs:
       packages: write
     outputs:
       digest: ${{ steps.imagen.outputs.digest }}
+      en_main: ${{ steps.origen.outputs.en_main }}
     steps:
       - name: Validar el sha
         run: |
@@ -56,9 +61,16 @@ jobs:
           ref: ${{ env.SHA }}
           fetch-depth: 0
 
-      # Un despliegue manual solo admite commits que ya están en main (FR-015).
-      - name: Comprobar que el commit está en main
-        run: git merge-base --is-ancestor "$SHA" origin/main
+      # Solo un commit que ya está en main puede llegar a producción (FR-015).
+      - name: Comprobar si el commit está en main
+        id: origen
+        run: |
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "en_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "en_main=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::El commit no está en main: se despliega solo en staging (prueba)."
+          fi
 
       - uses: docker/setup-buildx-action@v3
 
@@ -111,6 +123,9 @@ jobs:
             echo "### Construir"
             echo "- sha: \`$SHA\`"
             echo "- imagen: \`$IMAGEN@${{ steps.imagen.outputs.digest }}\`"
+            if [[ "${{ steps.origen.outputs.en_main }}" != "true" ]]; then
+              echo "- **Commit fuera de main: solo staging.** Producción no se toca."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
   staging:
@@ -203,6 +218,7 @@ jobs:
   produccion:
     name: Producción (promoción, comprobación y reversión)
     needs: [construir, staging]
+    if: needs.construir.outputs.en_main == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production

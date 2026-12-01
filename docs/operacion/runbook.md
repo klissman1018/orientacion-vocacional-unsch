@@ -346,7 +346,10 @@ Para volver a la versión anterior sin esperar a un despliegue nuevo (por ejempl
 
 ### 4.3 Desplegar una versión concreta
 
-*Actions → Despliegue → Run workflow*, con la entrada `sha`: el hash completo (40 caracteres) de un commit que **ya está en `main`**; cualquier otro se rechaza. Sirve para volver a una versión buena conocida o para repetir un despliegue que falló por una causa externa (un corte de Railway o de Cloudflare).
+*Actions → Despliegue → Run workflow* (desde `main`), con la entrada `sha`: el hash completo (40 caracteres). Sirve para volver a una versión buena conocida o para repetir un despliegue que falló por una causa externa (un corte de Railway o de Cloudflare).
+
+- Un commit que **ya está en `main`** recorre el camino completo.
+- Un commit de **otra rama** (una rama de prueba subida a GitHub) llega **solo a staging**: producción solo recibe lo que pasó por un PR con la CI. Al terminar, staging queda con esa versión: vuelve a desplegar el último commit de `main` para restaurarla.
 
 - Recorre el mismo camino: construye la imagen de ese commit, staging, humo y producción.
 - Las herramientas (`railway.mjs`, el humo) son las del `main` actual; el código desplegado es el del `sha`.

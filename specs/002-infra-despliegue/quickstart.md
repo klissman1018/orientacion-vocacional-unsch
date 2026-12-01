@@ -43,7 +43,7 @@ node infra/cloudflare/certificado-origen.mjs api.impulsov.com api-staging.impuls
 |---|---|---|
 | 1 | Merge a `main` de un PR con un cambio visible (por ejemplo, un texto de la bienvenida) | `deploy.yml` termina en verde. El resumen muestra `promovida` y una duración < 15 min. El cambio se ve en `https://impulsov.com`. Tras una semana: al menos 9 de cada 10 ejecuciones de `deploy.yml` terminan en < 15 min (SC-001) |
 | 2 | `curl -s https://api.impulsov.com/health` y la versión en Sentry/logs | `status: ok`; `APP_VERSION` = SHA del merge |
-| 3 | Desplegar una rama de prueba con la API rota al arrancar (`workflow_dispatch` con `sha` de esa rama) | Falla en `staging.api`; producción sigue con el SHA anterior; se abre el issue `despliegue-fallido` |
+| 3 | Desplegar una rama de prueba con la API rota al arrancar (`workflow_dispatch` con `sha` de esa rama; un commit fuera de `main` solo llega a staging) | Falla en `staging.api`; producción sigue con el SHA anterior; se abre el issue `despliegue-fallido` |
 | 4 | Igual, con una migración inválida | Falla en el comando previo de staging; el esquema de producción no cambia (`prisma migrate status`, desde el runbook) |
 | 5 | Igual, con el humo roto (por ejemplo, una CSP que bloquea la API) | Falla `staging.humo`; producción intacta |
 | 6 | Igual, con un fallo que solo aparece en la comprobación de producción (variable de prueba `HUMO_FORZAR_FALLO=1` en el environment `production`) | Se ejecuta `revertir`: la API, el worker y el frontend vuelven a la versión anterior en menos de 10 min; resultado `revertida`; issue abierto |
