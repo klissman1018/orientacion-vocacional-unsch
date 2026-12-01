@@ -221,10 +221,10 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - cualquier trabajo reinicia el contador;
   - sin la variable, nunca sale.
 - [x] T034 [US1] Implementar la salida por inactividad en `backend/src/worker.ts` (y un servicio en `backend/src/shared/colas/`) hasta que pase T033. Crear `.github/workflows/despertar-staging.yml` (`workflow_dispatch`, environment `staging`): `railway.mjs despertar https://api-staging.impulsov.com/health` y redespliegue del worker.
-- [ ] T035 [US1] Validar [quickstart.md](./quickstart.md) §4 (sin la caché ni el límite) y §6, y registrarlo en `specs/002-infra-despliegue/checklists/validacion-f02.md`:
+- [x] T035 [US1] Validar [quickstart.md](./quickstart.md) §4 (sin la caché ni el límite) y §6, y registrarlo en `specs/002-infra-despliegue/checklists/validacion-f02.md`:
   - redirecciones, HSTS, sesión en staging, sin sesión cruzada, `noindex` y el aviso;
   - staging pasa a `SLEEPING` tras 30 min sin uso; si la API no se duerme, aplicar la alternativa de R-08 (`dormir-staging.yml`) y registrar la desviación.
-  *(§4 ✅, 2026-11-30. §6, 2026-12-01: el worker y PostgreSQL duermen; la API y Redis quedan activos por las conexiones persistentes a Redis, desviación aceptada por el dueño por costo (< USD 1/mes) y disponibilidad; `dormir-staging.yml` descartado (R-08). Pendiente: ejecutar `despertar-staging.yml` cuando esté en `main` (fila 3 de §6).)*
+  *(§4 ✅, 2026-11-30. §6, 2026-12-01: el worker y PostgreSQL duermen; la API y Redis quedan activos por las conexiones persistentes a Redis, desviación aceptada por el dueño por costo (< USD 1/mes) y disponibilidad; `dormir-staging.yml` descartado (R-08). Cerrada el 2026-12-01; la ejecución de `despertar-staging.yml` (fila 3 de §6) pasa a T051, porque el workflow solo se puede lanzar desde `main`.)*
 
 **Checkpoint**: los dos entornos están en línea por HTTPS en sus dominios; producción tiene 2 réplicas de la API, el worker separado y los servicios administrados (MVP desplegable a mano).
 
@@ -316,6 +316,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - "Qué hacer con un issue `despliegue-fallido`";
   - "Desafíos de Cloudflare a los runners": cómo reconocerlos (403 o página de *challenge* en el humo) y la regla *Skip* por la cabecera `x-humo` (R-09).
 - [ ] T051 [US2] Validar [quickstart.md](./quickstart.md) §3, filas 1–9: un merge real, 4 fallos provocados antes de producción (build, arranque, migración y humo) y el fallo de la comprobación de producción con `HUMO_FORZAR_FALLO` (y su retirada). Registrar las duraciones y los resultados en `checklists/validacion-f02.md` (SC-001, SC-002).
+  - Además (trasladado de T035, §6 fila 3): con `despertar-staging.yml` ya en `main`, ejecutarlo con el worker de staging detenido (*Completed*) y comprobar que termina en verde, que la API responde y que el worker arranca (log "Worker iniciado"). Registrarlo en la fila 3 de §6.
 
 **Checkpoint**: despliegue continuo funcionando, con reversión automática probada.
 
