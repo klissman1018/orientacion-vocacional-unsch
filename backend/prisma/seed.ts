@@ -116,7 +116,7 @@ export async function sembrar(
 
   let documentosCreados = 0;
   for (const { tipo, archivo } of DOCUMENTOS_V1) {
-    const contenido = readFileSync(path.join(__dirname, 'legal', archivo), 'utf8');
+    const contenido = readFileSync(path.join(DIR_LEGAL, archivo), 'utf8');
     const clave = { universidadId: universidad.id, tipo, version: 1 };
     const existente = await prisma.documentoLegal.findUnique({
       where: { universidadId_tipo_version: clave },
@@ -172,7 +172,26 @@ export async function sembrar(
   return resumen;
 }
 
+/**
+ * Carpeta de los documentos legales: junto a este archivo con `tsx` (`prisma/legal`), o
+ * `backend/prisma/legal` cuando corre compilado en la imagen (`dist/scripts/seed.js`).
+ */
+const DIR_LEGAL =
+  [path.join(__dirname, 'legal'), path.resolve(__dirname, '..', '..', 'prisma', 'legal')].find(
+    (dir) => existsSync(dir),
+  ) ?? path.join(__dirname, 'legal');
+
+const AYUDA = `Siembra la universidad, sus carreras, los documentos legales v1 y el administrador inicial.
+Es idempotente: no cambia lo que ya existe.
+  Desarrollo: npm run db:seed -w backend
+  En la imagen: node dist/scripts/seed.js
+Variables: DATABASE_URL, ADMIN_INICIAL_EMAIL y ADMIN_INICIAL_PASSWORD.`;
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--ayuda')) {
+    console.log(AYUDA);
+    return;
+  }
   const envRaiz = path.resolve(__dirname, '..', '..', '.env');
   if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
 

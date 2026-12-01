@@ -1,5 +1,6 @@
 import './instrument';
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
@@ -10,7 +11,11 @@ import { Configuracion } from './shared/config/configuracion';
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bufferLogs: true });
   configurarApp(app);
-  await app.listen(app.get(Configuracion).PORT);
+  const config = app.get(Configuracion);
+  await app.listen(config.PORT);
+  new Logger('Arranque').log(
+    `API escuchando en el puerto ${config.PORT} · versión ${config.APP_VERSION ?? 'local'}`,
+  );
 }
 
 bootstrap().catch((error: unknown) => {

@@ -12,7 +12,16 @@ import { PrismaClient } from '@prisma/client';
 
 const DOMINIO_PRUEBA = '@prueba.local';
 
+const AYUDA = `Borra las cuentas de prueba (*@prueba.local) con sus datos relacionados.
+  node dist/scripts/limpiar-usuarios-prueba.js              solo muestra cuántas hay
+  node dist/scripts/limpiar-usuarios-prueba.js --confirmar  las borra
+Se niega a correr con NODE_ENV=production. Variable: DATABASE_URL.`;
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--ayuda')) {
+    console.log(AYUDA);
+    return;
+  }
   const envRaiz = path.resolve(__dirname, '..', '..', '.env');
   if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
   if (process.env.NODE_ENV === 'production') throw new Error('No se usa en producción.');

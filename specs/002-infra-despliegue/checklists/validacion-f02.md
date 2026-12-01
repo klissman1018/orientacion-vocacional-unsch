@@ -1,0 +1,63 @@
+# Validación de F02 · registro
+
+Resultado de [quickstart.md](../quickstart.md), una sección por apartado, con la evidencia y las desviaciones. **Sin valores secretos**: solo nombres, códigos de estado y resultados.
+
+Estados: ✅ conforme · ❌ falla · ⏳ pendiente · ➖ no aplica todavía.
+
+---
+
+## §4 · Entornos, HTTPS y borde (T035, sin la caché ni el límite)
+
+Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend `af68c55`.
+
+### Automático (agente)
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `borde-f02.mjs` contra producción (filas 1, 2, 3 y 8) | ✅ | Todo en verde |
+| `borde-f02.mjs --base=https://staging.impulsov.com` (filas 1, 3 y 8) | ✅ | Todo en verde; la fila 2 (`www`) solo aplica a producción |
+| `http://impulsov.com/` | ✅ | `301` → `https://impulsov.com/` |
+| `http://www.impulsov.com/` | ✅ | `301` → `https://impulsov.com/` |
+| `https://www.impulsov.com/perfil?x=1` | ✅ | `301` → `https://impulsov.com/perfil?x=1` (conserva ruta y consulta) |
+| `https://impulsov.com/perfil` | ✅ | `200` (la SPA resuelve la ruta) |
+| `http://staging.impulsov.com/perfil` y `http://api.impulsov.com/health` | ✅ | `301` a la misma ruta en HTTPS |
+| HSTS en los 4 hosts | ✅ | `max-age=31536000; includeSubDomains` |
+| `noindex` | ✅ | `staging.impulsov.com`: `X-Robots-Tag: noindex, nofollow`; `impulsov.com`: sin cabecera (se indexa); las dos APIs: `noindex` |
+| `/health` de las dos APIs | ✅ | `status: ok`, `database` y `redis` en `up` |
+| Sin sesión cruzada: cookie | ✅ | `rt` es *host-only* (sin `Domain`), `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/v1/auth` (`backend/src/shared/auth/cookie-refresh.ts`): la de `api-staging` nunca viaja a `api` |
+| Sin sesión cruzada: CORS | ✅ | Preflight a `api.impulsov.com` con `Origin: https://staging.impulsov.com` → sin `Access-Control-Allow-Origin`; y al revés, igual. Cada API solo acepta su propio frontend |
+
+### Desde un celular con datos móviles (dueño)
+
+| # | Comprobación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | `http://impulsov.com`, `www.impulsov.com` y `https://impulsov.com/perfil` terminan en `https://impulsov.com/...` | ✅ | 2026-11-30, dueño: HTTP → HTTPS y `www` → raíz |
+| 2 | Registrarse en **staging** con una cuenta de prueba, cerrar la pestaña, volver: la sesión sigue | ✅ | 2026-11-30, dueño: la sesión persiste al cerrar y volver |
+| 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ✅ | 2026-11-30, dueño: sin sesión ni franja; la franja en staging se vio en T031 |
+
+---
+
+## §6 · Staging que duerme (T035, FR-018a)
+
+Observación del dueño: 2026-12-01 12:44, tras toda la noche sin uso. El último arranque de staging fue el redespliegue de la rotación de T041 (worker iniciado a las 19:27:59 del 2026-11-30).
+
+| # | Comprobación | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Tras 30 min sin uso, `postgres` de staging en `SLEEPING` y `api` y `redis` activos (desviación aceptada) | ✅ | `postgres`: *Sleeping*. `api` y `redis`: *Online*. **Desviación aceptada** ([research R-08](../research.md#r-08--staging-que-duerme)): la API mantiene dos conexiones permanentes a Redis en la red privada, que Railway cuenta como actividad. Se dejan activos por costo (< USD 1/mes según Railway Usage; el proyecto completo ~USD 3–4/mes, límite USD 15) y disponibilidad |
+| 2 | `worker` detenido con el log "Sin trabajos en 15 min: el worker de staging se detiene" | ✅ | *Completed*; log a las 19:43:04, 15 min después de arrancar (19:27:59). Antes, a las 19:33:31, `prisma:error … E57P01 terminating connection due to administrator command`: PostgreSQL cortó la conexión al dormirse. Sin efecto en el worker; no llega a Sentry (ver la nota bajo la tabla) |
+| 3 | `https://staging.impulsov.com` funciona; `despertar-staging.yml` levanta el worker | ✅ / ⏳ | 2026-12-01, dueño: carga bien. El worker arranca con un redespliegue (19:27:59, rotación de T041). **Trasladado a T051**: ejecutar `despertar-staging.yml`, que solo se puede lanzar cuando esté en `main`; T035 se cerró sin esa ejecución |
+| 4 | Alternativa de R-08 (`dormir-staging.yml`) | ➖ | Descartada por el dueño (2026-12-01): staging siempre disponible y menos piezas por < USD 1/mes |
+
+**E57P01 y Sentry**: Prisma escribe ese error en stdout (`log: [{ emit: 'stdout', level: 'error' }]` en `PrismaService`); no es una excepción. A Sentry solo llegan los 5xx del filtro global (`reportarError`) y las excepciones no capturadas. Sentry no tiene `captureConsoleIntegration`, y la integración de consola por defecto solo guarda *breadcrumbs*. Por tanto, el corte al dormirse PostgreSQL no genera un evento. Comprobación del dueño, opcional: en Sentry, entorno `staging`, ningún *issue* hacia el 2026-11-30 19:33.
+
+---
+
+## §9 · Secretos (US7 · SC-006)
+
+| # | Acción | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | `gitleaks git --redact` sobre todo el historial | ✅ | T036, 2026-11-30: 0 hallazgos con `.gitleaks.toml` (2 valores de prueba añadidos a la allowlist); detalle en `docs/operacion/secretos.md` §3 |
+| 2 | PR de prueba con `AKIA…`: el job `secretos` falla | ✅ | T037, 2026-11-30. **Push protection de GitHub ✅**: el push de la rama `prueba-secretos` con una clave AWS falsa (`AKIA` + 16 y *secret key* de 40) fue **rechazado** (`GH013: Repository rule violations… Push cannot contain secrets`), con *Amazon AWS Access Key ID* y *Amazon AWS Secret Access Key* detectados; no se usaron los enlaces para permitirlos. *Secret Protection* y *Push protection* activados (*Settings → Advanced Security*). **Job `secretos` ✅**: PR #4 (borrador, rama `prueba-secretos`, commit `9d1b288`) con un `generic-api-key` falso, que la push protection no bloquea → **Secretos (gitleaks) falló** y los otros 5 jobs pasaron ([ejecución 46540748502](https://github.com/klissman1018/orientacion-vocacional-unsch/actions/runs/46540748502)). PR cerrado sin fusionar y rama borrada en local y en GitHub. El bloqueo en `main` depende de que `secretos` sea obligatorio (T041) |
+| 3 | Secretos de staging y producción distintos | ✅ | T042, dueño. **GitHub ✅** (2026-11-30, por cómo se crearon, sin leer valores): `CLOUDFLARE_API_TOKEN` son dos tokens distintos (`impulsov-workers-staging` e `impulsov-workers-production`); `RAILWAY_TOKEN` son los *project tokens* `github-staging` (entorno staging) y `github-production` (entorno production). **Railway ✅** (2026-12-01, dueño, por `railway ssh`): huellas HMAC-SHA256 recortadas a 12 caracteres, con la misma sal elegida por el dueño, de `JWT_SECRET`, `ORIGEN_BORDE_SECRETO`, `METRICS_TOKEN`, `SENTRY_DSN`, `ADMIN_INICIAL_PASSWORD`, `DATABASE_URL` y `REDIS_URL` en `api` (staging y production) y `worker` (production). Las huellas no se publican: el repositorio es público y una sal débil permitiría probar contraseñas por fuerza bruta. **Ningún secreto se repite entre entornos**, salvo `SENTRY_DSN`, que es igual por diseño (un solo proyecto `impulsov-api`, separado con `SENTRY_ENVIRONMENT`; [variables-y-secretos.md](../contracts/variables-y-secretos.md) §1). Dentro de production, `worker` = `api` en `JWT_SECRET`, `ORIGEN_BORDE_SECRETO`, `METRICS_TOKEN` y `REDIS_URL` (esperado). `DATABASE_URL` difiere por `connection_limit=5` en el worker, y el worker no define `ADMIN_INICIAL_PASSWORD` (solo lo usa el seed). `worker` de staging: contenedor detenido (reposo); sus secretos son referencias `${{api.*}}` de staging. `WORKER_HEARTBEAT_URL` aún no está definida en ningún servicio: pendiente de T090/T091 |
+| 4 | API con `NODE_ENV=production` sin `ORIGEN_BORDE_SECRETO` se niega a arrancar | ✅ | 2026-11-30, imagen `844cc95` en local: sale con código 1 y "Configuración inválida: ORIGEN_BORDE_SECRETO es obligatorio en producción" (y la regla de `IP_CLIENTE_CABECERA`) |
+| 5 | Rotación de prueba de `ORIGEN_BORDE_SECRETO` en staging sin 403 | ✅ | T041, 2026-11-30, dueño, según `docs/operacion/secretos.md` §4.2: `--verificar` previo coincide (valores vigentes correctos); comprobación del borde (`POST /api/v1/auth/refresh` con el `Origin` de staging) → `401` al inicio; `A,N` en Railway → `401`; `ORIGEN_BORDE_STAGING=N` en `infra` y `borde.mjs aplicar` (fase `late_transform`, 2 reglas) → staging `401` y producción `401`; solo `N` en Railway → `401`; `--verificar` final: "La zona coincide con borde.json". Ningún 403 |

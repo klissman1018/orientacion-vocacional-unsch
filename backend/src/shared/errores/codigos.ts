@@ -15,6 +15,7 @@ export enum CodigoError {
   TokenExpirado = 'token_expirado',
   SesionInvalida = 'sesion_invalida',
   SinPermiso = 'sin_permiso',
+  OrigenNoPermitido = 'origen_no_permitido',
   ConsentimientoRequerido = 'consentimiento_requerido',
   CambioPasswordRequerido = 'cambio_password_requerido',
   PasswordActualIncorrecta = 'password_actual_incorrecta',
@@ -58,6 +59,10 @@ export const DEFINICION_ERRORES: Record<CodigoError, DefinicionError> = {
   [CodigoError.TokenExpirado]: { status: 401, titulo: 'El token de acceso venció' },
   [CodigoError.SesionInvalida]: { status: 401, titulo: 'Sesión inválida' },
   [CodigoError.SinPermiso]: { status: 403, titulo: 'Sin permiso' },
+  [CodigoError.OrigenNoPermitido]: {
+    status: 403,
+    titulo: 'La petición no llegó a través del borde',
+  },
   [CodigoError.ConsentimientoRequerido]: {
     status: 403,
     titulo: 'Hay documentos legales pendientes de aceptar',

@@ -10,6 +10,8 @@ const BASE = {
   REDIS_URL: 'redis://localhost:6379',
   JWT_SECRET: 'x'.repeat(32),
   CORS_ORIGINS: 'https://rutawari.pe',
+  ORIGEN_BORDE_SECRETO: 'o'.repeat(32),
+  IP_CLIENTE_CABECERA: 'cf-connecting-ip',
 };
 
 function controlador(entorno: Record<string, string>) {

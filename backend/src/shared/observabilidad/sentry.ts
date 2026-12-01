@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/nestjs';
 import type { ErrorEvent } from '@sentry/nestjs';
+import type { Configuracion } from '../config/configuracion';
 
 let activo = false;
 
@@ -23,15 +24,34 @@ export function limpiarEvento(evento: ErrorEvent): ErrorEvent {
   return evento;
 }
 
+type ConfigSentry = Pick<
+  Configuracion,
+  'SENTRY_DSN' | 'NODE_ENV' | 'SENTRY_ENVIRONMENT' | 'APP_VERSION'
+>;
+
+/**
+ * Entorno y versión de los eventos: `SENTRY_ENVIRONMENT` (`produccion` o `staging`; por defecto,
+ * `NODE_ENV`) y `APP_VERSION` (SHA de la imagen), para saber qué despliegue causó un error.
+ */
+export function etiquetasSentry(config: Omit<ConfigSentry, 'SENTRY_DSN'>): {
+  environment: string;
+  release: string | undefined;
+} {
+  return {
+    environment: config.SENTRY_ENVIRONMENT ?? config.NODE_ENV,
+    release: config.APP_VERSION,
+  };
+}
+
 /**
  * Activa Sentry solo si hay `SENTRY_DSN`. Debe llamarse antes de crear la aplicación
  * (ver `src/instrument.ts`) para que la instrumentación automática funcione.
  */
-export function iniciarSentry(dsn: string | undefined, entorno: string): boolean {
-  if (!dsn || activo) return activo;
+export function iniciarSentry(config: ConfigSentry): boolean {
+  if (!config.SENTRY_DSN || activo) return activo;
   Sentry.init({
-    dsn,
-    environment: entorno,
+    dsn: config.SENTRY_DSN,
+    ...etiquetasSentry(config),
     sendDefaultPii: false,
     tracesSampleRate: 0,
     beforeSend: limpiarEvento,

@@ -1,0 +1,33 @@
+# Configuración de gitleaks (F02, US7 · T036–T039).
+#
+# Reglas por defecto de gitleaks + una allowlist MÍNIMA de valores de prueba conocidos.
+# Cada entrada es el VALOR EXACTO (^…$), nunca una ruta ni un patrón amplio: si aparece un
+# secreto real en esos mismos archivos, gitleaks lo sigue detectando.
+#
+# Antes de añadir una entrada: confirma que el valor no se usa en ningún entorno desplegado
+# (Railway, GitHub Environments, Cloudflare) y explica aquí por qué no es secreto.
+# Procedimiento si gitleaks encuentra un secreto real: docs/operacion/secretos.md.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Valores de prueba conocidos: solo existen en pruebas, CI y desarrollo local"
+# Por defecto se comparan con el secreto detectado (regexTarget = "secret").
+regexes = [
+  # .github/workflows/ci.yml: JWT_SECRET de los jobs de la CI. Firma tokens de bases efímeras
+  # que se destruyen al terminar el job; los entornos reales usan otro valor, sellado en Railway.
+  '''^secreto-de-ci-solo-para-pruebas-0123456789$''',
+  # .github/workflows/ci.yml: ADMIN_INICIAL_PASSWORD del administrador sintético de las E2E de
+  # la CI (base efímera). Staging y producción tienen el suyo en Railway.
+  '''^AdminCi2026$''',
+  # backend/test/setup-integracion.ts: JWT_SECRET de las pruebas de integración locales.
+  '''^secreto-de-pruebas-de-integracion-0123456789$''',
+  # backend/src/shared/logger/redaccion.spec.ts: contraseña inventada que la prueba busca en
+  # los logs para comprobar que se redacta.
+  '''^clave-secreta-1234$''',
+  # docker-compose.yml, docker-compose.test.yml, frontend/e2e/entorno.ts y los servicios de
+  # PostgreSQL de la CI: usuario y contraseña de la base local o efímera, solo en localhost o
+  # dentro del runner. Las bases de Railway no tienen acceso público y usan credenciales propias.
+  '''^orientacion$''',
+]

@@ -1,0 +1,126 @@
+{
+  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. La caché se añade en T056 y el WAF y el límite de peticiones en T065.",
+  "zona": "impulsov.com",
+  "ajustes": {
+    "ssl": "strict",
+    "min_tls_version": "1.2",
+    "tls_1_3": "on",
+    "always_use_https": "on",
+    "automatic_https_rewrites": "on",
+    "brotli": "on",
+    "security_level": "medium",
+    "security_header": {
+      "strict_transport_security": {
+        "enabled": true,
+        "max_age": 31536000,
+        "include_subdomains": true,
+        "preload": false,
+        "nosniff": true
+      }
+    }
+  },
+  "dns": [
+    {
+      "nombre": "www.impulsov.com",
+      "tipo": "AAAA",
+      "contenido": "100::",
+      "proxied": true,
+      "comentario": "Marcador: solo existe para la redirección www → raíz"
+    },
+    {
+      "nombre": "api.impulsov.com",
+      "tipo": "CNAME",
+      "contenido": "0r7j9meb.up.railway.app",
+      "proxied": true,
+      "comentario": "Destino de Railway del servicio api (production)"
+    },
+    {
+      "nombre": "api-staging.impulsov.com",
+      "tipo": "CNAME",
+      "contenido": "s6b2ueep.up.railway.app",
+      "proxied": true,
+      "comentario": "Destino de Railway del servicio api (staging)"
+    },
+    {
+      "nombre": "_railway-verify.api.impulsov.com",
+      "tipo": "TXT",
+      "contenido": "railway-verify=f30f3714d56a5a80667ac56e14285daa03c31a425d7a9bbdc5f39002d3a8aa5f",
+      "proxied": false,
+      "comentario": "Verificación de Railway de api.impulsov.com"
+    },
+    {
+      "nombre": "_railway-verify.api-staging.impulsov.com",
+      "tipo": "TXT",
+      "contenido": "railway-verify=47a005a1f909c69d7a88400ec8c8044862cb902801e61a5532f11fe251d6edd3",
+      "proxied": false,
+      "comentario": "Verificación de Railway de api-staging.impulsov.com"
+    }
+  ],
+  "rulesets": {
+    "http_request_dynamic_redirect": [
+      {
+        "ref": "www-a-raiz",
+        "description": "www.impulsov.com → impulsov.com (301, conserva la ruta y la consulta)",
+        "expression": "http.host eq \"www.impulsov.com\"",
+        "action": "redirect",
+        "action_parameters": {
+          "from_value": {
+            "status_code": 301,
+            "target_url": {
+              "expression": "concat(\"https://impulsov.com\", http.request.uri.path)"
+            },
+            "preserve_query_string": true
+          }
+        }
+      }
+    ],
+    "http_request_late_transform": [
+      {
+        "ref": "origen-prod",
+        "description": "Cabecera secreta de origen hacia la API de producción (R-11)",
+        "expression": "http.host eq \"api.impulsov.com\"",
+        "action": "rewrite",
+        "action_parameters": {
+          "headers": {
+            "X-Origen-Borde": { "operation": "set", "value": "${ORIGEN_BORDE_PROD}" }
+          }
+        }
+      },
+      {
+        "ref": "origen-staging",
+        "description": "Cabecera secreta de origen hacia la API de staging (R-11)",
+        "expression": "http.host eq \"api-staging.impulsov.com\"",
+        "action": "rewrite",
+        "action_parameters": {
+          "headers": {
+            "X-Origen-Borde": { "operation": "set", "value": "${ORIGEN_BORDE_STAGING}" }
+          }
+        }
+      }
+    ],
+    "http_response_headers_transform": [
+      {
+        "ref": "noindex-staging",
+        "description": "Staging no se indexa (FR-006)",
+        "expression": "http.host in {\"staging.impulsov.com\" \"api-staging.impulsov.com\"}",
+        "action": "rewrite",
+        "action_parameters": {
+          "headers": {
+            "X-Robots-Tag": { "operation": "set", "value": "noindex, nofollow" }
+          }
+        }
+      },
+      {
+        "ref": "noindex-api",
+        "description": "La API de producción no se indexa",
+        "expression": "http.host eq \"api.impulsov.com\"",
+        "action": "rewrite",
+        "action_parameters": {
+          "headers": {
+            "X-Robots-Tag": { "operation": "set", "value": "noindex" }
+          }
+        }
+      }
+    ]
+  }
+}

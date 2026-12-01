@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, Outlet, type RouteObject } from 'react-router';
 import { Bienvenida } from '../features/auth/Bienvenida';
+import { ENTORNO } from '../shared/config/entorno';
 import type { Rol } from '../shared/http/tipos';
+import { AvisoStaging } from '../shared/ui/AvisoStaging';
 import { AuthProvider } from './auth/AuthProvider';
 import { useAuth } from './auth/contexto';
 import { inicioPorRol } from './auth/redirecciones';
@@ -36,10 +38,14 @@ export const TODOS_LOS_ROLES: readonly Rol[] = [
   'administrador',
 ];
 
-/** Proveedor de sesión dentro del router (usa `useNavigate`) y `Suspense` para las secciones lazy. */
+/**
+ * Proveedor de sesión dentro del router (usa `useNavigate`) y `Suspense` para las secciones lazy.
+ * Por encima de todos los layouts, la franja del entorno de pruebas (solo en staging, F02).
+ */
 function RaizApp() {
   return (
     <AuthProvider>
+      <AvisoStaging entorno={ENTORNO.nombre} />
       <Suspense fallback={<PantallaCarga />}>
         <Outlet />
       </Suspense>

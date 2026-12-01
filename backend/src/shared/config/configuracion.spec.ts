@@ -57,7 +57,13 @@ describe('validarConfiguracion', () => {
   });
 
   // --- Revisión de seguridad (T165) ---
-  const PRODUCCION = { ...BASE, NODE_ENV: 'production', CORS_ORIGINS: 'https://rutawari.pe' };
+  const PRODUCCION = {
+    ...BASE,
+    NODE_ENV: 'production',
+    CORS_ORIGINS: 'https://rutawari.pe',
+    ORIGEN_BORDE_SECRETO: 'o'.repeat(32),
+    IP_CLIENTE_CABECERA: 'cf-connecting-ip',
+  };
 
   it('LOGIN_LOCK_DISABLED=true solo se acepta con NODE_ENV=loadtest', () => {
     for (const entorno of ['development', 'test', 'production']) {
@@ -79,5 +85,103 @@ describe('validarConfiguracion', () => {
       /CORS_ORIGINS/,
     );
     expect(() => validarConfiguracion({ ...PRODUCCION, CORS_ORIGINS: '' })).toThrow(/CORS_ORIGINS/);
+  });
+
+  // --- F02: borde, versión y worker (contracts/variables-y-secretos.md §7) ---
+  describe('F02', () => {
+    it('ORIGEN_BORDE_SECRETO es obligatorio en producción', () => {
+      const { ORIGEN_BORDE_SECRETO: _o, IP_CLIENTE_CABECERA: _i, ...sinBorde } = PRODUCCION;
+      expect(() => validarConfiguracion(sinBorde)).toThrow(/ORIGEN_BORDE_SECRETO/);
+    });
+
+    it('cada valor de ORIGEN_BORDE_SECRETO tiene 32 caracteres o más y admite dos durante la rotación', () => {
+      expect(() =>
+        validarConfiguracion({ ...PRODUCCION, ORIGEN_BORDE_SECRETO: 'o'.repeat(31) }),
+      ).toThrow(/ORIGEN_BORDE_SECRETO/);
+      expect(() =>
+        validarConfiguracion({
+          ...PRODUCCION,
+          ORIGEN_BORDE_SECRETO: `${'a'.repeat(32)},${'b'.repeat(10)}`,
+        }),
+      ).toThrow(/ORIGEN_BORDE_SECRETO/);
+      const config = validarConfiguracion({
+        ...PRODUCCION,
+        ORIGEN_BORDE_SECRETO: ` ${'a'.repeat(32)} , ${'b'.repeat(40)} `,
+      });
+      expect(config.ORIGEN_BORDE_SECRETO).toEqual(['a'.repeat(32), 'b'.repeat(40)]);
+    });
+
+    it('IP_CLIENTE_CABECERA sin ORIGEN_BORDE_SECRETO es un error (la cabecera se podría falsear)', () => {
+      expect(() =>
+        validarConfiguracion({ ...BASE, IP_CLIENTE_CABECERA: 'cf-connecting-ip' }),
+      ).toThrow(/IP_CLIENTE_CABECERA/);
+      const config = validarConfiguracion({
+        ...BASE,
+        IP_CLIENTE_CABECERA: 'CF-Connecting-IP',
+        ORIGEN_BORDE_SECRETO: 'o'.repeat(32),
+      });
+      expect(config.IP_CLIENTE_CABECERA).toBe('cf-connecting-ip');
+    });
+
+    it('IP_CLIENTE_CABECERA es obligatoria en producción', () => {
+      const { IP_CLIENTE_CABECERA: _i, ...sinCabecera } = PRODUCCION;
+      expect(() => validarConfiguracion(sinCabecera)).toThrow(/IP_CLIENTE_CABECERA/);
+      expect(validarConfiguracion(PRODUCCION).IP_CLIENTE_CABECERA).toBe('cf-connecting-ip');
+    });
+
+    it('fuera de producción el borde es opcional', () => {
+      const config = validarConfiguracion(BASE);
+      expect(config.ORIGEN_BORDE_SECRETO).toEqual([]);
+      expect(config.IP_CLIENTE_CABECERA).toBeUndefined();
+    });
+
+    it('WORKER_REPOSO_MIN se rechaza con SENTRY_ENVIRONMENT=produccion', () => {
+      expect(() =>
+        validarConfiguracion({
+          ...PRODUCCION,
+          SENTRY_ENVIRONMENT: 'produccion',
+          WORKER_REPOSO_MIN: '15',
+        }),
+      ).toThrow(/WORKER_REPOSO_MIN/);
+      const staging = validarConfiguracion({
+        ...PRODUCCION,
+        SENTRY_ENVIRONMENT: 'staging',
+        WORKER_REPOSO_MIN: '15',
+      });
+      expect(staging.WORKER_REPOSO_MIN).toBe(15);
+      expect(() => validarConfiguracion({ ...BASE, WORKER_REPOSO_MIN: '0' })).toThrow(
+        /WORKER_REPOSO_MIN/,
+      );
+    });
+
+    it('SENTRY_ENVIRONMENT, APP_VERSION y WORKER_HEARTBEAT_URL son opcionales', () => {
+      const vacio = validarConfiguracion({
+        ...BASE,
+        SENTRY_ENVIRONMENT: '',
+        APP_VERSION: '',
+        WORKER_HEARTBEAT_URL: '',
+        WORKER_REPOSO_MIN: '',
+      });
+      expect(vacio.SENTRY_ENVIRONMENT).toBeUndefined();
+      expect(vacio.APP_VERSION).toBeUndefined();
+      expect(vacio.WORKER_HEARTBEAT_URL).toBeUndefined();
+      expect(vacio.WORKER_REPOSO_MIN).toBeUndefined();
+
+      const lleno = validarConfiguracion({
+        ...BASE,
+        SENTRY_ENVIRONMENT: 'staging',
+        APP_VERSION: '0123abc',
+        WORKER_HEARTBEAT_URL: 'https://uptime.betterstack.com/api/v1/heartbeat/abc',
+      });
+      expect(lleno.SENTRY_ENVIRONMENT).toBe('staging');
+      expect(lleno.APP_VERSION).toBe('0123abc');
+      expect(lleno.WORKER_HEARTBEAT_URL).toMatch(/^https:/);
+    });
+
+    it('WORKER_HEARTBEAT_URL debe ser https', () => {
+      expect(() =>
+        validarConfiguracion({ ...BASE, WORKER_HEARTBEAT_URL: 'http://ejemplo.test/latido' }),
+      ).toThrow(/WORKER_HEARTBEAT_URL/);
+    });
   });
 });

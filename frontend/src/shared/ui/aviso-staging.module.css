@@ -1,0 +1,30 @@
+/* Franja del entorno de pruebas (DESIGN.md: morado = "dónde estás"). Tinta sobre morado-50:
+   contraste > 12:1 (AA). Sin acción, así que no necesita los 44 px de un objetivo táctil. Va en
+   el flujo del documento: nunca se superpone a la navegación. */
+.aviso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-8);
+  padding: var(--espacio-8) var(--margen-pantalla);
+  background: var(--morado-50);
+  border-bottom: var(--borde-ancho) solid var(--morado-600);
+  color: var(--tinta);
+}
+
+.icono {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--morado-600);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.texto {
+  margin: 0;
+  font: var(--texto-pequeno);
+  text-align: center;
+}
