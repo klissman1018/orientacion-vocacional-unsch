@@ -322,7 +322,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - "Qué hacer con un issue `despliegue-fallido`";
   - "Desafíos de Cloudflare a los runners": cómo reconocerlos (403 o página de *challenge* en el humo) y la regla *Skip* por la cabecera `x-humo` (R-09).
 - [ ] T051 [US2] Validar [quickstart.md](./quickstart.md) §3, filas 1–9: un merge real, 4 fallos provocados antes de producción (build, arranque, migración y humo) y el fallo de la comprobación de producción con `HUMO_FORZAR_FALLO` (y su retirada). Registrar las duraciones y los resultados en `checklists/validacion-f02.md` (SC-001, SC-002).
-  - Además (trasladado de T035, §6 fila 3): con `despertar-staging.yml` ya en `main`, ejecutarlo con el worker de staging detenido (*Completed*) y comprobar que termina en verde, que la API responde y que el worker arranca (log "Worker iniciado"). Registrarlo en la fila 3 de §6.
+  - Además (trasladado de T035, §6 fila 3): con `despertar-staging.yml` ya en `main`, ejecutarlo con el worker de staging detenido (*Completed*) y comprobar que termina en verde, que la API responde y que el worker arranca (log "Worker iniciado"). Registrarlo en la fila 3 de §6. *(✅ 2026-12-01: *Despertar staging* #1 en 18 s; worker de nuevo en marcha con la versión `9baae28`.)*
 
 **Checkpoint**: despliegue continuo funcionando, con reversión automática probada.
 
