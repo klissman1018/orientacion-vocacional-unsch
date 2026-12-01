@@ -22,6 +22,15 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 8 | Reversión manual según el runbook en < 10 min | ⏳ | |
 | 9 | `prueba/build-roto`: falla `construir`; ni staging ni producción cambian; issue abierto | ⏳ | |
 
+**Ejecuciones de `deploy.yml`** (para SC-001: al menos 9 de cada 10 en menos de 15 min)
+
+| # | Origen | Resultado | Duración | Notas |
+|---|---|---|---|---|
+| 1 | merge `9fb05fe` (PR #3) | `fallo-staging` | — | Humo de staging: *chunk* servido como HTML justo tras publicar (ver la fila 1). Producción intacta; issue cerrado |
+| 2 | merge `9baae28` (PR #6) | `promovida` | 6 min 54 s | Fila 1 |
+| 3 | merge `cda0718` (PR #7), intento 1 | `fallo-previo` | — | Construir y staging en verde (humo incluido). Producción falló en `npm ci` por un corte de red: el `postinstall` de `@prisma/engines` (`node scripts/postinstall.js`) recibió `ECONNRESET` (Node 22.23.5). Los pasos siguientes quedaron omitidos, antes de leer las versiones vigentes: **producción no se tocó**, y el resultado `fallo-previo` es el correcto. Issue cerrado por el dueño |
+| 3 | intento 2 (*Re-run failed jobs*) | `promovida` | producción 2 min 15 s | `avisar` no se ejecutó. Reintentar es seguro con `fallo-previo` porque producción no cambió. Mejora propuesta: `npm ci --ignore-scripts --workspace frontend` con reintento en los jobs de despliegue (probado en `node:22`: 10 s, sin Prisma; `wrangler`, `@playwright/test`, `vite build` y `tsc` funcionan) |
+
 ---
 
 ## §4 · Entornos, HTTPS y borde (T035, sin la caché ni el límite)
