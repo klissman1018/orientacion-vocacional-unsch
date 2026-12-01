@@ -26,8 +26,8 @@ jobs:
       RAILWAY_SERVICE_API: ${{ vars.RAILWAY_SERVICE_API }}
       RAILWAY_SERVICE_WORKER: ${{ vars.RAILWAY_SERVICE_WORKER }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
 
