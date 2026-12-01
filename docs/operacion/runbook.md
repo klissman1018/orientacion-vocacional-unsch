@@ -13,9 +13,9 @@ Procedimientos para operar los entornos de staging y producción de F02 (infraes
 1. [Tareas del dueño de las cuentas](#1-tareas-del-dueño-de-las-cuentas)
 2. [Primer despliegue](#2-primer-despliegue)
 3. [Operaciones puntuales](#3-operaciones-puntuales) (`railway ssh`)
-4. Cómo se despliega, reversión manual y despliegue de una versión concreta: pendiente, T050
-5. Qué hacer con un issue `despliegue-fallido`: pendiente, T050
-6. Desafíos de Cloudflare a los runners: pendiente, T050
+4. [Despliegue continuo](#4-despliegue-continuo): cómo se despliega, reversión manual y despliegue de una versión concreta
+5. [Qué hacer con un issue `despliegue-fallido`](#5-qué-hacer-con-un-issue-despliegue-fallido)
+6. [Desafíos de Cloudflare a los runners](#6-desafíos-de-cloudflare-a-los-runners)
 7. Certificado de origen (error 526): pendiente, T068
 8. Observabilidad (logs, métricas, avisos): pendiente, T092
 9. Temporada de admisión: pendiente, T109
@@ -133,7 +133,10 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
    - activa "Require branches to be up to date before merging".
 3. Con el agente, ejecuta la fila 5 del quickstart §9: la rotación de prueba de `ORIGEN_BORDE_SECRETO` en staging.
 
-### [ ] T042 · Validación de secretos (quickstart §9)
+### [x] T042 · Validación de secretos (quickstart §9)
+
+Hecha el 2026-12-01: las filas 1 a 5 conformes; resultado en `checklists/validacion-f02.md` §9.
+
 
 1. En Railway, compara los valores de los secretos de `staging` y `production`: **ninguno** debe repetirse.
 2. Anota el resultado de las filas 1 a 5 en `specs/002-infra-despliegue/checklists/validacion-f02.md`, **sin valores**.
@@ -300,3 +303,91 @@ Todos aceptan `--ayuda`, que muestra su uso y no toca nada.
 - Abrir el TCP proxy de PostgreSQL o Redis para conectarte desde tu máquina.
 - Ejecutar consultas que impriman datos personales en los logs (los de Railway se guardan 7 días).
 - Usar los scripts de pruebas (`anonimizar-ahora`, `limpiar-usuarios-prueba`) en producción.
+
+---
+
+## 4. Despliegue continuo
+
+### 4.1 Cómo se despliega
+
+Cada merge a `main` ejecuta `.github/workflows/deploy.yml` (*Actions → Despliegue*). No hay pasos manuales:
+
+| Job | Qué hace | Si falla |
+|---|---|---|
+| `construir` | Imagen `ghcr.io/klissman1018/orientacion-vocacional-unsch/api:<sha>` (API y worker) y bundle del frontend (`frontend-dist-<sha>`) | Nada cambia en ningún entorno |
+| `staging` | Despierta staging, despliega `api` (con las migraciones), `worker` y frontend, y pasa el humo (k6 en modo completo y Playwright) | Producción intacta (`fallo-staging`) |
+| `produccion` | Guarda las versiones vigentes, despliega la **misma** imagen y el **mismo** bundle, y comprueba (k6 en modo lectura y Playwright) | Vuelve sola a las versiones guardadas (`revertida`) |
+| `avisar` | Solo si algo falló: abre o comenta el issue `despliegue-fallido` | — |
+
+- Una sola ejecución a la vez: un merge durante un despliegue espera su turno (`concurrency: deploy`).
+- El resumen de cada job (*Summary* de la ejecución) muestra el resultado y la duración de cada paso, las versiones de producción **antes** (ids de Railway y del Worker) y la imagen desplegada. El total debe quedar por debajo de 15 min (SC-001).
+- Resultados: `promovida`, `fallo-staging`, `fallo-previo` (falló al leer las versiones vigentes; producción intacta), `revertida` y `fallo-reversion` (requiere intervención).
+- El humo de staging crea una cuenta `smoke-<sha>-…@prueba.local` por ejecución y solicita su eliminación: se anonimiza sola a los 7 días. Para borrarlas antes, `limpiar-usuarios-prueba.js --confirmar` en staging (§3).
+- Las migraciones se aplican antes del código nuevo y **nunca se revierten**: deben seguir [migraciones.md](./migraciones.md).
+
+### 4.2 Reversión manual (menos de 10 min)
+
+Para volver a la versión anterior sin esperar a un despliegue nuevo (por ejemplo, ante un error que el humo no detecta). Revierte el **código**; el esquema se queda como está.
+
+1. **Ids previos**: en el resumen del job `produccion` de la ejecución que desplegó la versión mala, la línea "Antes" da los ids de `api`, `worker` y el Worker. Si no la tienes: en Railway, *Deployments* de cada servicio (el último `SUCCESS` anterior); para el frontend, `npx wrangler deployments list --env=""`.
+2. En las ventanas de Railway y de Cloudflare de **producción**, como en §2:
+   ```powershell
+   node infra/railway/railway.mjs revertir api <deploymentId de api>
+   node infra/railway/railway.mjs revertir worker <deploymentId de worker>
+   cd frontend; npx wrangler rollback <versionId> --env="" -y --message "reversión manual"
+   ```
+   Cada `revertir` espera `SUCCESS` (hasta 10 min). En staging, lo mismo con sus ids y `--env staging`.
+3. **Comprueba**:
+   ```powershell
+   docker run --rm -v "${PWD}/tests/k6:/scripts:ro" grafana/k6:1.3.0 run /scripts/humo.js -e BASE_API=https://api.impulsov.com -e MODO=lectura
+   cd frontend; $env:BASE_URL = 'https://impulsov.com'; $env:ENTORNO = 'produccion'; npx playwright test -c playwright.humo.config.ts
+   ```
+4. Abre un issue (o comenta el `despliegue-fallido` abierto) con qué se revirtió y por qué. El siguiente merge a `main` volverá a desplegar: corrige antes el problema.
+
+### 4.3 Desplegar una versión concreta
+
+*Actions → Despliegue → Run workflow*, con la entrada `sha`: el hash completo (40 caracteres) de un commit que **ya está en `main`**; cualquier otro se rechaza. Sirve para volver a una versión buena conocida o para repetir un despliegue que falló por una causa externa (un corte de Railway o de Cloudflare).
+
+- Recorre el mismo camino: construye la imagen de ese commit, staging, humo y producción.
+- Las herramientas (`railway.mjs`, el humo) son las del `main` actual; el código desplegado es el del `sha`.
+- La etiqueta `:main` de la imagen no se mueve.
+- Si la versión es anterior a una migración, sigue funcionando sobre el esquema nuevo gracias a la regla de [migraciones.md](./migraciones.md).
+
+---
+
+## 5. Qué hacer con un issue `despliegue-fallido`
+
+`deploy.yml` abre un issue con la etiqueta `despliegue-fallido` (o comenta el que ya está abierto) con el paso, el sha, el resultado y el enlace a la ejecución. Abre la ejecución y lee el paso fallido; los logs no tienen secretos ni datos.
+
+| Resultado | Estado de producción | Qué hacer |
+|---|---|---|
+| `fallo-staging` | Intacta | Corrige en un PR. Si el fallo es de una migración, ver [migraciones.md](./migraciones.md); si el humo recibe 403 o una página de verificación, ver §6. Si fue algo externo (Railway, Cloudflare, GHCR), repite la ejecución (*Re-run failed jobs*) |
+| `fallo-previo` | Intacta | Falló al leer las versiones vigentes: normalmente, un token de `production` caducado o sin permisos ([secretos.md](./secretos.md)). Corrígelo y repite la ejecución |
+| `revertida` | Versión anterior, ya comprobada | `main` contiene el commit que falla en producción. Corrígelo con un PR nuevo o revierte el commit (`git revert`, también por PR). Si la causa fue `HUMO_FORZAR_FALLO`, borra esa variable del environment `production` |
+| `fallo-reversion` | **Puede estar mezclada** (por ejemplo, la API nueva con el frontend anterior). Severidad alta | Actúa ya: reversión manual (§4.2) de lo que no volvió, comprueba, y avisa a quien use la aplicación si hubo errores visibles |
+
+Cierra el issue cuando un despliegue posterior termine en `promovida`, con una línea sobre la causa y la solución. Mientras está abierto, los fallos siguientes se añaden como comentarios.
+
+---
+
+## 6. Desafíos de Cloudflare a los runners
+
+El humo y la comprobación salen desde las IP de los runners de GitHub. Si Cloudflare las considera sospechosas, puede desafiarlas (R-09).
+
+**Cómo reconocerlo**
+- En k6 fallan a la vez **todos** los checks, incluido `health 200`.
+- En Playwright, la página no tiene el `<h1>` esperado, y la captura del fallo muestra una página de verificación de Cloudflare.
+- En Cloudflare, *Security → Events* muestra eventos *Managed Challenge* o *Block* para esas peticiones, con la regla o el producto que los causó (*Security Level*, reglas administradas, límite de peticiones).
+
+**Solución: una regla *Skip* para la cabecera `x-humo`**
+1. Genera un valor por entorno (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`) y guárdalo como secreto `CABECERA_HUMO` en los environments `staging` y `production` de GitHub. Desde entonces, el humo envía la cabecera `x-humo`.
+2. Guarda los mismos valores en el environment `infra` como `CABECERA_HUMO_STAGING` y `CABECERA_HUMO_PROD`.
+3. Añade a `infra/cloudflare/borde.json` una regla en la fase `http_request_firewall_custom`, con la acción `skip` (sobre el producto que desafiaba, por ejemplo `securityLevel`) y esta expresión:
+   ```text
+   (http.host in {"api-staging.impulsov.com" "staging.impulsov.com"} and any(http.request.headers["x-humo"][*] eq "${CABECERA_HUMO_STAGING}"))
+   or (http.host in {"api.impulsov.com" "impulsov.com"} and any(http.request.headers["x-humo"][*] eq "${CABECERA_HUMO_PROD}"))
+   ```
+   Si el desafío venía del límite de peticiones, la regla salta también la fase `http_ratelimit`. Aplícala con `borde.mjs aplicar` (environment `infra`) y comprueba con `--verificar`.
+4. Repite la ejecución fallida.
+
+*Bot Fight Mode* está desactivado porque ninguna regla puede saltarlo (R-12): no lo actives. Si el campo de cabeceras no estuviera disponible en el plan gratuito, usa la regla por IP de R-12 solo durante la ejecución, nunca de forma permanente.

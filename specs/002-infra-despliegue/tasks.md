@@ -314,8 +314,8 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [x] T048 [US2] Añadir a `deploy.yml` el job `avisar` (`if: failure()`, `issues: write`): crea o comenta el issue con la etiqueta `despliegue-fallido` (paso, sha, resultado y enlace), sin logs ni datos.
 
   *(T046–T048, 2026-12-01: `deploy.yml` escrito y validado con actionlint 1.7.7 (con shellcheck). Detalles de la implementación en [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md) (`deploy.yml`, *Implementación*). Se añadió el resultado `fallo-previo` ([data-model §4](./data-model.md)). Aún no se ha ejecutado: se valida en T051.)*
-- [ ] T049 [P] [US2] Escribir `docs/operacion/migraciones.md` (regla de "expandir y luego contraer", con ejemplos de cambios seguros e inseguros, y `prisma migrate resolve` ante una migración fallida en producción) y añadir `.github/pull_request_template.md` con la casilla "Las migraciones son compatibles con la versión anterior (docs/operacion/migraciones.md)".
-- [ ] T050 [P] [US2] Escribir en `docs/operacion/runbook.md` las secciones:
+- [x] T049 [P] [US2] Escribir `docs/operacion/migraciones.md` (regla de "expandir y luego contraer", con ejemplos de cambios seguros e inseguros, y `prisma migrate resolve` ante una migración fallida en producción) y añadir `.github/pull_request_template.md` con la casilla "Las migraciones son compatibles con la versión anterior (docs/operacion/migraciones.md)".
+- [x] T050 [P] [US2] Escribir en `docs/operacion/runbook.md` las secciones:
   - "Cómo se despliega";
   - "Reversión manual" (`railway.mjs revertir` y `wrangler rollback`, en menos de 10 min);
   - "Desplegar una versión concreta" (`workflow_dispatch` con `sha`);
