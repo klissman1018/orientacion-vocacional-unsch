@@ -11,6 +11,8 @@ const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PUERTO_PREVIEW_
  */
 export default defineConfig({
   testDir: './e2e',
+  // La prueba de humo corre contra un despliegue, con playwright.humo.config.ts.
+  testIgnore: 'humo.spec.ts',
   // La base E2E se prepara en el comando de la API (abajo) y se vacía al terminar.
   globalTeardown: './e2e/limpiar-bd.ts',
   fullyParallel: false,

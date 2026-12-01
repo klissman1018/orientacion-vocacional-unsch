@@ -274,14 +274,14 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T043 [P] [US2] Escribir `tests/k6/humo.js` (1 usuario virtual, umbral `checks==1.0`):
+- [x] T043 [P] [US2] Escribir `tests/k6/humo.js` (1 usuario virtual, umbral `checks==1.0`): *(2026-12-01, `grafana/k6:1.3.0` contra la API local: `completo` 16/16 checks, `lectura` con `DURACION=5s` 30/30, `HUMO_FORZAR_FALLO=1` sale con 99. Tras la eliminación, el `logout` final usa el token restringido de un nuevo login, porque la eliminación cierra todas las sesiones.)*
   - **Modo `completo`**: `/health` con `database` y `redis` en `up`, catálogo, documentos legales, registro de `smoke-<sha>-<n>@prueba.local`, `GET /auth/sesion`, `POST /auth/logout`, `POST /auth/login` (inicio de sesión, FR-014), `GET /auth/sesion`, `POST /auth/refresh` (con `Origin`), `POST /cuenta/eliminacion` y `logout`.
   - **Modo `lectura`**: solo los `GET` públicos y `/health`.
   - Opción `DURACION`, que repite en bucle (para §5).
   - `HUMO_FORZAR_FALLO=1` hace fallar un `check` (prueba de reversión).
   - Cabecera opcional `x-humo` desde `CABECERA_HUMO`, por si Cloudflare desafía las IP de los runners (R-09).
   - Nunca imprime cuerpos.
-- [ ] T044 [P] [US2] Escribir `frontend/e2e/humo.spec.ts` y `frontend/playwright.humo.config.ts` (sin `webServer`, `baseURL` desde `BASE_URL`, Pixel 7, `testMatch: humo.spec.ts`), y excluir `humo.spec.ts` de `frontend/playwright.config.ts`. Comprobaciones:
+- [x] T044 [P] [US2] Escribir `frontend/e2e/humo.spec.ts` y `frontend/playwright.humo.config.ts` (sin `webServer`, `baseURL` desde `BASE_URL`, Pixel 7, `testMatch: humo.spec.ts`), y excluir `humo.spec.ts` de `frontend/playwright.config.ts`. Comprobaciones:
   - la página principal con su único `<h1>`;
   - `/ingresar` carga;
   - el primer paso del registro carga sin errores de consola ni violaciones de CSP;
@@ -289,12 +289,16 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - el aviso de staging se ve solo con `ENTORNO=staging`;
   - todo de solo lectura.
 
+  *(2026-12-01: 3/3 contra `https://staging.impulsov.com` (`ENTORNO=staging`) y `https://impulsov.com` (`produccion`); con staging y `ENTORNO=produccion` falla (aviso y host). Se ignora solo el 401 de `POST /auth/refresh` al abrir sin sesión. `ENTORNO=local` admite un `vite preview` con la API en el mismo origen.)*
+
 ### Implementation for User Story 2
 
-- [ ] T045 [P] [US2] Prueba en `frontend/src/app/recarga-chunk.test.ts`, e implementación en `frontend/src/app/recarga-chunk.ts`, registrada en `frontend/src/main.tsx` ([research R-16](./research.md)):
+- [x] T045 [P] [US2] Prueba en `frontend/src/app/recarga-chunk.test.ts`, e implementación en `frontend/src/app/recarga-chunk.ts`, registrada en `frontend/src/main.tsx` ([research R-16](./research.md)):
   - ante `vite:preloadError`, recarga una sola vez;
   - usa una marca en `sessionStorage`, envuelta en `try/catch`;
   - no recarga en bucle.
+
+  *(2026-12-01: la marca guarda la hora; dentro de 60 s no se recarga otra vez, y pasado ese tiempo un despliegue posterior sí puede recargar. Sin `sessionStorage` no se recarga. 5 pruebas.)*
 - [ ] T046 [US2] Crear `.github/workflows/deploy.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - disparadores `push` a `main` y `workflow_dispatch` con la entrada `sha`;
   - `concurrency: deploy` sin cancelar la ejecución en curso;
