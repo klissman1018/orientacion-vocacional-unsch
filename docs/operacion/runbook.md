@@ -370,6 +370,8 @@ Para volver a la versión anterior sin esperar a un despliegue nuevo (por ejempl
 | `revertida` | Versión anterior, ya comprobada | `main` contiene el commit que falla en producción. Corrígelo con un PR nuevo o revierte el commit (`git revert`, también por PR). Si la causa fue `HUMO_FORZAR_FALLO`, borra esa variable del environment `production` |
 | `fallo-reversion` | **Puede estar mezclada** (por ejemplo, la API nueva con el frontend anterior). Severidad alta | Actúa ya: reversión manual (§4.2) de lo que no volvió, comprueba, y avisa a quien use la aplicación si hubo errores visibles |
 
+**Cuándo usar *Re-run failed jobs***: solo con `fallo-staging` o `fallo-previo`, cuando la causa fue externa (un corte de red, de Railway, de Cloudflare o de GHCR). Con `fallo-previo`, producción no cambió, y repetir el job vuelve a leer las versiones vigentes, que siguen siendo las buenas (despliegue #3, T051). **Nunca** con `revertida` ni con `fallo-reversion`: el job ya desplegó, así que al repetirlo leería como "vigente" la versión nueva, y una reversión posterior volvería a esa misma versión. En esos casos, sigue la tabla.
+
 Cierra el issue cuando un despliegue posterior termine en `promovida`, con una línea sobre la causa y la solución. Mientras está abierto, los fallos siguientes se añaden como comentarios.
 
 ---
