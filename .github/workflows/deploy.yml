@@ -1,0 +1,383 @@
+# Despliegue continuo (F02, US2; contracts/pipeline-despliegue.md; data-model §4). Cada push a
+# main construye UNA imagen y UN bundle, los despliega en staging, pasa el humo y, solo si pasa,
+# promueve la misma versión a producción. Si la comprobación de producción falla, vuelve sola a
+# la versión anterior (API, worker y frontend; nunca el esquema). Cualquier fallo abre o comenta
+# un issue `despliegue-fallido`.
+#
+# El repositorio y sus logs son públicos: ningún paso imprime secretos, cuerpos de respuesta ni
+# datos; solo ids, estados y duraciones.
+name: Despliegue
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit de main que se despliega (40 caracteres hexadecimales)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Una sola ejecución a la vez; la siguiente espera, nunca cancela la que está en curso.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+  IMAGEN: ghcr.io/klissman1018/orientacion-vocacional-unsch/api
+  SHA: ${{ inputs.sha || github.sha }}
+  K6_IMAGEN: grafana/k6:1.3.0
+  PLAYWRIGHT_IMAGEN: mcr.microsoft.com/playwright:v1.65.1-noble
+
+jobs:
+  construir:
+    name: Construir (imagen y bundle)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.imagen.outputs.digest }}
+    steps:
+      - name: Validar el sha
+        run: |
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::El sha debe tener 40 caracteres hexadecimales en minúscula."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+
+      # Un despliegue manual solo admite commits que ya están en main (FR-015).
+      - name: Comprobar que el commit está en main
+        run: git merge-base --is-ancestor "$SHA" origin/main
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Un solo manifiesto linux/amd64 (sin atestaciones): Railway lo descarga por digest.
+      - name: Imagen de la API y el worker
+        id: imagen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          push: true
+          build-args: APP_VERSION=${{ env.SHA }}
+          tags: |
+            ${{ env.IMAGEN }}:${{ env.SHA }}
+            ${{ github.event_name == 'push' && format('{0}:main', env.IMAGEN) || '' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      # La misma compilación se publica en staging y en producción: no se vuelve a compilar.
+      - name: Bundle del frontend
+        env:
+          VITE_APP_VERSION: ${{ env.SHA }}
+        run: npm run build -w frontend
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist-${{ env.SHA }}
+          path: frontend/dist
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Construir"
+            echo "- sha: \`$SHA\`"
+            echo "- imagen: \`$IMAGEN@${{ steps.imagen.outputs.digest }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  staging:
+    name: Staging (despliegue y humo)
+    needs: construir
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+      RAILWAY_SERVICE_API: ${{ vars.RAILWAY_SERVICE_API }}
+      RAILWAY_SERVICE_WORKER: ${{ vars.RAILWAY_SERVICE_WORKER }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      IMAGEN_DIGEST: ${{ needs.construir.outputs.digest }}
+    steps:
+      # Las herramientas (railway.mjs, el humo, wrangler.jsonc) son las de la ejecución; el código
+      # desplegado es la imagen y el bundle de `construir`.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist-${{ env.SHA }}
+          path: frontend/dist
+
+      # PostgreSQL de staging duerme (R-08): /health lo despierta antes de migrar. El 502 del
+      # arranque en frío se tolera; migrar.js además reintenta P1001 (R-07).
+      - name: Despertar staging
+        id: despertar
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/railway/railway.mjs despertar https://api-staging.impulsov.com/health
+
+      - name: API (migraciones y healthcheck)
+        id: api
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/railway/railway.mjs desplegar api "$IMAGEN@$IMAGEN_DIGEST"
+
+      - name: Worker y frontend (en paralelo)
+        id: paralelo
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/railway/railway.mjs desplegar worker "$IMAGEN@$IMAGEN_DIGEST" & worker=$!
+          (cd frontend && npx wrangler deploy --env staging --message "deploy ${SHA:0:12}") & frontend=$!
+          estado=0
+          wait "$worker" || { echo "::error::Falló el despliegue del worker."; estado=1; }
+          wait "$frontend" || { echo "::error::Falló el despliegue del frontend."; estado=1; }
+          exit "$estado"
+
+      - name: Humo de la API (k6, modo completo)
+        id: humo_api
+        env:
+          CABECERA_HUMO: ${{ secrets.CABECERA_HUMO }}
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          docker run --rm -v "$PWD/tests/k6:/scripts:ro" -e CABECERA_HUMO "$K6_IMAGEN" run --quiet \
+            /scripts/humo.js -e BASE_API=https://api-staging.impulsov.com -e MODO=completo -e SHA="$SHA"
+
+      - name: Humo del frontend (Playwright)
+        id: humo_web
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          docker run --rm --ipc=host -v "$PWD:/repo" -w /repo/frontend \
+            -e CI=true -e BASE_URL=https://staging.impulsov.com -e ENTORNO=staging \
+            "$PLAYWRIGHT_IMAGEN" npx playwright test -c playwright.humo.config.ts
+
+      - name: Resumen
+        if: always()
+        run: |
+          fila() { echo "| $1 | $2 | ${3:-–} s |"; }
+          {
+            echo "### Staging"
+            echo "| Paso | Resultado | Duración |"
+            echo "|---|---|---|"
+            fila "staging.despertar" "${{ steps.despertar.outcome }}" "${{ steps.despertar.outputs.duracion }}"
+            fila "staging.api" "${{ steps.api.outcome }}" "${{ steps.api.outputs.duracion }}"
+            fila "staging.worker y staging.frontend" "${{ steps.paralelo.outcome }}" "${{ steps.paralelo.outputs.duracion }}"
+            fila "staging.humo (API)" "${{ steps.humo_api.outcome }}" "${{ steps.humo_api.outputs.duracion }}"
+            fila "staging.humo (frontend)" "${{ steps.humo_web.outcome }}" "${{ steps.humo_web.outputs.duracion }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  produccion:
+    name: Producción (promoción, comprobación y reversión)
+    needs: [construir, staging]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    outputs:
+      resultado: ${{ steps.resultado.outputs.resultado }}
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+      RAILWAY_SERVICE_API: ${{ vars.RAILWAY_SERVICE_API }}
+      RAILWAY_SERVICE_WORKER: ${{ vars.RAILWAY_SERVICE_WORKER }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CABECERA_HUMO: ${{ secrets.CABECERA_HUMO }}
+      IMAGEN_DIGEST: ${{ needs.construir.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist-${{ env.SHA }}
+          path: frontend/dist
+
+      # Estado previo, para poder volver (data-model §4). `--json` evita imprimir el autor.
+      - name: Versiones vigentes
+        id: vigente
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          api=$(node infra/railway/railway.mjs vigente api)
+          worker=$(node infra/railway/railway.mjs vigente worker)
+          web=$(cd frontend && npx wrangler deployments status --env="" --json 2>/dev/null \
+            | node -e 'let t="";process.stdin.on("data",d=>t+=d).on("end",()=>{const j=JSON.parse(t);process.stdout.write(j?.versions?.[0]?.version_id ?? "")})')
+          for par in "api=$api" "worker=$worker" "web=$web"; do
+            [[ -n "${par#*=}" ]] || { echo "::error::Sin versión vigente de ${par%%=*}: no se podría revertir."; exit 1; }
+          done
+          { echo "api=$api"; echo "worker=$worker"; echo "web=$web"; } >> "$GITHUB_OUTPUT"
+          echo "Vigentes: api $api · worker $worker · frontend $web"
+
+      - name: API (migraciones y healthcheck)
+        id: api
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/railway/railway.mjs desplegar api "$IMAGEN@$IMAGEN_DIGEST"
+
+      - name: Worker y frontend (en paralelo)
+        id: paralelo
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/railway/railway.mjs desplegar worker "$IMAGEN@$IMAGEN_DIGEST" & worker=$!
+          (cd frontend && npx wrangler deploy --env="" --message "deploy ${SHA:0:12}") & frontend=$!
+          estado=0
+          wait "$worker" || { echo "::error::Falló el despliegue del worker."; estado=1; }
+          wait "$frontend" || { echo "::error::Falló el despliegue del frontend."; estado=1; }
+          exit "$estado"
+
+      # Solo lectura (spec, casos borde). HUMO_FORZAR_FALLO=1 (variable del environment) solo se
+      # usa para probar la reversión (quickstart §3 fila 6) y no afecta a la comprobación posterior.
+      - name: Comprobación (k6 en modo lectura y Playwright)
+        id: comprobacion
+        env:
+          HUMO_FORZAR_FALLO: ${{ vars.HUMO_FORZAR_FALLO }}
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          docker run --rm -v "$PWD/tests/k6:/scripts:ro" -e CABECERA_HUMO -e HUMO_FORZAR_FALLO \
+            "$K6_IMAGEN" run --quiet /scripts/humo.js -e BASE_API=https://api.impulsov.com -e MODO=lectura
+          docker run --rm --ipc=host -v "$PWD:/repo" -w /repo/frontend \
+            -e CI=true -e BASE_URL=https://impulsov.com -e ENTORNO=produccion \
+            "$PLAYWRIGHT_IMAGEN" npx playwright test -c playwright.humo.config.ts
+
+      # Vuelve el código (API, worker y frontend) a las versiones previas; nunca el esquema
+      # (FR-010a, FR-012). Solo si algo de producción llegó a cambiar.
+      - name: Revertir
+        id: revertir
+        if: failure() && steps.api.outcome != 'skipped'
+        env:
+          API_PREVIA: ${{ steps.vigente.outputs.api }}
+          WORKER_PREVIO: ${{ steps.vigente.outputs.worker }}
+          WEB_PREVIA: ${{ steps.vigente.outputs.web }}
+          REVERTIR_RESTO: ${{ steps.paralelo.outcome != 'skipped' }}
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          estado=0
+          node infra/railway/railway.mjs revertir api "$API_PREVIA" || estado=1
+          if [[ "$REVERTIR_RESTO" == "true" ]]; then
+            node infra/railway/railway.mjs revertir worker "$WORKER_PREVIO" || estado=1
+            (cd frontend && npx wrangler rollback "$WEB_PREVIA" --env="" -y --message "revertir ${SHA:0:12}") || estado=1
+          fi
+          exit "$estado"
+
+      - name: Comprobación tras revertir
+        id: recomprobacion
+        if: failure() && steps.revertir.outcome == 'success'
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          docker run --rm -v "$PWD/tests/k6:/scripts:ro" -e CABECERA_HUMO \
+            "$K6_IMAGEN" run --quiet /scripts/humo.js -e BASE_API=https://api.impulsov.com -e MODO=lectura
+          docker run --rm --ipc=host -v "$PWD:/repo" -w /repo/frontend \
+            -e CI=true -e BASE_URL=https://impulsov.com -e ENTORNO=produccion \
+            "$PLAYWRIGHT_IMAGEN" npx playwright test -c playwright.humo.config.ts
+
+      # promovida · revertida · fallo-reversion · fallo-previo (falló antes de tocar producción).
+      - name: Resultado
+        id: resultado
+        if: always()
+        run: |
+          if [[ "${{ steps.comprobacion.outcome }}" == "success" ]]; then
+            resultado=promovida
+          elif [[ "${{ steps.api.outcome }}" == "skipped" ]]; then
+            resultado=fallo-previo
+          elif [[ "${{ steps.recomprobacion.outcome }}" == "success" ]]; then
+            resultado=revertida
+          else
+            resultado=fallo-reversion
+          fi
+          echo "resultado=$resultado" >> "$GITHUB_OUTPUT"
+          fila() { echo "| $1 | $2 | ${3:-–} s |"; }
+          {
+            echo "### Producción: \`$resultado\`"
+            echo "- Antes: api \`${{ steps.vigente.outputs.api }}\` · worker \`${{ steps.vigente.outputs.worker }}\` · frontend \`${{ steps.vigente.outputs.web }}\`"
+            echo "- Después: imagen \`$IMAGEN@$IMAGEN_DIGEST\` (sha \`$SHA\`)"
+            echo
+            echo "| Paso | Resultado | Duración |"
+            echo "|---|---|---|"
+            fila "produccion.vigente" "${{ steps.vigente.outcome }}" "${{ steps.vigente.outputs.duracion }}"
+            fila "produccion.api" "${{ steps.api.outcome }}" "${{ steps.api.outputs.duracion }}"
+            fila "produccion.worker y produccion.frontend" "${{ steps.paralelo.outcome }}" "${{ steps.paralelo.outputs.duracion }}"
+            fila "produccion.comprobacion" "${{ steps.comprobacion.outcome }}" "${{ steps.comprobacion.outputs.duracion }}"
+            fila "produccion.revertir" "${{ steps.revertir.outcome }}" "${{ steps.revertir.outputs.duracion }}"
+            fila "comprobación tras revertir" "${{ steps.recomprobacion.outcome }}" "${{ steps.recomprobacion.outputs.duracion }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  avisar:
+    name: Avisar del fallo
+    needs: [construir, staging, produccion]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Abrir o comentar el issue `despliegue-fallido`
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          CONSTRUIR: ${{ needs.construir.result }}
+          STAGING: ${{ needs.staging.result }}
+          PRODUCCION: ${{ needs.produccion.result }}
+          RESULTADO_PROD: ${{ needs.produccion.outputs.resultado }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ "$CONSTRUIR" == "failure" ]]; then paso=construir; resultado=fallo-staging
+          elif [[ "$STAGING" == "failure" ]]; then paso=staging; resultado=fallo-staging
+          else paso=produccion; resultado=${RESULTADO_PROD:-fallo-reversion}
+          fi
+          severidad="normal"
+          [[ "$resultado" == "fallo-reversion" ]] && severidad="**ALTA: producción puede haber quedado en un estado mixto; intervén según el runbook**"
+          cuerpo=$(printf '%s\n' \
+            "Despliegue fallido." "" \
+            "- Paso: \`$paso\`" \
+            "- sha: \`$SHA\`" \
+            "- Resultado: \`$resultado\`" \
+            "- Severidad: $severidad" \
+            "- Ejecución: $ENLACE" "" \
+            "Qué hacer: docs/operacion/runbook.md, \"Qué hacer con un issue despliegue-fallido\".")
+          gh label create despliegue-fallido --color B60205 \
+            --description "Un despliegue falló (deploy.yml)" 2>/dev/null || true
+          numero=$(gh issue list --label despliegue-fallido --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [[ -n "$numero" ]]; then
+            gh issue comment "$numero" --body "$cuerpo"
+          else
+            gh issue create --title "Despliegue fallido ($resultado)" --label despliegue-fallido --body "$cuerpo"
+          fi

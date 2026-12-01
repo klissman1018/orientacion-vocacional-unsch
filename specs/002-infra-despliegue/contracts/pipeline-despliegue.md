@@ -15,6 +15,14 @@ Todos los workflows fijan sus acciones a una versión, declaran `permissions` m�
   - `workflow_dispatch` con la entrada `sha` (despliegue manual de una versión concreta, FR-015).
 - **Concurrencia**: `group: deploy`, `cancel-in-progress: false`.
 - **Permisos**: `contents: read`, `packages: write` (solo `construir`), `issues: write` (solo `avisar`).
+- **Implementación (T046–T048)**:
+  - `workflow_dispatch` solo admite un sha de 40 caracteres que ya esté en `main` (`git merge-base --is-ancestor`); la etiqueta `:main` solo se mueve con `push`.
+  - La imagen es un único manifiesto `linux/amd64` sin atestaciones (`provenance: false`), para que Railway la descargue por digest.
+  - `staging` y `produccion` usan las herramientas (`railway.mjs`, el humo, `wrangler.jsonc`) del commit de la ejecución, y la imagen y el bundle de `construir`.
+  - Humo y comprobación: k6 en `grafana/k6:1.3.0` y Playwright en `mcr.microsoft.com/playwright:v1.65.1-noble` (la misma versión que `@playwright/test`).
+  - El id de la versión vigente del Worker se lee con `wrangler deployments status --json`, que no imprime el autor.
+  - La reversión solo vuelve lo que llegó a cambiar: la API si su paso se ejecutó, y el worker y el frontend si su paso se ejecutó. La comprobación posterior no aplica `HUMO_FORZAR_FALLO`.
+  - Resultado `fallo-previo` ([data-model §4](../data-model.md)): falla al leer las versiones vigentes, antes de tocar producción.
 
 | Job | Environment | Necesita | Pasos y criterio de éxito |
 |---|---|---|---|

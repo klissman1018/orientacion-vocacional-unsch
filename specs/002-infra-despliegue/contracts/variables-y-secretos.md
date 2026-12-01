@@ -105,6 +105,8 @@ Todos restringidos a la rama `main` (*deployment branch policy*).
 | `staging` | `CLOUDFLARE_API_TOKEN` 🔒 | `wrangler deploy --env staging` | *Workers Scripts: Edit* (cuenta), *Workers Routes: Edit*, *Zone: Read*, *DNS: Edit* (zona `impulsov.com`) |
 | `staging` | `CLOUDFLARE_ACCOUNT_ID` (variable) | wrangler | — |
 | `staging` | `CLOUDFLARE_WAF_TOKEN` 🔒 | regla temporal de `carga.yml` | *Zone WAF: Edit* (`impulsov.com`) |
+| `staging`, `production` | `CABECERA_HUMO` 🔒 (opcional) | cabecera `x-humo` del humo de `deploy.yml`, solo si Cloudflare desafía a los runners (R-09); vacío, no se envía | — |
+| `production` | `HUMO_FORZAR_FALLO` (variable, normalmente sin definir) | `1` hace fallar la comprobación de producción para probar la reversión (quickstart §3 fila 6); se borra al terminar | — |
 | `production` | `RAILWAY_TOKEN` 🔒 | `railway.mjs` | *project token* del entorno production |
 | `production` | ids de Railway (variables) | — | — |
 | `production` | `CLOUDFLARE_API_TOKEN` 🔒 | `wrangler deploy` y `rollback` | igual que en staging (otro token) |

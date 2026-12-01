@@ -58,7 +58,7 @@ Es una ejecución de `deploy.yml`. Se registra en GitHub Actions y en el resumen
 | Pasos | `construir` → `staging.api` → `staging.worker`/`staging.frontend` → `staging.humo` → `produccion.vigente` → `produccion.api` → `produccion.worker`/`produccion.frontend` → `produccion.comprobacion` → (`produccion.revertir`) |
 | Resultado por paso | éxito / fallo / omitido |
 | Estado previo de producción | Ids de los despliegues vigentes de `api` y `worker`, e id de la versión del Worker `impulsov` |
-| Resultado final | `promovida` / `fallo-staging` (producción intacta) / `revertida` / `fallo-reversion` (requiere intervención; aviso de severidad alta) |
+| Resultado final | `promovida` / `fallo-staging` (producción intacta) / `fallo-previo` (falló en producción antes de desplegar, al leer las versiones vigentes; producción intacta, T047) / `revertida` / `fallo-reversion` (requiere intervención; aviso de severidad alta) |
 | Duración total | Debe ser < 15 min (SC-001) |
 
 **Transiciones**:

@@ -299,19 +299,21 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - no recarga en bucle.
 
   *(2026-12-01: la marca guarda la hora; dentro de 60 s no se recarga otra vez, y pasado ese tiempo un despliegue posterior sí puede recargar. Sin `sessionStorage` no se recarga. 5 pruebas.)*
-- [ ] T046 [US2] Crear `.github/workflows/deploy.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
+- [x] T046 [US2] Crear `.github/workflows/deploy.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - disparadores `push` a `main` y `workflow_dispatch` con la entrada `sha`;
   - `concurrency: deploy` sin cancelar la ejecución en curso;
   - `permissions` mínimos por job;
   - job `construir`: imagen con caché `gha`, `APP_VERSION` y digest de salida; bundle con `VITE_APP_VERSION` como artefacto;
   - job `staging`: despertar → `api` → `worker` y frontend en paralelo → humo con k6 (imagen `grafana/k6` fijada) y Playwright (contenedor `mcr.microsoft.com/playwright` fijado).
-- [ ] T047 [US2] Añadir a `deploy.yml` el job `produccion` (environment `production`):
+- [x] T047 [US2] Añadir a `deploy.yml` el job `produccion` (environment `production`):
   - guarda los despliegues vigentes de `api`, `worker` y el Worker (`wrangler deployments status`);
   - despliega `api`, luego `worker` y el frontend;
   - ejecuta la comprobación en modo lectura;
   - paso `revertir` con `if: failure()`: `railway.mjs revertir` ×2 y `wrangler rollback <versión> -y`, y repite la comprobación;
   - el resultado final (`promovida`, `revertida` o `fallo-reversion`) y la duración por paso van a `$GITHUB_STEP_SUMMARY`.
-- [ ] T048 [US2] Añadir a `deploy.yml` el job `avisar` (`if: failure()`, `issues: write`): crea o comenta el issue con la etiqueta `despliegue-fallido` (paso, sha, resultado y enlace), sin logs ni datos.
+- [x] T048 [US2] Añadir a `deploy.yml` el job `avisar` (`if: failure()`, `issues: write`): crea o comenta el issue con la etiqueta `despliegue-fallido` (paso, sha, resultado y enlace), sin logs ni datos.
+
+  *(T046–T048, 2026-12-01: `deploy.yml` escrito y validado con actionlint 1.7.7 (con shellcheck). Detalles de la implementación en [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md) (`deploy.yml`, *Implementación*). Se añadió el resultado `fallo-previo` ([data-model §4](./data-model.md)). Aún no se ha ejecutado: se valida en T051.)*
 - [ ] T049 [P] [US2] Escribir `docs/operacion/migraciones.md` (regla de "expandir y luego contraer", con ejemplos de cambios seguros e inseguros, y `prisma migrate resolve` ante una migración fallida en producción) y añadir `.github/pull_request_template.md` con la casilla "Las migraciones son compatibles con la versión anterior (docs/operacion/migraciones.md)".
 - [ ] T050 [P] [US2] Escribir en `docs/operacion/runbook.md` las secciones:
   - "Cómo se despliega";
