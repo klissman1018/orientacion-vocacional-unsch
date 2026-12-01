@@ -319,7 +319,8 @@ Cada merge a `main` ejecuta `.github/workflows/deploy.yml` (*Actions → Desplie
 | `produccion` | Guarda las versiones vigentes, despliega la **misma** imagen y el **mismo** bundle, y comprueba (k6 en modo lectura y Playwright) | Vuelve sola a las versiones guardadas (`revertida`) |
 | `avisar` | Solo si algo falló: abre o comenta el issue `despliegue-fallido` | — |
 
-- Una sola ejecución a la vez: un merge durante un despliegue espera su turno (`concurrency: deploy`).
+- Una sola ejecución a la vez: un merge durante un despliegue espera su turno (`concurrency: deploy`). GitHub guarda **solo una** ejecución en espera: si llegan tres merges seguidos, la del medio se cancela (*cancelled*) y se despliega la última, que ya contiene los cambios de la anterior. No es un fallo ni abre issue.
+- Tras `wrangler deploy`, el paso "Esperar al frontend nuevo en el borde" (`infra/cloudflare/esperar-frontend.mjs`) espera a que el borde sirva exactamente el bundle publicado antes del humo. Unos instantes después de publicar, el borde puede mezclar versiones, y un *chunk* que aún no existe llega como HTML ("Failed to load module script … MIME type text/html"; despliegue #1, T051). Si ese paso agota sus 3 minutos, el problema es del borde, no del código: repite la ejecución.
 - El resumen de cada job (*Summary* de la ejecución) muestra el resultado y la duración de cada paso, las versiones de producción **antes** (ids de Railway y del Worker) y la imagen desplegada. El total debe quedar por debajo de 15 min (SC-001).
 - Resultados: `promovida`, `fallo-staging`, `fallo-previo` (falló al leer las versiones vigentes; producción intacta), `revertida` y `fallo-reversion` (requiere intervención).
 - El humo de staging crea una cuenta `smoke-<sha>-…@prueba.local` por ejecución y solicita su eliminación: se anonimiza sola a los 7 días. Para borrarlas antes, `limpiar-usuarios-prueba.js --confirmar` en staging (§3).

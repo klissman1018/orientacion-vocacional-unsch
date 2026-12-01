@@ -183,6 +183,15 @@ jobs:
           wait "$frontend" || { echo "::error::Falló el despliegue del frontend."; estado=1; }
           exit "$estado"
 
+      # Tras `wrangler deploy`, el borde puede mezclar versiones unos instantes: un chunk que aún
+      # no existe cae en el fallback de SPA y llega como HTML (T051, despliegue #1). Se espera a
+      # que el borde sirva exactamente `dist/` antes del humo.
+      - name: Esperar al frontend nuevo en el borde
+        id: esperar_web
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/cloudflare/esperar-frontend.mjs https://staging.impulsov.com frontend/dist
+
       - name: Humo de la API (k6, modo completo)
         id: humo_api
         env:
@@ -200,6 +209,16 @@ jobs:
             -e CI=true -e BASE_URL=https://staging.impulsov.com -e ENTORNO=staging \
             "$PLAYWRIGHT_IMAGEN" npx playwright test -c playwright.humo.config.ts
 
+      # Trazas y capturas del humo (páginas públicas, sin sesión ni datos) para diagnosticar.
+      - name: Subir las trazas del humo
+        if: failure() && steps.humo_web.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: humo-staging-${{ env.SHA }}
+          path: frontend/test-results
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Resumen
         if: always()
         run: |
@@ -211,6 +230,7 @@ jobs:
             fila "staging.despertar" "${{ steps.despertar.outcome }}" "${{ steps.despertar.outputs.duracion }}"
             fila "staging.api" "${{ steps.api.outcome }}" "${{ steps.api.outputs.duracion }}"
             fila "staging.worker y staging.frontend" "${{ steps.paralelo.outcome }}" "${{ steps.paralelo.outputs.duracion }}"
+            fila "staging.frontend en el borde" "${{ steps.esperar_web.outcome }}" "${{ steps.esperar_web.outputs.duracion }}"
             fila "staging.humo (API)" "${{ steps.humo_api.outcome }}" "${{ steps.humo_api.outputs.duracion }}"
             fila "staging.humo (frontend)" "${{ steps.humo_web.outcome }}" "${{ steps.humo_web.outputs.duracion }}"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -279,6 +299,12 @@ jobs:
           wait "$frontend" || { echo "::error::Falló el despliegue del frontend."; estado=1; }
           exit "$estado"
 
+      - name: Esperar al frontend nuevo en el borde
+        id: esperar_web
+        run: |
+          trap 'echo "duracion=$SECONDS" >> "$GITHUB_OUTPUT"' EXIT
+          node infra/cloudflare/esperar-frontend.mjs https://impulsov.com frontend/dist
+
       # Solo lectura (spec, casos borde). HUMO_FORZAR_FALLO=1 (variable del environment) solo se
       # usa para probar la reversión (quickstart §3 fila 6) y no afecta a la comprobación posterior.
       - name: Comprobación (k6 en modo lectura y Playwright)
@@ -310,6 +336,8 @@ jobs:
           if [[ "$REVERTIR_RESTO" == "true" ]]; then
             node infra/railway/railway.mjs revertir worker "$WORKER_PREVIO" || estado=1
             (cd frontend && npx wrangler rollback "$WEB_PREVIA" --env="" -y --message "revertir ${SHA:0:12}") || estado=1
+            # Que el borde deje de servir el bundle retirado antes de volver a comprobar.
+            node infra/cloudflare/esperar-frontend.mjs https://impulsov.com frontend/dist --retirada || estado=1
           fi
           exit "$estado"
 
@@ -323,6 +351,15 @@ jobs:
           docker run --rm --ipc=host -v "$PWD:/repo" -w /repo/frontend \
             -e CI=true -e BASE_URL=https://impulsov.com -e ENTORNO=produccion \
             "$PLAYWRIGHT_IMAGEN" npx playwright test -c playwright.humo.config.ts
+
+      - name: Subir las trazas de la comprobación
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: comprobacion-produccion-${{ env.SHA }}
+          path: frontend/test-results
+          retention-days: 14
+          if-no-files-found: ignore
 
       # promovida · revertida · fallo-reversion · fallo-previo (falló antes de tocar producción).
       - name: Resultado
@@ -350,6 +387,7 @@ jobs:
             fila "produccion.vigente" "${{ steps.vigente.outcome }}" "${{ steps.vigente.outputs.duracion }}"
             fila "produccion.api" "${{ steps.api.outcome }}" "${{ steps.api.outputs.duracion }}"
             fila "produccion.worker y produccion.frontend" "${{ steps.paralelo.outcome }}" "${{ steps.paralelo.outputs.duracion }}"
+            fila "produccion.frontend en el borde" "${{ steps.esperar_web.outcome }}" "${{ steps.esperar_web.outputs.duracion }}"
             fila "produccion.comprobacion" "${{ steps.comprobacion.outcome }}" "${{ steps.comprobacion.outputs.duracion }}"
             fila "produccion.revertir" "${{ steps.revertir.outcome }}" "${{ steps.revertir.outputs.duracion }}"
             fila "comprobación tras revertir" "${{ steps.recomprobacion.outcome }}" "${{ steps.recomprobacion.outputs.duracion }}"
