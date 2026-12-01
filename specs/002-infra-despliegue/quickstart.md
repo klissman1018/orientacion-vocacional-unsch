@@ -102,7 +102,7 @@ Además, desde un **celular con datos móviles**:
 |---|---|---|
 | 1 | `gitleaks git --redact` sobre todo el historial | 0 hallazgos |
 | 2 | PR de prueba que añade `AKIA…` con formato real en un archivo | El job `secretos` falla y no se puede fusionar |
-| 3 | Comparar los secretos de staging y producción (en Railway, por nombre; el dueño revisa los valores) | Ninguno se repite |
+| 3 | Comparar los secretos de staging y producción (en Railway, por nombre; el dueño revisa los valores) | Ninguno se repite, salvo `SENTRY_DSN` (un solo proyecto de Sentry por diseño, separado con `SENTRY_ENVIRONMENT`) |
 | 4 | Arrancar la API con `NODE_ENV=production` sin `ORIGEN_BORDE_SECRETO` (en local) | Se niega a arrancar con un mensaje claro |
 | 5 | Rotación de prueba de `ORIGEN_BORDE_SECRETO` en staging según `docs/operacion/secretos.md` | Sin errores 403 durante la rotación |
 

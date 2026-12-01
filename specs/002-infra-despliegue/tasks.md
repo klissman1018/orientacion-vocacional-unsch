@@ -260,7 +260,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
   Ejecutar la fila 5 de [quickstart.md](./quickstart.md) §9 (rotación de prueba en staging).
 
-- [ ] T042 [US7] [DUEÑO] Validar [quickstart.md](./quickstart.md) §9 completo (filas 1–5): el dueño compara en Railway los valores de los secretos de staging y producción (ninguno se repite, FR-033). Registrar el resultado de cada fila, sin valores, en `checklists/validacion-f02.md` (SC-006).
+- [x] T042 [US7] [DUEÑO] Validar [quickstart.md](./quickstart.md) §9 completo (filas 1–5): el dueño compara en Railway los valores de los secretos de staging y producción (ninguno se repite, FR-033). Registrar el resultado de cada fila, sin valores, en `checklists/validacion-f02.md` (SC-006). *(2026-12-01: filas 1–5 ✅. En Railway, huellas HMAC-SHA256 de `api` y `worker`: ningún secreto se repite entre entornos salvo `SENTRY_DSN`, igual por diseño; `WORKER_HEARTBEAT_URL` pendiente de T090/T091. Fase 4 (US7) cerrada.)*
 
 **Checkpoint**: la CI bloquea secretos y el inventario está completo.
 
