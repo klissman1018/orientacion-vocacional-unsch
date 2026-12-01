@@ -17,7 +17,7 @@ F02 pone el sistema en línea en `impulsov.com`, en dos entornos (staging y prod
 **Dónde corre cada pieza**
 - **Railway** (plan Hobby, región US East): un proyecto con los entornos `production` y `staging`.
   - En producción: `api` con 2 réplicas, `worker`, PostgreSQL 16 y Redis administrados sin acceso público, y un cron de respaldo.
-  - En staging, todo duerme cuando no se usa.
+  - En staging, PostgreSQL y el worker duermen cuando no se usa; la API y Redis quedan activos (desviación aceptada en T035, R-08).
 - **Cloudflare** (plan gratuito):
   - DNS, proxy y SSL **Full (strict)**, con vigilancia del certificado de origen porque Railway desaconseja ese modo;
   - HSTS, WAF administrado y una regla de límite de peticiones para inicio de sesión, registro y contraseña;
@@ -150,8 +150,7 @@ specs/002-infra-despliegue/
 ├── restauracion.yml          # nuevo: ensayo de restauración (manual y mensual)
 ├── verificar-borde.yml       # nuevo: semanal; borde.mjs --verificar + certificado de origen
 ├── carga.yml                 # nuevo: manual; 500 VU contra staging (escala, regla temporal, k6, restaura)
-├── despertar-staging.yml     # nuevo: manual; despierta API y worker de staging
-└── dormir-staging.yml        # nuevo, alternativa de R-08 (solo si Serverless no basta)
+└── despertar-staging.yml     # nuevo: manual; despierta API y worker de staging
 
 .gitleaks.toml                # valores de prueba permitidos
 

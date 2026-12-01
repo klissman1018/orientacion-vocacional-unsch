@@ -74,9 +74,8 @@ Además, desde un **celular con datos móviles**:
 ## 6. Staging que duerme (FR-018a)
 
 1. No usar staging durante 30 min tras un despliegue.
-2. **Esperado**: Railway muestra `api`, `postgres` y `redis` de staging en `SLEEPING`, y `worker` detenido tras salir por inactividad (log "Sin trabajos en 15 min: el worker de staging se detiene").
-3. Abrir `https://staging.impulsov.com`: la primera carga tarda más (arranque en frío) y la aplicación funciona. `despertar-staging.yml` vuelve a levantar el worker.
-4. Si `api` no se duerme, aplicar la alternativa de R-08 y registrarlo.
+2. **Esperado**: Railway muestra `postgres` de staging en `SLEEPING` y `worker` detenido tras salir por inactividad (log "Sin trabajos en 15 min: el worker de staging se detiene"). `api` y `redis` siguen activos (desviación aceptada, R-08).
+3. Abrir `https://staging.impulsov.com`: la aplicación funciona (PostgreSQL despierta con la primera consulta). `despertar-staging.yml` vuelve a levantar el worker.
 
 ## 7. Respaldos y restauración (US5 · SC-007)
 

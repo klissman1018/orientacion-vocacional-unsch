@@ -224,6 +224,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 - [ ] T035 [US1] Validar [quickstart.md](./quickstart.md) §4 (sin la caché ni el límite) y §6, y registrarlo en `specs/002-infra-despliegue/checklists/validacion-f02.md`:
   - redirecciones, HSTS, sesión en staging, sin sesión cruzada, `noindex` y el aviso;
   - staging pasa a `SLEEPING` tras 30 min sin uso; si la API no se duerme, aplicar la alternativa de R-08 (`dormir-staging.yml`) y registrar la desviación.
+  *(§4 ✅, 2026-11-30. §6, 2026-12-01: el worker y PostgreSQL duermen; la API y Redis quedan activos por las conexiones persistentes a Redis, desviación aceptada por el dueño por costo (< USD 1/mes) y disponibilidad; `dormir-staging.yml` descartado (R-08). Pendiente: ejecutar `despertar-staging.yml` cuando esté en `main` (fila 3 de §6).)*
 
 **Checkpoint**: los dos entornos están en línea por HTTPS en sus dominios; producción tiene 2 réplicas de la API, el worker separado y los servicios administrados (MVP desplegable a mano).
 

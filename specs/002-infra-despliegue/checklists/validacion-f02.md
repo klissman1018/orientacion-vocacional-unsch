@@ -39,12 +39,16 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 ## §6 · Staging que duerme (T035, FR-018a)
 
+Observación del dueño: 2026-12-01 12:44, tras toda la noche sin uso. El último arranque de staging fue el redespliegue de la rotación de T041 (worker iniciado a las 19:27:59 del 2026-11-30).
+
 | # | Comprobación | Resultado | Evidencia |
 |---|---|---|---|
-| 1 | Tras 30 min sin uso, `api`, `postgres` y `redis` de staging en `SLEEPING` (panel de Railway) | ⏳ | |
-| 2 | `worker` detenido con el log "Sin trabajos en 15 min: el worker de staging se detiene" | ⏳ | |
-| 3 | `https://staging.impulsov.com`: primera carga más lenta (arranque en frío) y la aplicación funciona; `despertar-staging.yml` levanta el worker | ⏳ | |
-| 4 | Si `api` no se duerme: alternativa de R-08 (`dormir-staging.yml`) y desviación registrada aquí | ⏳ | |
+| 1 | Tras 30 min sin uso, `postgres` de staging en `SLEEPING` y `api` y `redis` activos (desviación aceptada) | ✅ | `postgres`: *Sleeping*. `api` y `redis`: *Online*. **Desviación aceptada** ([research R-08](../research.md#r-08--staging-que-duerme)): la API mantiene dos conexiones permanentes a Redis en la red privada, que Railway cuenta como actividad. Se dejan activos por costo (< USD 1/mes según Railway Usage; el proyecto completo ~USD 3–4/mes, límite USD 15) y disponibilidad |
+| 2 | `worker` detenido con el log "Sin trabajos en 15 min: el worker de staging se detiene" | ✅ | *Completed*; log a las 19:43:04, 15 min después de arrancar (19:27:59). Antes, a las 19:33:31, `prisma:error … E57P01 terminating connection due to administrator command`: PostgreSQL cortó la conexión al dormirse. Sin efecto en el worker; no llega a Sentry (ver la nota bajo la tabla) |
+| 3 | `https://staging.impulsov.com` funciona; `despertar-staging.yml` levanta el worker | ⏳ | 2026-12-01, dueño: carga bien. El worker arranca con un redespliegue (19:27:59, rotación de T041). Pendiente: ejecutar `despertar-staging.yml`, que solo se puede lanzar cuando esté en `main` |
+| 4 | Alternativa de R-08 (`dormir-staging.yml`) | ➖ | Descartada por el dueño (2026-12-01): staging siempre disponible y menos piezas por < USD 1/mes |
+
+**E57P01 y Sentry**: Prisma escribe ese error en stdout (`log: [{ emit: 'stdout', level: 'error' }]` en `PrismaService`); no es una excepción. A Sentry solo llegan los 5xx del filtro global (`reportarError`) y las excepciones no capturadas. Sentry no tiene `captureConsoleIntegration`, y la integración de consola por defecto solo guarda *breadcrumbs*. Por tanto, el corte al dormirse PostgreSQL no genera un evento. Comprobación del dueño, opcional: en Sentry, entorno `staging`, ningún *issue* hacia el 2026-11-30 19:33.
 
 ---
 

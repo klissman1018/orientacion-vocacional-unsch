@@ -190,7 +190,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 - **Decisión**:
   1. *Serverless* (App Sleeping) de Railway activado en los cuatro servicios de staging.
   2. El worker de staging se apaga solo: con `WORKER_REPOSO_MIN=15` (solo en staging), tras 15 minutos sin procesar trabajos cierra sus conexiones y sale con código 0. Con la política de reinicio `ON_FAILURE`, Railway no lo reinicia.
-  3. Al dejar de haber tráfico de salida, la API, PostgreSQL y Redis se duermen solos.
+  3. Al dejar de haber tráfico de salida, la API, PostgreSQL y Redis se duermen solos. *(T035: solo PostgreSQL; la API y Redis quedan activos, desviación aceptada más abajo.)*
   4. Se despiertan:
      - la API, con la primera petición (Railway la despierta con tráfico público);
      - PostgreSQL y Redis, con el tráfico de la red privada;
@@ -203,6 +203,12 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
   - Que las conexiones inactivas del pool de Prisma o de ioredis mantengan despierta la API.
   - La primera petición tras dormir puede tardar o devolver 502 (el arranque en frío). El workflow despierta staging con reintentos sobre `/health` antes de migrar.
   - La verificación del quickstart comprueba que los servicios quedan en `SLEEPING` a los 30 minutos sin uso. Si la API no se duerme, se acorta el tiempo de inactividad del pool o se usa el workflow `dormir-staging.yml`, que detiene los despliegues (alternativa documentada).
+- **Desviación aceptada (T035, 2026-12-01)**: en staging **solo PostgreSQL y el worker duermen**; la API y Redis quedan activos.
+  - Observación: tras una noche sin uso, el worker salió solo y PostgreSQL pasó a *Sleeping*, pero la API y Redis siguieron *Online*.
+  - Causa: Railway cuenta como actividad cualquier paquete saliente, incluida la red privada y las conexiones abiertas a bases de datos (documentación de *Serverless*). La API mantiene dos conexiones permanentes a Redis (`RedisService` y la cola de BullMQ, con la que encola), así que ninguno de los dos llega a estar inactivo. No es un pool con tiempo de inactividad, así que acortarlo no aplica. Hipótesis sin verificar: el `tcp-keepalive 300` por defecto de Redis sondea cada 5 min.
+  - Decisión del dueño: se acepta por **costo y disponibilidad**. En Railway Usage, todo el proyecto lleva USD 0.17 en ~1.5 días (~USD 3–4/mes), y la API y Redis de staging despiertos cuestan menos de USD 1/mes, muy por debajo del límite de USD 15. A cambio, staging está siempre disponible, sin arranque en frío de la API, y no hacen falta más piezas.
+  - Se descarta `dormir-staging.yml`: detener la API haría que staging no despertara con la primera petición y añadiría un workflow programado.
+  - `despertar-staging.yml` sigue siendo útil para levantar el worker (y despertar PostgreSQL) antes de una sesión con usuarios.
 - **Alternativas**:
   - Apagar y encender staging con workflows programados: no despierta solo con tráfico (la sesión de usabilidad necesita que despierte sin intervención).
   - Ajustar BullMQ para que no consulte: es frágil y depende de detalles internos de BullMQ.

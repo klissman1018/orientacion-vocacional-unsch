@@ -81,7 +81,7 @@ Variables de entorno: `RAILWAY_TOKEN` (*project token* del entorno), `RAILWAY_PR
 - **Siempre** (`if: always()`): borra la regla, restaura las variables y 1 réplica, y borra las cuentas `k6-*@prueba.local` ejecutando `node dist/scripts/limpiar-usuarios-prueba.js --patron k6- --confirmar` **dentro del contenedor `api` de staging** (`railway ssh`, o el comando puntual de R-04).
 - **Salida**: resumen de k6 como artefacto (sin datos personales: solo métricas).
 
-## `despertar-staging.yml` y `dormir-staging.yml`
+## `despertar-staging.yml`
 
 - **`despertar-staging.yml`**: `workflow_dispatch` → `railway.mjs despertar` + `serviceInstanceRedeploy` del worker de staging.
-- **`dormir-staging.yml`**: solo si *Serverless* no basta (R-08). Con `schedule`, detiene la API y el worker de staging tras 2 h sin despliegues.
+- `dormir-staging.yml` se descartó (T035, R-08): la API y Redis de staging quedan activos.
