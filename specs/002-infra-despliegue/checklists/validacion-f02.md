@@ -8,6 +8,8 @@ Estados: ✅ conforme · ❌ falla · ⏳ pendiente · ➖ no aplica todavía.
 
 ## §3 · Despliegue continuo (T051, SC-001, SC-002)
 
+> **Estado (pausa del 2026-12-01)**: hechos el paso 1 (filas 1 y 2) y el paso 2 (§6 fila 3). **Siguiente: paso 3, fila 9**: *Actions → Despliegue → Run workflow* en `main` con `sha` = `c202cc0b2a96dc30f9501231db95f12a6ae4cd33` (`prueba/build-roto`). Después: pasos 4 (`prueba/api-no-arranca`, `4ce861db334672a94beeb45ada4ad4fc20e4a42a`), 5 (`prueba/migracion-invalida`, `a8eb33fcec61968c49dfbe469d8ebad88bd019b7`, y luego `prisma migrate resolve --rolled-back` en staging), 6 (`prueba/csp-rota`, `9586373a0054e424c37bc169363fae4ac8b2a9c5`), 7 (restaurar staging con `main`), 8 (fila 7), 9 (fila 6, `HUMO_FORZAR_FALLO`), 10 (fila 8) y 11 (limpieza). Pendiente de abrir al terminar T051: el PR de la rama `002-npm-ci-frontend` (`npm ci --ignore-scripts --workspace frontend` con reintento).
+
 Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`: un commit que no está en `main` solo llega a staging, así que se validan sin fusionar código roto ni saltar la protección de `main`.
 
 | # | Comprobación | Resultado | Evidencia |
