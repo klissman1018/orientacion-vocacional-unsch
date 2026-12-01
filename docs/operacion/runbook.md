@@ -125,9 +125,9 @@ Sigue [contracts/variables-y-secretos.md §1–§2](../../specs/002-infra-despli
 3. Abre el PR y confirma que el job `secretos` de la CI **falla**.
 4. Cierra el PR y borra la rama. La clave es falsa, así que no hay nada que rotar.
 
-### [ ] T041 · Protección de `main` y de los environments
+### [x] T041 · Protección de `main` y de los environments
 
-1. En los environments `staging`, `production`, `restauracion` e `infra`, deja *Deployment branches* en solo `main`.
+1. En los environments `staging`, `production`, `restauracion` e `infra`, deja *Deployment branches* en solo `main`. `restauracion` se crea en T081: configúralo igual al crearlo.
 2. Configura la *branch protection* de `main`:
    - todos los checks de la CI son obligatorios (incluido `secretos`);
    - activa "Require branches to be up to date before merging".

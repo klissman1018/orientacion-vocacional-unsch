@@ -253,7 +253,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - inventario completo de [contracts/variables-y-secretos.md](./contracts/variables-y-secretos.md) §6 (nombre, dónde vive, propósito, efecto de rotarlo, frecuencia), sin valores;
   - procedimiento de rotación paso a paso para cada uno, incluida la rotación sin corte de `ORIGEN_BORDE_SECRETO` (dos valores) y de la clave de age (conservar la anterior 30 días);
   - qué hacer si se filtra un secreto.
-- [ ] T041 [US7] [DUEÑO] Configurar en GitHub:
+- [x] T041 [US7] [DUEÑO] Configurar en GitHub: *(2026-11-30: `staging`, `production` e `infra` solo `main` sin revisores; `restauracion` se crea en T081 con la misma política. `main`: PR obligatorio con 0 aprobaciones, los 6 checks de la CI obligatorios, *up to date*, sin bypass, sin force push ni borrado. Rotación de prueba sin 403, ver `checklists/validacion-f02.md` §9 fila 5.)*
   - la *deployment branch policy* = `main` en los environments `staging`, `production`, `restauracion` e `infra`;
   - la *branch protection* de `main`: los checks de CI (incluido `secretos`) obligatorios y "Require branches to be up to date".
 

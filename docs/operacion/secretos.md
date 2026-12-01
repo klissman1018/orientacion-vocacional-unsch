@@ -66,7 +66,7 @@ Inventario de todos los secretos de Ruta Wari, cómo se rotan y qué hacer si un
 
 | Secreto | Dónde vive | Permisos | Creado | Caduca |
 |---|---|---|---|---|
-| `CLOUDFLARE_BORDE_TOKEN` | GitHub Environment `infra` | Zona `impulsov.com`: *Zone Settings*, *Zone WAF*, *Cache Rules*, *Transform Rules*, *Single Redirect* y *DNS* (edición) | 2026-11-30 (T024; renovado en T030) | **2027-11-30** |
+| `CLOUDFLARE_BORDE_TOKEN` | GitHub Environment `infra` | Zona `impulsov.com`: *Zone Settings*, *Zone WAF*, *Cache Rules*, *Transform Rules*, *Single Redirect* y *DNS* (edición) | 2026-11-30 (T024; renovado en T030 y T041) | **2027-11-30** |
 | `CLOUDFLARE_LECTURA_TOKEN` | GitHub Environment `infra` | Los mismos, en solo lectura | 2026-11-30 (T024; renovado en T030) | **2027-11-30** |
 | `CLOUDFLARE_API_TOKEN` (staging) | GitHub Environment `staging` | Cuenta: *Workers Scripts* (edición). Zona `impulsov.com`: *Workers Routes* (edición), *Zone* (lectura) y *DNS* (edición) | 2026-11-30 (T024) | **2027-11-30** |
 | `CLOUDFLARE_API_TOKEN` (production) | GitHub Environment `production` | Los mismos que el de staging, con un token distinto | 2026-11-30 (T024; renovado en T031) | **2027-11-30** |
@@ -197,6 +197,12 @@ Se considera filtrado si apareció en el repositorio (aunque sea en una rama o u
    - si llegó a un log: borra la ejecución de Actions y corrige el paso que lo imprimió.
 5. **Si era un valor de prueba** (no sirve en ningún entorno): no hay que rotar. Añádelo a `.gitleaks.toml` como **valor exacto**, con un comentario de por qué no es secreto.
 6. **Registrar** el incidente en este documento: fecha, qué secreto (nombre, nunca el valor), cómo se filtró y qué se hizo.
+
+### Rotaciones realizadas
+
+| Fecha | Secreto | Entorno | Motivo | Resultado |
+|---|---|---|---|---|
+| 2026-11-30 | `ORIGEN_BORDE_SECRETO` / `ORIGEN_BORDE_STAGING` | staging | Prueba del procedimiento §4.2 (T041) | Sin 403 en ningún paso; `--verificar` final conforme |
 
 ### Incidentes
 
