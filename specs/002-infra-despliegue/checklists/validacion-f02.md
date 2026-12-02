@@ -8,7 +8,7 @@ Estados: ✅ conforme · ❌ falla · ⏳ pendiente · ➖ no aplica todavía.
 
 ## §3 · Despliegue continuo (T051, SC-001, SC-002)
 
-> **Estado (pausa del 2026-12-01)**: hechos el paso 1 (filas 1 y 2) y el paso 2 (§6 fila 3). **Siguiente: paso 3, fila 9**: *Actions → Despliegue → Run workflow* en `main` con `sha` = `c202cc0b2a96dc30f9501231db95f12a6ae4cd33` (`prueba/build-roto`). Después: pasos 4 (`prueba/api-no-arranca`, `4ce861db334672a94beeb45ada4ad4fc20e4a42a`), 5 (`prueba/migracion-invalida`, `a8eb33fcec61968c49dfbe469d8ebad88bd019b7`, y luego `prisma migrate resolve --rolled-back` en staging), 6 (`prueba/csp-rota`, `9586373a0054e424c37bc169363fae4ac8b2a9c5`), 7 (restaurar staging con `main`), 8 (fila 7), 9 (fila 6, `HUMO_FORZAR_FALLO`), 10 (fila 8) y 11 (limpieza). Pendiente de abrir al terminar T051: el PR de la rama `002-npm-ci-frontend` (`npm ci --ignore-scripts --workspace frontend` con reintento).
+> **Estado (2026-12-02)**: hechos el paso 1 (filas 1 y 2), el paso 2 (§6 fila 3) y el paso 3 (fila 9). **Siguiente: paso 4, fila 3**: *Actions → Despliegue → Run workflow* en `main` con `sha` = `4ce861db334672a94beeb45ada4ad4fc20e4a42a` (`prueba/api-no-arranca`). Después: pasos 5 (`prueba/migracion-invalida`, `a8eb33fcec61968c49dfbe469d8ebad88bd019b7`, y luego `prisma migrate resolve --rolled-back` en staging), 6 (`prueba/csp-rota`, `9586373a0054e424c37bc169363fae4ac8b2a9c5`), 7 (restaurar staging con `main`), 8 (fila 7), 9 (fila 6, `HUMO_FORZAR_FALLO`), 10 (fila 8) y 11 (limpieza). Pendiente de abrir al terminar T051: el PR de la rama `002-npm-ci-frontend` (`npm ci --ignore-scripts --workspace frontend` con reintento; `actionlint` 1.7.7 con shellcheck en verde el 2026-12-02).
 
 Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`: un commit que no está en `main` solo llega a staging, así que se validan sin fusionar código roto ni saltar la protección de `main`.
 
@@ -22,7 +22,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 6 | `HUMO_FORZAR_FALLO=1` en `production`: `revertida` en < 10 min; issue abierto | ⏳ | |
 | 7 | Dos despliegues seguidos: el segundo espera al primero | ⏳ | |
 | 8 | Reversión manual según el runbook en < 10 min | ⏳ | |
-| 9 | `prueba/build-roto`: falla `construir`; ni staging ni producción cambian; issue abierto | ⏳ | |
+| 9 | `prueba/build-roto`: falla `construir`; ni staging ni producción cambian; issue abierto | ✅ | **Despliegue #4** (2026-12-02, `workflow_dispatch` en `main` con `sha` `c202cc0`): *Failure* en 1 min 5 s. `construir` falló en 52 s en el build de la imagen (`npm run db:generate -w backend && npm run build -w backend`, *exit code 1*). `staging` y `produccion`, omitidos (0 s): no se publicó nada. `avisar` (5 s) abrió el issue `despliegue-fallido` (paso `construir`, resultado `fallo-staging`). `GET /health` de `api.impulsov.com` y de `api-staging.impulsov.com` después: `status: ok`, `database` y `redis` en `up` |
 
 **Ejecuciones de `deploy.yml`** (para SC-001: al menos 9 de cada 10 en menos de 15 min)
 
@@ -32,6 +32,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 2 | merge `9baae28` (PR #6) | `promovida` | 6 min 54 s | Fila 1 |
 | 3 | merge `cda0718` (PR #7), intento 1 | `fallo-previo` | — | Construir y staging en verde (humo incluido). Producción falló en `npm ci` por un corte de red: el `postinstall` de `@prisma/engines` (`node scripts/postinstall.js`) recibió `ECONNRESET` (Node 22.23.5). Los pasos siguientes quedaron omitidos, antes de leer las versiones vigentes: **producción no se tocó**, y el resultado `fallo-previo` es el correcto. Issue cerrado por el dueño |
 | 3 | intento 2 (*Re-run failed jobs*) | `promovida` | producción 2 min 15 s | `avisar` no se ejecutó. Reintentar es seguro con `fallo-previo` porque producción no cambió. Mejora propuesta: `npm ci --ignore-scripts --workspace frontend` con reintento en los jobs de despliegue (probado en `node:22`: 10 s, sin Prisma; `wrangler`, `@playwright/test`, `vite build` y `tsc` funcionan) |
+| 4 | `workflow_dispatch`, `prueba/build-roto` (`c202cc0`) | `fallo-staging` (en `construir`) | 1 min 5 s | Fila 9 (fallo provocado) |
 
 ---
 
