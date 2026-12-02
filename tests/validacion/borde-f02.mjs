@@ -156,12 +156,13 @@ export const FILAS = [
     async probar({ entorno, fetch }) {
       const url = `https://${apiDe(entorno)}${CATALOGO}`;
       await pedir(fetch, url); // deja una copia en la caché, si la hay
-      for (let i = 0; i < 3; i += 1) {
-        const { respuesta } = await pedir(fetch, url, { Authorization: 'Bearer x' });
+      // Con HTTP/1.1 el nombre llega a Cloudflare tal como se envía: se prueban las dos formas.
+      for (const nombre of ['Authorization', 'authorization', 'Authorization']) {
+        const { respuesta } = await pedir(fetch, url, { [nombre]: 'Bearer x' });
         if (respuesta.status >= 500 || respuesta.status === 429) {
           return `respondió ${respuesta.status}`;
         }
-        if (estadoCache(respuesta) === 'HIT') return 'llegó un HIT con Authorization';
+        if (estadoCache(respuesta) === 'HIT') return `llegó un HIT con ${nombre}`;
       }
       return null;
     },

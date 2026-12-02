@@ -459,7 +459,7 @@ describe('borde.json del repositorio', () => {
       'http.request.method eq "GET"',
       'starts_with(http.request.uri.path, "/api/v1/carreras/opciones")',
       'http.request.uri.path eq "/api/v1/documentos-legales/vigentes"',
-      'not any(http.request.headers.names[*] eq "authorization")',
+      'not any(lower(http.request.headers.names[*])[*] eq "authorization")',
     ]) {
       assert.ok(publica.expression.includes(parte), parte);
     }
