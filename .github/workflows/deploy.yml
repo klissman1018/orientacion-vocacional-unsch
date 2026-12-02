@@ -102,7 +102,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
+      # Solo el workspace del frontend (wrangler, Playwright y Vite) y sin scripts de instalación:
+      # el despliegue no necesita Prisma ni el backend, y el postinstall de @prisma/engines
+      # descarga sus motores sin reintentos (despliegue #3, ECONNRESET). Hasta 3 intentos.
+      - name: Dependencias del frontend
+        run: |
+          for intento in 1 2 3; do
+            npm ci --ignore-scripts --workspace frontend --no-audit --no-fund && exit 0
+            [[ $intento -lt 3 ]] && { echo "::warning::npm ci falló (intento $intento); reintento."; sleep $((intento * 15)); }
+          done
+          exit 1
 
       # La misma compilación se publica en staging y en producción: no se vuelve a compilar.
       - name: Bundle del frontend
@@ -151,7 +160,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
+      # Solo el workspace del frontend (wrangler, Playwright y Vite) y sin scripts de instalación:
+      # el despliegue no necesita Prisma ni el backend, y el postinstall de @prisma/engines
+      # descarga sus motores sin reintentos (despliegue #3, ECONNRESET). Hasta 3 intentos.
+      - name: Dependencias del frontend
+        run: |
+          for intento in 1 2 3; do
+            npm ci --ignore-scripts --workspace frontend --no-audit --no-fund && exit 0
+            [[ $intento -lt 3 ]] && { echo "::warning::npm ci falló (intento $intento); reintento."; sleep $((intento * 15)); }
+          done
+          exit 1
 
       - uses: actions/download-artifact@v4
         with:
@@ -260,7 +278,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-      - run: npm ci
+      # Solo el workspace del frontend (wrangler, Playwright y Vite) y sin scripts de instalación:
+      # el despliegue no necesita Prisma ni el backend, y el postinstall de @prisma/engines
+      # descarga sus motores sin reintentos (despliegue #3, ECONNRESET). Hasta 3 intentos.
+      - name: Dependencias del frontend
+        run: |
+          for intento in 1 2 3; do
+            npm ci --ignore-scripts --workspace frontend --no-audit --no-fund && exit 0
+            [[ $intento -lt 3 ]] && { echo "::warning::npm ci falló (intento $intento); reintento."; sleep $((intento * 15)); }
+          done
+          exit 1
 
       - uses: actions/download-artifact@v4
         with:
