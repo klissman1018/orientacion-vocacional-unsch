@@ -92,6 +92,19 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 **Observación**: antes del despliegue #18, staging respondió una vez 503 en `/health` y otra 500 en el catálogo; después, 200. Causa probable, sin confirmar en los logs: PostgreSQL dormido.
 
+## §5 · Escalabilidad y disponibilidad (T059, SC-009)
+
+**Estado**: ⏳ pendiente de ejecutar.
+
+**Desviación (2026-12-02, dueño)**: el panel de Railway no permite reiniciar una sola réplica; el menú del despliegue activo de `api` (producción, 2 réplicas) solo tiene *View logs*, *Restart*, *Redeploy* y *Remove*. Se usará *Redeploy* con `humo.js` en bucle.
+
+- *Restart*: la documentación de Railway no dice si reinicia las réplicas a la vez o de forma escalonada. Descartado.
+- *Redeploy*: según la documentación, la versión anterior se retira con una breve superposición. Por defecto tiene 0 s para terminar las peticiones en curso.
+- **Límite**: *Redeploy* comprueba que reemplazar las réplicas no corta el servicio, no que se pierda una sola, que es lo que pide SC-009. Esa parte queda **sin comprobar**. La documentación dice que, si una réplica falla, solo se reinicia esa y las demás siguen atendiendo.
+- La medida es `health 200`, que siempre llega a la API; el catálogo y los documentos legales salen casi siempre de la caché.
+
+Fuentes: `docs.railway.com/reference/deployments` y `docs.railway.com/guides/restart-policy`.
+
 ## §6 · Staging que duerme (T035, FR-018a)
 
 Observación del dueño: 2026-12-01 12:44, tras toda la noche sin uso. El último arranque de staging fue el redespliegue de la rotación de T041 (worker iniciado a las 19:27:59 del 2026-11-30).
