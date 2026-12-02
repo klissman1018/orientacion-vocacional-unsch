@@ -44,6 +44,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 13 | `workflow_dispatch`, `main` (`cda0718` sobre `67e60db`), con `HUMO_FORZAR_FALLO=1` | `revertida` | 10 min 50 s | Fila 6. Construir 5 min 36 s sin caché de Docker; revertir y comprobar, unos 73 s |
 | 14 | `workflow_dispatch`, `main` (`67e60db`), sin la variable | `promovida` | 4 min 17 s | Fila 6, retirada: *Success*, `avisar` no se ejecutó |
 | 15 | `workflow_dispatch`, `main` (`67e60db`) | `promovida` | 4 min 51 s | Fila 8, restauración tras la reversión manual: *Success* |
+| 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
 
 ---
 
