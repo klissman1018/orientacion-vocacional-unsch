@@ -337,6 +337,7 @@ Para volver a la versión anterior sin esperar a un despliegue nuevo (por ejempl
    node infra/railway/railway.mjs revertir worker <deploymentId de worker>
    cd frontend; npx wrangler rollback <versionId> --env="" -y --message "reversión manual"
    ```
+   En una terminal interactiva, `wrangler rollback` hace 2 preguntas aunque se use `-y` (el mensaje y la confirmación): pulsa Enter en cada una.
    Cada `revertir` espera `SUCCESS` (hasta 10 min). En staging, lo mismo con sus ids y `--env staging`.
 3. **Comprueba**:
    ```powershell
