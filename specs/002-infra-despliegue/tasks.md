@@ -336,13 +336,13 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T052 [P] [US3] Prueba en `frontend/src/shared/http/apiClient.test.ts`: con sesión iniciada, las peticiones a las rutas públicas (`/carreras/opciones`, `/documentos-legales/vigentes`) **no** llevan `Authorization`, y las privadas (`/auth/sesion`, `/perfil`) sí.
-- [ ] T053 [P] [US3] Ampliar `tests/validacion/borde-f02.mjs` con las filas 4–6 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
+- [x] T052 [P] [US3] Prueba en `frontend/src/shared/http/apiClient.test.ts`: con sesión iniciada, las peticiones a las rutas públicas (`/carreras/opciones`, `/documentos-legales/vigentes`) **no** llevan `Authorization`, y las privadas (`/auth/sesion`, `/perfil`) sí.
+- [x] T053 [P] [US3] Ampliar `tests/validacion/borde-f02.mjs` con las filas 4–6 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §8:
   - `/assets/*` con `immutable`;
   - 20 peticiones al catálogo y a los documentos legales con al menos 18 `HIT`;
   - `/auth/sesion`, un error 404 de la API y `/api/v1/perfil` sin token nunca son `HIT` y responden `no-store`;
   - fila 12: el catálogo pedido con `Authorization` nunca es `HIT`.
-- [ ] T054 [P] [US3] Prueba de integración en `backend/test/cache-borde.e2e-spec.ts`:
+- [x] T054 [P] [US3] Prueba de integración en `backend/test/cache-borde.e2e-spec.ts`:
   - `GET /api/v1/carreras/opciones` y `GET /api/v1/documentos-legales/vigentes` responden `public, s-maxage…` y sin `Set-Cookie`;
   - cualquier respuesta de error de esas rutas responde `no-store`;
   - `GET /auth/sesion` responde `no-store`.
@@ -351,9 +351,9 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 3
 
-- [ ] T055 [US3] Implementar en `frontend/src/shared/http/apiClient.ts` la opción `publica` (o una lista de rutas públicas) que omite `Authorization`, y usarla en las llamadas al catálogo y a los documentos legales de `frontend/src/features/`, hasta que pase T052.
+- [x] T055 [US3] Implementar en `frontend/src/shared/http/apiClient.ts` la opción `publica` (o una lista de rutas públicas) que omite `Authorization`, y usarla en las llamadas al catálogo y a los documentos legales de `frontend/src/features/`, hasta que pase T052. *(2026-12-02: ya se cumplía con `autenticar: false` en `catalogo/api.ts` y `legal/api.ts`; sin cambios de código. T052 falla si se quita.)*
 - [ ] T056 [US3] Añadir a `infra/cloudflare/borde.json` la sección 6 de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) (`cache-publico-api` con la exclusión de las peticiones con `Authorization`, y `sin-cache-api`), con su caso en `infra/cloudflare/borde.test.mjs`, y aplicar con `borde.mjs aplicar`. Si Cloudflare rechaza `http.request.headers.names` en el plan gratuito, usar la alternativa del contrato y registrarlo.
-- [ ] T057 [P] [US3] Crear `frontend/public/_headers` con la regla `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`. Comprobar con `vite build` que se copia a `dist/` y que `index.html` conserva la cabecera por defecto.
+- [x] T057 [P] [US3] Crear `frontend/public/_headers` con la regla `/assets/*` → `Cache-Control: public, max-age=31536000, immutable`. Comprobar con `vite build` que se copia a `dist/` y que `index.html` conserva la cabecera por defecto.
 - [x] T058 [US3] Ejecutar `node infra/railway/railway.mjs verificar` en los dos entornos y confirmar `api` con 2 réplicas en producción y 1 en staging (la configuración la carga T023 y la esperada la define T009). Depende del paso 6 de T031 (lectura de réplicas multi-región). *(2026-11-30: `verificar` conforme en production y en staging, con la lectura de `multiRegionConfig`.)*
 - [ ] T059 [US3] Validar [quickstart.md](./quickstart.md) §4 (caché, SC-004) y §5 (reiniciar una réplica con `humo.js` en bucle, al menos el 99 % de `checks`, SC-009), y registrarlo en `checklists/validacion-f02.md`.
 

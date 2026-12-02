@@ -435,10 +435,49 @@ describe('borde.json del repositorio', () => {
     );
     assert.deepEqual(
       real.rulesets.http_response_headers_transform.map((r) => r.ref),
-      ['noindex-staging', 'noindex-api'],
+      ['noindex-staging', 'noindex-api', 'assets-html-sin-cache'],
     );
     const texto = JSON.stringify(real.rulesets.http_request_late_transform);
     assert.ok(texto.includes('${ORIGEN_BORDE_PROD}') && texto.includes('${ORIGEN_BORDE_STAGING}'));
+  });
+
+  it('tiene la caché (§6): solo GET público sin Authorization, y el resto de la API sin caché', () => {
+    const reglas = real.rulesets.http_request_cache_settings;
+    assert.deepEqual(
+      reglas.map((r) => r.ref),
+      ['cache-publico-api', 'sin-cache-api'],
+    );
+    const [publica, resto] = reglas;
+    assert.ok(reglas.every((r) => r.action === 'set_cache_settings'));
+    assert.deepEqual(publica.action_parameters, {
+      cache: true,
+      edge_ttl: { mode: 'respect_origin' },
+      browser_ttl: { mode: 'respect_origin' },
+    });
+    assert.deepEqual(resto.action_parameters, { cache: false });
+    for (const parte of [
+      'http.request.method eq "GET"',
+      'starts_with(http.request.uri.path, "/api/v1/carreras/opciones")',
+      'http.request.uri.path eq "/api/v1/documentos-legales/vigentes"',
+      'not any(http.request.headers.names[*] eq "authorization")',
+    ]) {
+      assert.ok(publica.expression.includes(parte), parte);
+    }
+    const hosts = 'http.host in {"api.impulsov.com" "api-staging.impulsov.com"}';
+    assert.ok(publica.expression.startsWith(`${hosts} and `));
+    assert.equal(resto.expression, `${hosts} and not (${publica.expression})`);
+  });
+
+  it('el HTML servido en /assets/ (archivo inexistente) no se guarda (§7)', () => {
+    const regla = real.rulesets.http_response_headers_transform.find(
+      (r) => r.ref === 'assets-html-sin-cache',
+    );
+    assert.match(regla.expression, /"impulsov\.com" "staging\.impulsov\.com"/);
+    assert.match(regla.expression, /starts_with\(http\.request\.uri\.path, "\/assets\/"\)/);
+    assert.match(regla.expression, /content-type.*text\/html/);
+    assert.deepEqual(regla.action_parameters.headers, {
+      'Cache-Control': { operation: 'set', value: 'no-store' },
+    });
   });
 
   it('se carga con los secretos definidos; solo faltan los valores de Railway de T022', () => {

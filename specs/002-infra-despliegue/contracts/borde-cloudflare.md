@@ -84,6 +84,9 @@ La disponibilidad de `http.request.headers.names` en las reglas de caché del pl
 | `http_request_late_transform` | `origen-staging` | `http.host eq "api-staging.impulsov.com"` | `set` cabecera `X-Origen-Borde: ${ORIGEN_BORDE_STAGING}` |
 | `http_response_headers_transform` | `noindex-staging` | `http.host in {"staging.impulsov.com" "api-staging.impulsov.com"}` | `set` `X-Robots-Tag: noindex, nofollow` |
 | `http_response_headers_transform` | `noindex-api` | `http.host eq "api.impulsov.com"` | `set` `X-Robots-Tag: noindex` |
+| `http_response_headers_transform` | `assets-html-sin-cache` | `http.host in {"impulsov.com" "staging.impulsov.com"} and starts_with(http.request.uri.path, "/assets/") and any(http.response.headers["content-type"][*] contains "text/html")` | `set` `Cache-Control: no-store` |
+
+Motivo de `assets-html-sin-cache` (T057): Workers responde a un archivo inexistente de `/assets/` con `index.html` y le aplica `_headers`. Sin esta regla, el navegador guardaría ese HTML un año en lugar del *chunk* (comprobado con `wrangler dev`).
 
 Cloudflare elimina la cabecera `X-Origen-Borde` que envíe un cliente, porque la regla la reemplaza con `set`.
 
@@ -94,7 +97,7 @@ Cloudflare elimina la cabecera `X-Origen-Borde` que envíe un cliente, porque la
 | 1 | `http://impulsov.com/ingresar` | 301 → `https://impulsov.com/ingresar` |
 | 2 | `https://www.impulsov.com/perfil?x=1` | 301 → `https://impulsov.com/perfil?x=1` |
 | 3 | `https://impulsov.com/perfil` | 200 HTML de la SPA; `strict-transport-security` con `max-age≥15552000; includeSubDomains` |
-| 4 | `https://impulsov.com/assets/<archivo>.js` | 200; `cache-control` contiene `immutable` |
+| 4 | `https://impulsov.com/assets/<archivo>.js` | 200; `cache-control` contiene `immutable`. Un `/assets/` inexistente responde `no-store` |
 | 5 | `GET https://api.impulsov.com/api/v1/carreras/opciones` × 2 | La 2.ª con `cf-cache-status: HIT` |
 | 6 | `GET https://api.impulsov.com/api/v1/auth/sesion` (sin token) | 401, `cache-control: no-store`, sin `HIT` |
 | 7 | 60 × `POST https://api-staging.impulsov.com/api/v1/auth/login` en menos de 10 s desde una IP | Alguna 429 del borde (`code: limite_borde`) |
