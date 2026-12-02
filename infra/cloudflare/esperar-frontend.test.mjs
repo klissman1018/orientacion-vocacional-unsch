@@ -1,7 +1,7 @@
 // Pruebas de esperar-frontend.mjs con el borde simulado (node --test, sin red).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { comprobar, esperar } from './esperar-frontend.mjs';
+import { assetsDe, comprobar, esperar } from './esperar-frontend.mjs';
 
 const BASE = 'https://staging.impulsov.com';
 const INDICE = '<!doctype html><script type="module" src="/assets/index-NUEVO.js"></script>';
@@ -61,20 +61,31 @@ describe('comprobar', () => {
   });
 });
 
-describe('comprobar --retirada', () => {
-  it('pasa cuando / ya no sirve la versión retirada, sin mirar sus archivos', async () => {
-    const fetch = borde((ruta) => (ruta === '/' ? html('<!doctype html>anterior') : html('x')));
+describe('assetsDe (--indice)', () => {
+  it('saca las rutas de /assets/ de src y href, sin repetir ni rutas externas', () => {
+    const indice =
+      '<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/assets/index-A.css">' +
+      '<script type="module" src="/assets/index-A.js"></script>' +
+      '<link rel="modulepreload" href="/assets/index-A.js"><script src="https://x.test/a.js"></script>';
+    assert.deepEqual(assetsDe(indice), ['/assets/index-A.css', '/assets/index-A.js']);
+  });
+
+  it('con el bundle restaurado igual al retirado, la comprobación pasa a la primera', async () => {
+    // Despliegue #11 de T051: el mismo commit dos veces; el rollback deja el mismo index.html.
+    const fetch = borde(nueva);
     assert.deepEqual(
-      await comprobar({ base: BASE, indice: INDICE, archivos: ARCHIVOS, retirada: true, fetch }),
+      await comprobar({ base: BASE, indice: INDICE, archivos: assetsDe(INDICE), fetch }),
       [],
     );
   });
 
-  it('falla mientras / sigue sirviendo la versión retirada', async () => {
+  it('mientras / sirve aún la versión retirada (otra), falla', async () => {
+    const ANTERIOR =
+      '<!doctype html><script type="module" src="/assets/index-ANTERIOR.js"></script>';
     const fetch = borde(nueva);
     assert.deepEqual(
-      await comprobar({ base: BASE, indice: INDICE, archivos: ARCHIVOS, retirada: true, fetch }),
-      ['/ aún sirve la versión retirada'],
+      await comprobar({ base: BASE, indice: ANTERIOR, archivos: assetsDe(ANTERIOR), fetch }),
+      ['/ sirve otro index.html'],
     );
   });
 });
@@ -134,7 +145,7 @@ describe('esperar', () => {
         dormir,
         log: () => {},
       }),
-      /no sirve la versión publicada.*otro index\.html/,
+      /no sirve la versión esperada.*otro index\.html/,
     );
   });
 });
