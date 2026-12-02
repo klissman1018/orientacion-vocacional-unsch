@@ -58,6 +58,24 @@ function esErrorDeRedis(error: unknown): boolean {
   );
 }
 
+/** Prisma no alcanza PostgreSQL o la conexión se cerró (base dormida, reinicio o caída). */
+const CODIGOS_BASE_INALCANZABLE = new Set(['P1001', 'P1002', 'P1017']);
+/** Al conectar por primera vez, Prisma suele omitir `errorCode`: queda el texto de P1001. */
+const TEXTO_BASE_INALCANZABLE = "Can't reach database server";
+
+function esBaseInalcanzable(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return (
+      CODIGOS_BASE_INALCANZABLE.has(error.errorCode ?? '') ||
+      error.message.includes(TEXTO_BASE_INALCANZABLE)
+    );
+  }
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    CODIGOS_BASE_INALCANZABLE.has(error.code)
+  );
+}
+
 export function resolverProblema(error: unknown): ProblemaResuelto {
   if (error instanceof ProblemaException) {
     return {
@@ -95,7 +113,7 @@ export function resolverProblema(error: unknown): ProblemaResuelto {
     return { codigo, status, detail };
   }
 
-  if (esErrorDeRedis(error)) {
+  if (esErrorDeRedis(error) || esBaseInalcanzable(error)) {
     return {
       codigo: CodigoError.ServicioNoDisponible,
       status: 503,
@@ -132,7 +150,10 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         { err: seguro, requestId, code: resuelto.codigo },
         seguro instanceof Error ? seguro.stack : String(seguro),
       );
-      if (resuelto.codigo === CodigoError.ErrorInterno) reportarError(seguro, { requestId });
+      // La base inalcanzable responde 503, pero se sigue avisando como fallo.
+      if (resuelto.codigo === CodigoError.ErrorInterno || esBaseInalcanzable(error)) {
+        reportarError(seguro, { requestId });
+      }
     }
 
     if (res.headersSent) return;
