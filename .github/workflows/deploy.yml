@@ -56,7 +56,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ env.SHA }}
           fetch-depth: 0
@@ -98,7 +98,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -146,8 +146,8 @@ jobs:
     steps:
       # Las herramientas (railway.mjs, el humo, wrangler.jsonc) son las de la ejecución; el código
       # desplegado es la imagen y el bundle de `construir`.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -255,8 +255,8 @@ jobs:
       CABECERA_HUMO: ${{ secrets.CABECERA_HUMO }}
       IMAGEN_DIGEST: ${{ needs.construir.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -279,6 +279,8 @@ jobs:
           for par in "api=$api" "worker=$worker" "web=$web"; do
             [[ -n "${par#*=}" ]] || { echo "::error::Sin versión vigente de ${par%%=*}: no se podría revertir."; exit 1; }
           done
+          # El index.html que sirve producción ahora: tras un rollback, se espera volver a verlo.
+          curl -fsS --retry 3 --retry-all-errors -H 'Cache-Control: no-cache'             https://impulsov.com/ -o "$RUNNER_TEMP/index-previo.html"
           { echo "api=$api"; echo "worker=$worker"; echo "web=$web"; } >> "$GITHUB_OUTPUT"
           echo "Vigentes: api $api · worker $worker · frontend $web"
 
@@ -336,8 +338,9 @@ jobs:
           if [[ "$REVERTIR_RESTO" == "true" ]]; then
             node infra/railway/railway.mjs revertir worker "$WORKER_PREVIO" || estado=1
             (cd frontend && npx wrangler rollback "$WEB_PREVIA" --env="" -y --message "revertir ${SHA:0:12}") || estado=1
-            # Que el borde deje de servir el bundle retirado antes de volver a comprobar.
-            node infra/cloudflare/esperar-frontend.mjs https://impulsov.com frontend/dist --retirada || estado=1
+            # Que el borde sirva el frontend restaurado (el index.html de antes de desplegar y sus
+            # archivos) antes de volver a comprobar. Si el bundle es el mismo, ya coincide.
+            node infra/cloudflare/esperar-frontend.mjs https://impulsov.com --indice "$RUNNER_TEMP/index-previo.html" || estado=1
           fi
           exit "$estado"
 
