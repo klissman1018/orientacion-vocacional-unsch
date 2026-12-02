@@ -374,7 +374,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
 
 - **API** (`http_request_cache_settings`):
   1. `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes")`:
-     - solo si la petición **no** trae `Authorization`: `and not any(http.request.headers.names[*] eq "authorization")` (FR-025). Si ese campo no está disponible en el plan gratuito, se usa `len(http.request.headers["authorization"]) eq 0`; se comprueba al aplicar;
+     - solo si la petición **no** trae `Authorization`: `and not any(lower(http.request.headers.names[*])[*] eq "authorization")` (FR-025). Si ese campo no está disponible en el plan gratuito, se usa `len(http.request.headers["authorization"]) eq 0`; se comprueba al aplicar;
      - **elegible para caché**;
      - TTL en el borde y en el navegador: "respetar el origen";
      - la clave incluye la consulta (paginación).

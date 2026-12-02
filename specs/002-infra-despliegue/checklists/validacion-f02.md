@@ -45,6 +45,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 14 | `workflow_dispatch`, `main` (`67e60db`), sin la variable | `promovida` | 4 min 17 s | Fila 6, retirada: *Success*, `avisar` no se ejecutó |
 | 15 | `workflow_dispatch`, `main` (`67e60db`) | `promovida` | 4 min 51 s | Fila 8, restauración tras la reversión manual: *Success* |
 | 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
+| 17 | merge `b80c27f` (PR #17) | `promovida` | 4 min 12 s | Construir 37 s, staging 1 min 53 s, producción 1 min 29 s. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `b80c27f…`; `/health` de las dos API en `ok` |
 
 ---
 

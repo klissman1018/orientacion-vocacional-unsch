@@ -1,5 +1,5 @@
 {
-  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. La caché se añade en T056 y el WAF y el límite de peticiones en T065.",
+  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. El WAF y el límite de peticiones se añaden en T065.",
   "zona": "impulsov.com",
   "ajustes": {
     "ssl": "strict",
@@ -120,6 +120,37 @@
             "X-Robots-Tag": { "operation": "set", "value": "noindex" }
           }
         }
+      },
+      {
+        "ref": "assets-html-sin-cache",
+        "description": "Un archivo de /assets/ que no existe llega como index.html: no se guarda",
+        "expression": "http.host in {\"impulsov.com\" \"staging.impulsov.com\"} and starts_with(http.request.uri.path, \"/assets/\") and any(http.response.headers[\"content-type\"][*] contains \"text/html\")",
+        "action": "rewrite",
+        "action_parameters": {
+          "headers": {
+            "Cache-Control": { "operation": "set", "value": "no-store" }
+          }
+        }
+      }
+    ],
+    "http_request_cache_settings": [
+      {
+        "ref": "cache-publico-api",
+        "description": "Catálogo y documentos legales en la caché del borde, sin Authorization (FR-025)",
+        "expression": "http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and http.request.method eq \"GET\" and (starts_with(http.request.uri.path, \"/api/v1/carreras/opciones\") or http.request.uri.path eq \"/api/v1/documentos-legales/vigentes\") and not any(lower(http.request.headers.names[*])[*] eq \"authorization\")",
+        "action": "set_cache_settings",
+        "action_parameters": {
+          "cache": true,
+          "edge_ttl": { "mode": "respect_origin" },
+          "browser_ttl": { "mode": "respect_origin" }
+        }
+      },
+      {
+        "ref": "sin-cache-api",
+        "description": "El resto de la API nunca se guarda en la caché del borde",
+        "expression": "http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and not (http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and http.request.method eq \"GET\" and (starts_with(http.request.uri.path, \"/api/v1/carreras/opciones\") or http.request.uri.path eq \"/api/v1/documentos-legales/vigentes\") and not any(lower(http.request.headers.names[*])[*] eq \"authorization\"))",
+        "action": "set_cache_settings",
+        "action_parameters": { "cache": false }
       }
     ]
   }

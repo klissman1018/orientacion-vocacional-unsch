@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { obtenerOpcionesCarreras } from '../../features/catalogo/api';
+import { obtenerVigentes } from '../../features/legal/api';
 import { api, BASE_API, escuchar, RUTA_REFRESH } from './apiClient';
 import { ErrorApi } from './problema';
 import type { SesionDto } from './tipos';
@@ -177,6 +179,31 @@ describe('apiClient', () => {
     fetchMock.mockResolvedValue(json({}));
     await api('/carreras/opciones', { autenticar: false });
     expect(autorizacion(fetchMock.mock.calls[0])).toBeUndefined();
+  });
+
+  // F02, T052: con `Authorization`, el borde no usa su caché (contracts/borde-cloudflare.md §6).
+  describe('con sesión iniciada', () => {
+    it.each([
+      [
+        'el catálogo',
+        '/carreras/opciones',
+        obtenerOpcionesCarreras,
+        { items: [], pagina: 1, tamano: 100, total: 0 },
+      ],
+      ['los documentos legales', '/documentos-legales/vigentes', obtenerVigentes, {}],
+    ])('%s se piden sin Authorization', async (_titulo, ruta, pedir, cuerpo) => {
+      fetchMock.mockResolvedValue(json(cuerpo));
+      await pedir();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(fetchMock.mock.calls[0][0]).toContain(ruta);
+      expect(autorizacion(fetchMock.mock.calls[0])).toBeUndefined();
+    });
+
+    it.each(['/auth/sesion', '/perfil'])('%s sí lleva Authorization', async (ruta) => {
+      fetchMock.mockResolvedValue(json({}));
+      await api(ruta);
+      expect(autorizacion(fetchMock.mock.calls[0])).toBe(`Bearer ${TOKEN_VENCIDO}`);
+    });
   });
 
   it('204 devuelve undefined', async () => {
