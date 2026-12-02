@@ -59,7 +59,7 @@ No hay registros de más de un nivel de subdominio.
 
 | ref | Expresión | Acción |
 |---|---|---|
-| `cache-publico-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes") and not any(http.request.headers.names[*] eq "authorization")` | `cache: true`; `edge_ttl.mode = respect_origin`; `browser_ttl.mode = respect_origin` |
+| `cache-publico-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.method eq "GET" and (starts_with(http.request.uri.path, "/api/v1/carreras/opciones") or http.request.uri.path eq "/api/v1/documentos-legales/vigentes") and not any(lower(http.request.headers.names[*])[*] eq "authorization")` | `cache: true`; `edge_ttl.mode = respect_origin`; `browser_ttl.mode = respect_origin` |
 | `sin-cache-api` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and not (<expresión anterior>)` | `cache: false` |
 
 Frontend (Workers, `frontend/public/_headers`):
@@ -72,6 +72,8 @@ Frontend (Workers, `frontend/public/_headers`):
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Content-Type-Options: nosniff
 ```
+`lower()` es necesario (T056, 2026-12-02): `http.request.headers.names` conserva las mayúsculas que envía el cliente con HTTP/1.1. Sin él, `Authorization` no se excluía (fila 12).
+
 La disponibilidad de `http.request.headers.names` en las reglas de caché del plan gratuito se comprueba al aplicar. Alternativa: `len(http.request.headers["authorization"]) eq 0`. Además, el frontend nunca envía `Authorization` a estas rutas.
 
 `index.html` conserva el valor por defecto de Workers (`public, max-age=0, must-revalidate`). La CSP exacta se valida con las E2E y el humo, y `style-src 'unsafe-inline'` se elimina si el build no lo necesita.
