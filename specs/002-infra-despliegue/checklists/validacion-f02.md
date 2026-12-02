@@ -46,6 +46,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 15 | `workflow_dispatch`, `main` (`67e60db`) | `promovida` | 4 min 51 s | Fila 8, restauración tras la reversión manual: *Success* |
 | 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
 | 17 | merge `b80c27f` (PR #17) | `promovida` | 4 min 12 s | Construir 37 s, staging 1 min 53 s, producción 1 min 29 s. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `b80c27f…`; `/health` de las dos API en `ok` |
+| 18 | merge `a98da64` (PR #18) | `promovida` | 4 min 6 s | Construir 49 s, staging 1 min 28 s, producción 1 min 29 s |
 
 ---
 
@@ -79,6 +80,17 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ✅ | 2026-11-30, dueño: sin sesión ni franja; la franja en staging se vio en T031 |
 
 ---
+
+## §4 · Caché del borde (T056, SC-004)
+
+2026-12-02. Reglas aplicadas por el dueño; `--verificar` final: "La zona coincide con borde.json". La primera aplicación no excluía `Authorization` con mayúscula (fila 12); se corrigió con `lower()` y se volvió a aplicar.
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `borde-f02.mjs`, producción | ✅ | Tras el despliegue #18, dueño y agente: "Todo en verde" (filas 1, 2, 3, 4, 5, 6, 8 y 12) |
+| `borde-f02.mjs`, staging | ✅ | Tras el despliegue #18, dueño y agente: "Todo en verde" (filas 1, 3, 4, 5, 6, 8 y 12) |
+
+**Observación**: antes del despliegue #18, staging respondió una vez 503 en `/health` y otra 500 en el catálogo; después, 200. Causa probable, sin confirmar en los logs: PostgreSQL dormido.
 
 ## §6 · Staging que duerme (T035, FR-018a)
 
