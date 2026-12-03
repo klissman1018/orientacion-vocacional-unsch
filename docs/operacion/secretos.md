@@ -66,7 +66,7 @@ Inventario de todos los secretos de Ruta Wari, cómo se rotan y qué hacer si un
 
 | Secreto | Dónde vive | Permisos | Creado | Caduca |
 |---|---|---|---|---|
-| `CLOUDFLARE_BORDE_TOKEN` | GitHub Environment `infra` | Zona `impulsov.com`: *Zone Settings*, *Zone WAF*, *Cache Rules*, *Transform Rules*, *Single Redirect* y *DNS* (edición) | 2026-11-30 (T024; renovado en T030, T041 y T056, 2026-12-02) | **Por confirmar** tras la renovación de T056 |
+| `CLOUDFLARE_BORDE_TOKEN` | GitHub Environment `infra` | Zona `impulsov.com`: *Zone Settings*, *Zone WAF*, *Cache Rules*, *Transform Rules*, *Single Redirect* y *DNS* (edición) | 2026-11-30 (T024; renovado en T030, T041 y T056, 2026-12-02) | **2027-11-30** |
 | `CLOUDFLARE_LECTURA_TOKEN` | GitHub Environment `infra` | Los mismos, en solo lectura | 2026-11-30 (T024; renovado en T030) | **2027-11-30** |
 | `CLOUDFLARE_API_TOKEN` (staging) | GitHub Environment `staging` | Cuenta: *Workers Scripts* (edición). Zona `impulsov.com`: *Workers Routes* (edición), *Zone* (lectura) y *DNS* (edición) | 2026-11-30 (T024) | **2027-11-30** |
 | `CLOUDFLARE_API_TOKEN` (production) | GitHub Environment `production` | Los mismos que el de staging, con un token distinto | 2026-11-30 (T024; renovado en T031) | **2027-11-30** |

@@ -46,6 +46,7 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 15 | `workflow_dispatch`, `main` (`67e60db`) | `promovida` | 4 min 51 s | Fila 8, restauración tras la reversión manual: *Success* |
 | 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
 | 17 | merge `b80c27f` (PR #17) | `promovida` | 4 min 12 s | Construir 37 s, staging 1 min 53 s, producción 1 min 29 s. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `b80c27f…`; `/health` de las dos API en `ok` |
+| 18 | merge `a98da64` (PR #18) | `promovida` | 4 min 6 s | Construir 49 s, staging 1 min 28 s, producción 1 min 29 s |
 
 ---
 
@@ -79,6 +80,35 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | 3 | `https://impulsov.com`: sin sesión y **sin** la franja "Entorno de pruebas" (en staging sí aparece) | ✅ | 2026-11-30, dueño: sin sesión ni franja; la franja en staging se vio en T031 |
 
 ---
+
+## §4 · Caché del borde (T056, SC-004)
+
+2026-12-02. Reglas aplicadas por el dueño; `--verificar` final: "La zona coincide con borde.json". La primera aplicación no excluía `Authorization` con mayúscula (fila 12); se corrigió con `lower()` y se volvió a aplicar.
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| `borde-f02.mjs`, producción | ✅ | Tras el despliegue #18, dueño y agente: "Todo en verde" (filas 1, 2, 3, 4, 5, 6, 8 y 12) |
+| `borde-f02.mjs`, staging | ✅ | Tras el despliegue #18, dueño y agente: "Todo en verde" (filas 1, 3, 4, 5, 6, 8 y 12) |
+
+**Observación**: antes del despliegue #18, staging respondió una vez 503 en `/health` y otra 500 en el catálogo; después, 200. Causa probable, sin confirmar en los logs: PostgreSQL dormido.
+
+## §5 · Escalabilidad y disponibilidad (T059, SC-009)
+
+**Estado (2026-12-02)**: *Redeploy* ✅; la pérdida de una sola réplica, ⏳ (se probará en staging con 2 réplicas, decisión del dueño).
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| *Redeploy* de `api` en producción (2 réplicas, US East) con `humo.js` `MODO=lectura` `DURACION=5m` | ✅ | Dueño. *Redeploy* a las 18:45, *Active* a las 18:47. `checks` 100.00 % (1260/1260); `health 200`, `database up`, `redis up`, catálogo y legales, todos ✓. `http_req_failed` 0.00 % (0 de 630). `http_req_duration`: media 143 ms, mediana 72.66 ms, p(95) 276.66 ms, máximo 1.68 s. 210 iteraciones completas, 0 interrumpidas. La sesión del dueño siguió abierta al recargar; 2 réplicas activas al final |
+| Pérdida de una sola réplica (SC-009) | ⏳ | Pendiente en staging |
+
+**Desviación (2026-12-02, dueño)**: el panel de Railway no permite reiniciar una sola réplica; el menú del despliegue activo de `api` (producción, 2 réplicas) solo tiene *View logs*, *Restart*, *Redeploy* y *Remove*. Se usó *Redeploy* con `humo.js` en bucle.
+
+- *Restart*: la documentación de Railway no dice si reinicia las réplicas a la vez o de forma escalonada. Descartado.
+- *Redeploy*: según la documentación, la versión anterior se retira con una breve superposición. Por defecto tiene 0 s para terminar las peticiones en curso.
+- **Límite**: *Redeploy* comprueba que reemplazar las réplicas no corta el servicio, no que se pierda una sola, que es lo que pide SC-009. Esa parte queda **pendiente**. La documentación dice que, si una réplica falla, solo se reinicia esa y las demás siguen atendiendo.
+- La medida es `health 200`, que siempre llega a la API; el catálogo y los documentos legales salen casi siempre de la caché.
+
+Fuentes: `docs.railway.com/reference/deployments` y `docs.railway.com/guides/restart-policy`.
 
 ## §6 · Staging que duerme (T035, FR-018a)
 
