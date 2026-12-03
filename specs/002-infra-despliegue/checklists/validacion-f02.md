@@ -47,6 +47,8 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
 | 17 | merge `b80c27f` (PR #17) | `promovida` | 4 min 12 s | Construir 37 s, staging 1 min 53 s, producción 1 min 29 s. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `b80c27f…`; `/health` de las dos API en `ok` |
 | 18 | merge `a98da64` (PR #18) | `promovida` | 4 min 6 s | Construir 49 s, staging 1 min 28 s, producción 1 min 29 s |
+| 19 | merge `c0abe65` (PR #19) | `promovida` | 4 min 14 s | Construir 57 s, staging 1 min 32 s, producción 1 min 29 s |
+| 20 | merge `c7b393d` (PR #20, respuesta 503) | `promovida` | 4 min 58 s | Construir 1 min 53 s, staging 1 min 10 s, producción 1 min 31 s. Después (agente, `curl`): `/health` de las dos API en `ok` |
 
 ---
 
@@ -94,7 +96,7 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 
-**Estado (2026-12-02)**: *Redeploy* ✅; la pérdida de una sola réplica, ⏳ (se probará en staging con 2 réplicas, decisión del dueño).
+**Estado (2026-12-02)**: *Redeploy* ✅; la pérdida de una sola réplica, ⏳ (se probará en staging con 2 réplicas, decisión del dueño; aplazada al 2026-12-03, pasos A–E abajo).
 
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
@@ -109,6 +111,52 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 - La medida es `health 200`, que siempre llega a la API; el catálogo y los documentos legales salen casi siempre de la caché.
 
 Fuentes: `docs.railway.com/reference/deployments` y `docs.railway.com/guides/restart-policy`.
+
+### Pasos pendientes: apagar una sola réplica en staging
+
+Antes de empezar: sin despliegues en curso ni fusiones durante la prueba, Docker Desktop abierto, `railway whoami` correcto (si no, `railway login`) y sin `RAILWAY_TOKEN` en la ventana.
+
+**A. Prepara staging**
+
+1. En GitHub, ejecuta *Despertar staging* y espera el verde.
+2. En Railway, *staging → api → Settings*: sube las réplicas de 1 a **2**, aplica el cambio y espera a ver 2 activas.
+3. Entra a `https://staging.impulsov.com` con una cuenta de prueba.
+
+**B. Comprueba la copia**
+
+```powershell
+cd E:\orientacion-vocacional-unsch
+railway ssh --service api --environment staging -- cat /proc/1/cmdline
+```
+
+Debe aparecer `node` y `dist/main.js` (pueden salir pegados). **Si sale otra cosa, detente.**
+
+**C. Inicia k6 en otra ventana**
+
+```powershell
+cd E:\orientacion-vocacional-unsch
+docker run --rm -v "${PWD}/tests/k6:/scripts:ro" grafana/k6:1.3.0 run /scripts/humo.js -e BASE_API=https://api-staging.impulsov.com -e MODO=lectura -e DURACION=5m
+```
+
+**D. A los 60 segundos, apaga una copia.** Revisa que diga `staging` y ejecútalo **una sola vez**:
+
+```powershell
+railway ssh --service api --environment staging -- kill -TERM 1
+```
+
+Es normal que la conexión se corte. Anota la hora y cuántas copias muestra Railway. Recarga varias veces la web de staging: la sesión debe seguir abierta. Espera a que termine k6.
+
+En la prueba local, la API se apagó con código 0; con ese código, Railway no debería volver a encenderla sola (sin comprobar).
+
+**E. Deja todo como estaba** (también si la prueba se interrumpe)
+
+1. Vuelve a **1** réplica y aplica el cambio.
+2. Si la API no queda activa, pulsa *Redeploy* en *staging → api*.
+3. Comprueba que `https://api-staging.impulsov.com/health` responda 200.
+
+**Pasa si** `checks` y `health 200` llegan al 99 % o más y la sesión sigue abierta. k6 puede marcar error aunque pase del 99 %, porque exige 100 %.
+
+**Registrar**: salida de B, resumen de k6, hora de D, copias que mostró Railway, si la sesión siguió abierta y si staging volvió a 1 réplica.
 
 ## §6 · Staging que duerme (T035, FR-018a)
 
