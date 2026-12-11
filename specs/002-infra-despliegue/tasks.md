@@ -380,7 +380,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
   Ampliar `backend/test/registro.e2e-spec.ts`: la petición 61 de la misma IP en un minuto devuelve 429 y la 60 no (con `LIMITE_REGISTRO_IP_MIN` por defecto).
 
-  *(2026-12-11: escritas; 3 unitarias y la e2e fallan hasta T063: el límite sigue fijo en 10. `crearLimitadores(config)` recibe la configuración.)*
+  *(2026-12-11: escritas en rojo (límite fijo en 10); en verde desde T063. `crearLimitadores(config)` recibe la configuración.)*
 
 ### Implementation for User Story 4
 

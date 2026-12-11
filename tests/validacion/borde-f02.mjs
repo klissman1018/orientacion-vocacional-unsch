@@ -119,7 +119,8 @@ const SSL_PAUSA_ALTA_MS = 1_500; // `newAssessmentCoolOff` de /info es 1 s
 
 /**
  * Califica un host en SSL Labs: pide un análisis nuevo y consulta hasta `READY`. Devuelve
- * `null` si todos los endpoints (cada IP de Cloudflare) tienen `A` o `A+`, o el motivo.
+ * `{ motivo, notas }`: `motivo` es `null` si todos los endpoints (cada IP de Cloudflare) tienen
+ * `A` o `A+`; `notas`, las calificaciones distintas que dio SSL Labs.
  */
 export async function calificarSsl(host, { fetch, dormir, ahora }) {
   const consultar = async (nuevo) => {
@@ -137,17 +138,25 @@ export async function calificarSsl(host, { fetch, dormir, ahora }) {
   let informe = await consultar(true);
   let iniciado = informe.status !== 'OCUPADO';
   while (informe.status !== 'READY' && informe.status !== 'ERROR') {
-    if (ahora() - inicio > SSL_MAXIMO_MS) return `sin resultado tras ${SSL_MAXIMO_MS / 60_000} min`;
+    if (ahora() - inicio > SSL_MAXIMO_MS) {
+      return { motivo: `sin resultado tras ${SSL_MAXIMO_MS / 60_000} min`, notas: [] };
+    }
     await dormir(SSL_ESPERA_MS);
     // Si SSL Labs no aceptó el análisis nuevo, se vuelve a pedir; si ya empezó, solo se consulta.
     informe = await consultar(!iniciado);
     if (informe.status !== 'OCUPADO') iniciado = true;
   }
-  if (informe.status === 'ERROR') return `SSL Labs: ${informe.statusMessage ?? 'error'}`;
+  if (informe.status === 'ERROR') {
+    return { motivo: `SSL Labs: ${informe.statusMessage ?? 'error'}`, notas: [] };
+  }
   const notas = (informe.endpoints ?? []).map((e) => e.grade ?? e.statusMessage ?? '?');
-  if (notas.length === 0) return 'SSL Labs no devolvió endpoints';
+  const distintas = [...new Set(notas)];
+  if (notas.length === 0) return { motivo: 'SSL Labs no devolvió endpoints', notas: [] };
   const malas = notas.filter((n) => n !== 'A' && n !== 'A+');
-  return malas.length === 0 ? null : `calificaciones ${[...new Set(notas)].join(', ')}`;
+  return {
+    motivo: malas.length === 0 ? null : `calificaciones ${distintas.join(', ')}`,
+    notas: distintas,
+  };
 }
 
 /**
@@ -317,8 +326,11 @@ export const FILAS = [
       for (const host of HOSTS_SSL) {
         pendientes.push(
           calificarSsl(host, { fetch, dormir, ahora }).then(
-            (motivo) => {
-              log(`   ${motivo ? '✗' : '✓'} ${host}${motivo ? ` — ${motivo}` : ': A o A+'}`);
+            ({ motivo, notas }) => {
+              const detalle =
+                motivo ??
+                `${notas.join(', ')} (${notas.length > 1 ? 'según la IP' : 'todas las IP'})`;
+              log(`   ${motivo ? '✗' : '✓'} ${host}: ${detalle}`);
               if (motivo) motivos.push(`${host}: ${motivo}`);
             },
             (error) => motivos.push(`${host}: ${error instanceof Error ? error.message : error}`),
