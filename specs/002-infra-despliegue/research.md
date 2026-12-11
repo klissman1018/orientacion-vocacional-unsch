@@ -250,6 +250,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
     - HSTS con `max-age=31536000` e `includeSubDomains`, sin `preload` por ahora (se evalúa tras 3 meses estables).
   - **Compresión**: Brotli/Zstandard, activada por defecto.
   - **Redirección** (*Single Redirect*): `www.impulsov.com/*` → `https://impulsov.com/${path}`, 301, conservando la consulta.
+  - **Nada inyectado por Cloudflare en el HTML** (2026-12-11): *Web Analytics* con configuración automática (RUM) queda **desactivado**. Inyectaba `https://static.cloudflareinsights.com/beacon.min.js` en las páginas de los dos hosts, y la CSP `script-src 'self'` (T066) lo bloqueaba: el humo de staging falló en el despliegue #22. No se permite su dominio en la CSP porque esa analítica no está en el diseño ni en la política de privacidad (medía a visitantes, que pueden ser menores). Lo mismo vale para *Rocket Loader*, *Email Obfuscation*, *Zaraz* u otras inyecciones del panel. La fila 13 de `borde-f02.mjs` (también en `verificar-borde.yml`) falla si aparece un script ajeno.
   - **WAF**:
     - el *Cloudflare Free Managed Ruleset*, activo por defecto en el plan gratuito;
     - reglas personalizadas (el plan gratuito permite 5):

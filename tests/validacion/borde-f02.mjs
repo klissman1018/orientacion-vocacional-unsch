@@ -9,7 +9,8 @@
  *   … --ssllabs          fila 11: calificación de SSL Labs de los 4 hosts (tarda unos minutos)
  *   … --solo-lectura     garantiza que no se escribe nada: rechaza --incluir-limite (verificar-borde.yml)
  *
- * Filas: 1, 2, 3 y 8 (T032); 4, 5, 6 y 12 (caché, T053); 7, 9, 10 y 11 (endurecimiento, T060).
+ * Filas: 1, 2, 3 y 8 (T032); 4, 5, 6 y 12 (caché, T053); 7, 9, 10 y 11 (endurecimiento, T060);
+ * 13 (sin scripts inyectados por el borde, 2026-12-11).
  * Imprime una línea ✓/✗ por fila y sale con 1 si alguna falla.
  */
 import { readFileSync } from 'node:fs';
@@ -167,6 +168,37 @@ export async function calificarSsl(host, { fetch, dormir, ahora }) {
   };
 }
 
+/** Cabeceras de un navegador móvil: Cloudflare solo inyecta scripts en el HTML de navegadores. */
+const NAVEGADOR = {
+  Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  'User-Agent':
+    'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36',
+};
+
+const TIPOS_DE_DATOS = /^(application\/(ld\+)?json|importmap)$/i;
+
+/**
+ * Scripts del HTML que la CSP `script-src 'self'` bloquearía: los de otro origen (por URL) y los
+ * scripts en línea (`'script en línea'`). Los bloques de datos (JSON) no cuentan.
+ */
+export function scriptsAjenos(html, origen) {
+  const ajenos = [];
+  for (const [, atributos, contenido] of html.matchAll(
+    /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi,
+  )) {
+    const tipo = /\btype\s*=\s*["']?([^"'\s>]+)/i.exec(atributos)?.[1] ?? '';
+    if (TIPOS_DE_DATOS.test(tipo)) continue;
+    const src = /\bsrc\s*=\s*["']?([^"'\s>]+)/i.exec(atributos)?.[1];
+    if (!src) {
+      if (contenido.trim()) ajenos.push('script en línea');
+      continue;
+    }
+    const url = new URL(src, origen);
+    if (url.origin !== new URL(origen).origin) ajenos.push(url.href);
+  }
+  return ajenos;
+}
+
 /**
  * Filas del contrato. Cada una indica en qué entornos aplica, si solo corre con una opción
  * (`opcion`), y devuelve `null` si pasa o el motivo del fallo.
@@ -288,6 +320,26 @@ export const FILAS = [
           : `x-robots-tag "${robots}", se esperaba "noindex, nofollow"`;
       }
       return robots.includes('noindex') ? `producción tiene x-robots-tag "${robots}"` : null;
+    },
+  },
+  {
+    fila: 13,
+    titulo: 'el HTML que recibe un navegador no trae scripts ajenos (la CSP los bloquearía)',
+    entornos: ['produccion', 'staging'],
+    async probar({ host, fetch }) {
+      // 2026-12-11: Cloudflare Web Analytics inyectaba su beacon y rompió el humo bajo la CSP.
+      for (const ruta of ['/', '/ingresar']) {
+        const respuesta = await fetch(`https://${host}${ruta}`, {
+          method: 'GET',
+          redirect: 'manual',
+          headers: NAVEGADOR,
+        });
+        const html = await respuesta.text();
+        if (respuesta.status !== 200) return `${ruta}: se esperaba 200 y llegó ${respuesta.status}`;
+        const ajenos = scriptsAjenos(html, `https://${host}`);
+        if (ajenos.length > 0) return `${ruta}: ${ajenos.join(', ')}`;
+      }
+      return null;
     },
   },
   {
