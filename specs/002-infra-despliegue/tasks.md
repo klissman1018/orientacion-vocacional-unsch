@@ -403,7 +403,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
   *(2026-12-11: T061 15/15 en verde. Contra los orígenes reales, los dos certificados son válidos y les quedan 78 días. `borde-f02.mjs --solo-lectura` rechaza `--incluir-limite`. El workflow solo se puede lanzar cuando esté en `main`.)*
 - [x] T068 [US4] Escribir en `docs/operacion/runbook.md` la sección "Certificado de origen (526)": la nube gris para reemitir y la *Configuration Rule* temporal a *Full* solo para el host afectado, registrada como incidente (R-11). *(2026-12-11: sección 7 del runbook. La nube gris queda como último recurso porque corta la API: sin el borde no llega `X-Origen-Borde`.)*
-- [ ] T069 [US4] Validar [quickstart.md](./quickstart.md) §4 (filas 7, 9, 10 y 11). Guardar en `checklists/validacion-f02.md` la calificación de SSL Labs de los cuatro hosts de los dos entornos (SC-005) y la prueba de un aula simulada: 40 registros desde una IP en 1 min contra staging → 0 respuestas 429.
+- [ ] T069 [US4] Validar [quickstart.md](./quickstart.md) §4 (filas 7, 9, 10 y 11). Guardar en `checklists/validacion-f02.md` la calificación de SSL Labs de los cuatro hosts de los dos entornos (SC-005) y la prueba de un aula simulada: 40 registros desde una IP en 1 min contra staging → 0 respuestas 429. *(2026-12-11: filas 7, 9 y 10 ✅; SSL Labs A+ en los cuatro hosts. **Abierta**: el aula simulada se repite tras el merge, cuando staging tenga T063; el primer intento lo frenó el límite de 10/min de la API desplegada. Las cuentas `aula-*@prueba.local` de staging se limpian en T098: decisión del dueño, sin saltarse la protección de `NODE_ENV=production`.)*
 
 **Checkpoint**: borde endurecido y verificado cada semana.
 
@@ -542,7 +542,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 8
 
-- [ ] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097.
+- [ ] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, 2026-12-11: borrar en staging las cuentas `aula-*@prueba.local` del aula simulada.)*
 - [ ] T099 [P] [US8] Ajustar `tests/k6/auth.js`: cabecera opcional `x-prueba-carga` desde `CABECERA_CARGA`. Crear `tests/k6/catalogo.js` (catálogo y documentos legales con y sin `Cache-Control: no-cache`, p95 por escenario).
 - [ ] T100 [US8] Crear `.github/workflows/carga.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - entradas `max_vus`, `rampa`, `meseta` y `bajada`;

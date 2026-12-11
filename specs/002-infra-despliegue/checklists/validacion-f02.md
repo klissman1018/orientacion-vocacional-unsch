@@ -111,7 +111,7 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | T069 · filas 9 y 10 | ✅ | Dueño, 2026-12-11: en verde en producción y staging (ver arriba) |
 | T069 · aula simulada, primer intento | ❌ | Agente, 2026-12-11, con staging despierto: "40 registros en 49.5 s · 201: 10, 429 demasiadas_peticiones: 30". Las 429 son de la API (`demasiadas_peticiones`), no del borde (`limite_borde`): staging ejecuta el código de `main`, con el límite fijo de 10 por minuto. T063 (60 por minuto) llega con el despliegue de la fase 7: **el aula se repite después**. Quedaron 10 cuentas `aula-*@prueba.local` en staging: `limpiar-usuarios-prueba` se niega a correr con `NODE_ENV=production`, que también usa staging |
 | T069 · fila 11 (SSL Labs, SC-005) | ✅ | Agente, 2026-12-11, `borde-f02.mjs --ssllabs` (con todas las filas de producción en verde): **A+** en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`, en todas las IP de cada host |
-| T069 · aula simulada tras el despliegue | ⏳ | Repetir `aula-simulada.mjs --confirmar` cuando staging tenga T063 |
+| T069 · aula simulada tras el despliegue | ⏳ | Repetir `aula-simulada.mjs --confirmar` tras el merge, cuando staging tenga T063. Las cuentas `aula-*@prueba.local` se limpian en T098 (decisión del dueño, 2026-12-11: no se salta la protección de `NODE_ENV=production`) |
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 
