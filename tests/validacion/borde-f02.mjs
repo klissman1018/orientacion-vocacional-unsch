@@ -103,12 +103,15 @@ const codigoDe = (cuerpo) => {
   }
 };
 
-const RAFAGA_LOGIN = 60;
+// El contador del borde se actualiza con un retraso de "unos segundos" (documentación de
+// Cloudflare). Con 60 peticiones en 7,5 s (2026-12-11), las 10 por encima del umbral de 50
+// llegaron antes de que actuara. Ahora se envían tandas de 10 cada 0,8 s (≈ 12,5 por segundo):
+// el umbral se cruza hacia los 4 s y quedan unos 5 s de la ventana para que el borde actúe. Se
+// para en cuanto llega la primera 429 del borde, para no enviar más de lo necesario.
+const MAXIMO_LOGIN = 120;
 const LIMITE_RAFAGA_MS = 10_000;
-// El contador del borde tarda un poco en actuar: 60 peticiones simultáneas podrían terminar antes.
-// Se envían en tandas de 10 cada 1,5 s (unos 7,5 s en total, dentro de la ventana de 10 s).
 const TANDA_LOGIN = 10;
-const PAUSA_TANDA_MS = 1_500;
+const PAUSA_TANDA_MS = 800;
 
 /** Hosts que califica SSL Labs (SC-005), los mismos con cualquier `--base`. */
 export const HOSTS_SSL = [
@@ -289,16 +292,23 @@ export const FILAS = [
   },
   {
     fila: 9,
-    titulo: '/metrics y /api/docs los bloquea el borde (403 sin llegar a la API)',
+    titulo: 'el borde bloquea /metrics (y /api/docs en producción); staging conserva Swagger',
     entornos: ['produccion', 'staging'],
     async probar({ entorno, fetch }) {
-      for (const ruta of ['/metrics', '/api/docs']) {
+      const bloqueadas = entorno === 'produccion' ? ['/metrics', '/api/docs'] : ['/metrics'];
+      for (const ruta of bloqueadas) {
         const { respuesta } = await pedir(fetch, `https://${apiDe(entorno)}${ruta}`);
         if (respuesta.status !== 403) return `${ruta}: se esperaba 403 y llegó ${respuesta.status}`;
         // La API pone `x-request-id` en todas sus respuestas; el bloqueo del borde, no.
         if (respuesta.headers.has('x-request-id')) {
           return `${ruta}: el 403 lo dio la API, no el borde (falta la regla bloquear-internos)`;
         }
+      }
+      if (entorno === 'staging') {
+        // R-10: Swagger sigue disponible en staging (SWAGGER_HABILITADO=true).
+        const { respuesta } = await pedir(fetch, `https://${apiDe(entorno)}/api/docs`);
+        if (respuesta.status === 403) return '/api/docs de staging: lo bloquea el borde (403)';
+        if (respuesta.status >= 400) return `/api/docs de staging respondió ${respuesta.status}`;
       }
       return null;
     },
@@ -349,40 +359,45 @@ export const FILAS = [
   },
   {
     fila: 7,
-    titulo: `${RAFAGA_LOGIN} POST a /auth/login en menos de 10 s: alguna 429 del borde`,
+    titulo: `POST a /auth/login en tandas (máximo ${MAXIMO_LOGIN}, < 10 s): alguna 429 del borde`,
     entornos: ['staging'],
     opcion: 'incluir-limite',
     async probar({ entorno, fetch, ahora, dormir, log }) {
       const url = `https://${apiDe(entorno)}/api/v1/auth/login`;
       // Cuerpo vacío: la API lo rechaza en la validación (sin bcrypt ni cuentas reales). La regla
       // del borde cuenta por ruta, no por resultado.
-      const enviar = async () => {
+      const inicio = ahora();
+      let primera = null; // { n, ms }: la primera 429 del borde, por orden de envío
+      const enviar = async (n) => {
+        const enviada = ahora() - inicio;
         const respuesta = await fetch(url, {
           method: 'POST',
           redirect: 'manual',
           headers: { 'Content-Type': 'application/json' },
           body: '{}',
         });
-        return { status: respuesta.status, codigo: codigoDe(await respuesta.text()) };
+        const r = { n, status: respuesta.status, codigo: codigoDe(await respuesta.text()) };
+        if (r.status === 429 && r.codigo === 'limite_borde' && (!primera || n < primera.n)) {
+          primera = { n, ms: enviada };
+        }
+        return r;
       };
-      const inicio = ahora();
       const pendientes = [];
-      for (let enviadas = 0; enviadas < RAFAGA_LOGIN; enviadas += TANDA_LOGIN) {
-        if (enviadas > 0) await dormir(PAUSA_TANDA_MS);
-        pendientes.push(...Array.from({ length: TANDA_LOGIN }, enviar));
+      while (pendientes.length < MAXIMO_LOGIN && !primera) {
+        if (ahora() - inicio + PAUSA_TANDA_MS >= LIMITE_RAFAGA_MS) break;
+        if (pendientes.length > 0) await dormir(PAUSA_TANDA_MS);
+        if (primera) break;
+        const base = pendientes.length;
+        pendientes.push(...Array.from({ length: TANDA_LOGIN }, (_, i) => enviar(base + i + 1)));
       }
       const respuestas = await Promise.all(pendientes);
       const duracion = ahora() - inicio;
       const delBorde = respuestas.filter((r) => r.status === 429 && r.codigo === 'limite_borde');
       const deLaApi = respuestas.filter((r) => r.status === 429 && r.codigo !== 'limite_borde');
-      if (duracion >= LIMITE_RAFAGA_MS) {
-        return `la ráfaga tardó ${(duracion / 1000).toFixed(1)} s (debe ser < 10 s); repite la prueba`;
-      }
-      if (delBorde.length === 0) {
-        return `ninguna 429 del borde (code limite_borde) en ${RAFAGA_LOGIN}; 429 de la API: ${deLaApi.length}`;
-      }
+      const resumen = `${respuestas.length} enviadas en ${(duracion / 1000).toFixed(1)} s; 429 del borde: ${delBorde.length}; 429 de la API: ${deLaApi.length}`;
+      if (!primera) return `ninguna 429 del borde (code limite_borde): ${resumen}`;
       log(
-        `   ${delBorde.length} de ${RAFAGA_LOGIN} frenadas por el borde y ${deLaApi.length} por la API, en ${(duracion / 1000).toFixed(1)} s`,
+        `   primera 429 del borde: petición ${primera.n}, enviada a los ${(primera.ms / 1000).toFixed(1)} s · ${resumen}`,
       );
       return null;
     },

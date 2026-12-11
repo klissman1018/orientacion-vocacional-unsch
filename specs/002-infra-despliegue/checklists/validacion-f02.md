@@ -102,7 +102,11 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 |---|---|---|
 | T064 · Cloudflare (R-12): *Cloudflare Free Managed Ruleset* activo y *Bot Fight Mode* desactivado | ✅ | Dueño, 2026-12-11. `impulsov.com` → Seguridad → Configuración: "Conjunto de reglas administradas de Cloudflare" activado ("Siempre activo", plan gratuito). "Modo Bot Fight" desactivado. "Modo de Precursor" desactivado |
 | T064 · Railway: ningún dominio `*.up.railway.app` en `api` | ✅ | Dueño, 2026-12-11. Production: solo `api.impulsov.com` (puerto 3000, "Cloudflare proxy detected"). Staging: solo `api-staging.impulsov.com` (igual). Ningún `*.up.railway.app` |
-| T069 · filas 7, 9, 10 y 11 de [contracts/borde-cloudflare.md](../contracts/borde-cloudflare.md) §8 y SSL Labs | ⏳ | Pendiente: T060–T068 |
+| T065 · `borde.mjs aplicar` (`bloquear-internos` y `limite-auth`) | ✅ | Dueño, 2026-12-11. `--verificar` previo: solo esas dos reglas, con `actual null`. `aplicar`: "fase http_request_firewall_custom (1 reglas)" y "fase http_ratelimit (1 reglas)", sin errores; Cloudflare aceptó la respuesta 429 en JSON en el plan gratuito. `--verificar` final: "La zona coincide con borde.json" |
+| `borde-f02.mjs` tras T065 | ✅ | Dueño, 2026-12-11. Producción: filas 1, 2, 3, 4, 5, 6, 12, 8, 9 y 10 en verde. Staging: 1, 3, 4, 5, 6, 12, 8, 9 y 10 en verde |
+| Fila 7, primer intento (60 POST en tandas de 10 cada 1,5 s) | ❌ | Dueño, 2026-12-11: "ninguna 429 del borde (code limite_borde) en 60; 429 de la API: 40" (las 40 son el límite de login de la API, 20/min). Causa probable: según la documentación de Cloudflare, el contador se actualiza con un retraso de "hasta unos segundos" y la regla no está pensada para un número exacto de peticiones. Con 60 peticiones, las 10 por encima del umbral se enviaron a los 7,5 s, antes de que el borde actuara. La fila se rediseñó (tandas cada 0,8 s, hasta la primera 429 del borde, máximo 120) |
+| `/api/docs` de staging | ➖ | Dueño, 2026-12-11: `bloquear-internos` también lo cerraba, en contra de R-10 (solo `api.impulsov.com`) y de `SWAGGER_HABILITADO=true` en staging. El error estaba en el contrato §4; la regla se corrigió y hay que volver a aplicarla |
+| T069 · filas 7, 9, 10 y 11 de [contracts/borde-cloudflare.md](../contracts/borde-cloudflare.md) §8 y SSL Labs | ⏳ | SSL Labs (2026-12-11, agente): A o A+ en los cuatro hosts; falta la nota exacta. Pendiente: aplicar la regla corregida, fila 7 de nuevo y el aula simulada |
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 

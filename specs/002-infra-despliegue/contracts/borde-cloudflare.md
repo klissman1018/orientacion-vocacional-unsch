@@ -39,7 +39,7 @@ No hay registros de más de un nivel de subdominio.
 
 | ref | Expresión | Acción |
 |---|---|---|
-| `bloquear-internos` | `http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and (http.request.uri.path eq "/metrics" or starts_with(http.request.uri.path, "/api/docs"))` | `block` |
+| `bloquear-internos` | `(http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.uri.path eq "/metrics") or (http.host eq "api.impulsov.com" and starts_with(http.request.uri.path, "/api/docs"))` | `block` |
 | `prueba-carga` (temporal, solo la crea `carga.yml`) | `http.host eq "api-staging.impulsov.com" and any(http.request.headers["x-prueba-carga"][*] eq "${SECRETO_CARGA}")` (alternativa: `ip.src eq <runner>`) | `skip` → fase `http_ratelimit` |
 
 `borde.mjs --verificar` ignora la regla `prueba-carga`; si la encuentra fuera de una ejecución de `carga.yml`, la informa como diferencia. El *Cloudflare Free Managed Ruleset* queda activo con su configuración por defecto.
@@ -102,9 +102,9 @@ Cloudflare elimina la cabecera `X-Origen-Borde` que envíe un cliente, porque la
 | 4 | `https://impulsov.com/assets/<archivo>.js` | 200; `cache-control` contiene `immutable`. Un `/assets/` inexistente responde `no-store` |
 | 5 | `GET https://api.impulsov.com/api/v1/carreras/opciones` × 2 | La 2.ª con `cf-cache-status: HIT` |
 | 6 | `GET https://api.impulsov.com/api/v1/auth/sesion` (sin token) | 401, `cache-control: no-store`, sin `HIT` |
-| 7 | 60 × `POST https://api-staging.impulsov.com/api/v1/auth/login` en menos de 10 s desde una IP | Alguna 429 del borde (`code: limite_borde`) |
+| 7 | Tandas de 10 `POST https://api-staging.impulsov.com/api/v1/auth/login` cada 0,8 s desde una IP, hasta la primera 429 del borde (máximo 120, en menos de 10 s) | Alguna 429 del borde (`code: limite_borde`). El contador del borde tarda "unos segundos" en actualizarse (documentación de Cloudflare): con 60 peticiones, las 10 de margen sobre el umbral llegaban antes de que actuara (2026-12-11) |
 | 8 | `https://staging.impulsov.com/` | `x-robots-tag: noindex, nofollow` |
-| 9 | `https://api.impulsov.com/metrics` | 403 del borde |
+| 9 | `https://api.impulsov.com/metrics` y `/api/docs`; en staging, `/metrics` | 403 del borde. En staging, `/api/docs` llega a la API (Swagger, `SWAGGER_HABILITADO=true`; R-10) |
 | 10 | Petición directa al destino de Railway con `Host: api.impulsov.com` y sin `X-Origen-Borde` a `/api/v1/carreras/opciones` | 403 `origen_no_permitido`; `/health` → 200 |
 | 11 | SSL Labs (`api.ssllabs.com/api/v3/analyze`) sobre `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com` | Calificación `A` o `A+` en los cuatro (SC-005) |
 | 12 | `GET https://api.impulsov.com/api/v1/carreras/opciones` × 3 con `Authorization: Bearer x` | Ninguna con `cf-cache-status: HIT` (FR-025) |

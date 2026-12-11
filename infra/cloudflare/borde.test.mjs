@@ -520,7 +520,7 @@ describe('borde.json del repositorio', () => {
     assert.equal(resto.expression, `${hosts} and not (${publica.expression})`);
   });
 
-  it('bloquea /metrics y /api/docs de las dos APIs en el borde (§4, bloquear-internos)', () => {
+  it('bloquea /metrics de las dos APIs y /api/docs solo en producción (§4, bloquear-internos)', () => {
     const reglas = real.rulesets.http_request_firewall_custom;
     assert.deepEqual(
       reglas.map((r) => r.ref),
@@ -530,7 +530,7 @@ describe('borde.json del repositorio', () => {
     assert.equal(regla.action, 'block');
     assert.equal(
       regla.expression,
-      'http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and (http.request.uri.path eq "/metrics" or starts_with(http.request.uri.path, "/api/docs"))',
+      '(http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.uri.path eq "/metrics") or (http.host eq "api.impulsov.com" and starts_with(http.request.uri.path, "/api/docs"))',
     );
   });
 

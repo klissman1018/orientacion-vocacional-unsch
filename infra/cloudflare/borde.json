@@ -101,8 +101,8 @@
     "http_request_firewall_custom": [
       {
         "ref": "bloquear-internos",
-        "description": "Métricas y documentación de la API, nunca desde Internet (FR-024)",
-        "expression": "http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and (http.request.uri.path eq \"/metrics\" or starts_with(http.request.uri.path, \"/api/docs\"))",
+        "description": "Métricas de las dos APIs y documentación de la API de producción, nunca desde Internet (R-10; staging conserva Swagger)",
+        "expression": "(http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and http.request.uri.path eq \"/metrics\") or (http.host eq \"api.impulsov.com\" and starts_with(http.request.uri.path, \"/api/docs\"))",
         "action": "block"
       }
     ],
