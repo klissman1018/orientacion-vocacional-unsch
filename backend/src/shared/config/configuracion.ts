@@ -90,6 +90,14 @@ export class Configuracion {
   @Matches(/^[a-z0-9-]+$/, { message: 'IP_CLIENTE_CABECERA debe ser un nombre de cabecera' })
   IP_CLIENTE_CABECERA?: string;
 
+  // --- Límites de la API (F02, research R-12) ---
+  /** Registros por minuto por IP en `POST /auth/registro`: un aula detrás de una sola IP cabe. */
+  @Type(() => Number)
+  @IsInt({ message: 'LIMITE_REGISTRO_IP_MIN debe ser un entero' })
+  @Min(1, { message: 'LIMITE_REGISTRO_IP_MIN debe estar entre 1 y 1000' })
+  @Max(1000, { message: 'LIMITE_REGISTRO_IP_MIN debe estar entre 1 y 1000' })
+  LIMITE_REGISTRO_IP_MIN = 60;
+
   // --- Tokens y contraseñas ---
   @IsString({ message: 'JWT_SECRET es obligatorio' })
   @MinLength(32, { message: 'JWT_SECRET debe tener 32 caracteres o más' })
@@ -225,6 +233,7 @@ const CLAVES: readonly (keyof Configuracion)[] = [
   'TRUST_PROXY_HOPS',
   'ORIGEN_BORDE_SECRETO',
   'IP_CLIENTE_CABECERA',
+  'LIMITE_REGISTRO_IP_MIN',
   'JWT_SECRET',
   'JWT_ACCESS_TTL',
   'REFRESH_TTL_DIAS',

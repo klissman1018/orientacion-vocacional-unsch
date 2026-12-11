@@ -14,6 +14,7 @@ import { CacheHeadersInterceptor } from './shared/cache/cache-headers.intercepto
 import { CacheModule } from './shared/cache/cache.module';
 import { ColasModule } from './shared/colas/colas.module';
 import { ConfigModule } from './shared/config/config.module';
+import { Configuracion } from './shared/config/configuracion';
 import { GlobalExceptionFilter } from './shared/errores/global-exception.filter';
 import { crearLimitadores } from './shared/limites/limites';
 import { LoggerModule } from './shared/logger/logger.module';
@@ -37,9 +38,9 @@ import { TenantInterceptor } from './shared/tenant/tenant.interceptor';
     ColasModule,
     // Rate limiting compartido entre réplicas (research R-06).
     ThrottlerModule.forRootAsync({
-      inject: [RedisService],
-      useFactory: (redis: RedisService) => ({
-        throttlers: crearLimitadores(),
+      inject: [RedisService, Configuracion],
+      useFactory: (redis: RedisService, config: Configuracion) => ({
+        throttlers: crearLimitadores(config),
         storage: new ThrottlerStorageRedisService(redis.cliente),
       }),
     }),

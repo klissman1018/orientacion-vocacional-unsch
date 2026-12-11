@@ -384,7 +384,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 4
 
-- [ ] T063 [US4] Implementar `LIMITE_REGISTRO_IP_MIN` en `backend/src/shared/config/configuracion.ts` y usarlo en `crearLimitadores()` de `backend/src/shared/limites/limites.ts` (antes `registro: { limit: 10 }` fijo), hasta que pase T062.
+- [x] T063 [US4] Implementar `LIMITE_REGISTRO_IP_MIN` en `backend/src/shared/config/configuracion.ts` y usarlo en `crearLimitadores()` de `backend/src/shared/limites/limites.ts` (antes `registro: { limit: 10 }` fijo), hasta que pase T062. *(2026-12-11: unitarias 378/378 e integración 152/152 en verde; `crearLimitadores(config)` recibe `Configuracion` en `app.module.ts`.)*
   - Actualizar `.env.example`.
   - Actualizar `specs/001-auth-roles-consent/contracts/api-v1.md` (`POST /auth/registro` · throttle 60/min por IP, configurable con `LIMITE_REGISTRO_IP_MIN`).
   - Añadir en `specs/001-auth-roles-consent/research.md` (R-06) una nota con el cambio y su motivo (F02, R-12).
