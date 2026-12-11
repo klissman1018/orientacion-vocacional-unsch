@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import type { z } from 'zod';
+import type { z } from '../../shared/validacion/zod';
 import { useAuth } from '../../app/auth/contexto';
 import { mensajeDeError } from '../../shared/errores/mensajes';
 import { ErrorApi } from '../../shared/http/problema';

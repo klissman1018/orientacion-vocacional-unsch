@@ -271,6 +271,58 @@ describe('aplicar', () => {
   });
 });
 
+/** Plantilla con la regla de límite de peticiones (§5): lleva `ratelimit` además de la acción. */
+const CON_LIMITE = {
+  ...PLANTILLA,
+  rulesets: {
+    ...PLANTILLA.rulesets,
+    http_ratelimit: [
+      {
+        ref: 'limite-auth',
+        description: 'Límite de autenticación',
+        expression: 'http.request.uri.path in {"/api/v1/auth/login"}',
+        action: 'block',
+        action_parameters: {
+          response: { status_code: 429, content_type: 'application/json', content: '{}' },
+        },
+        ratelimit: {
+          characteristics: ['ip.src', 'cf.colo.id'],
+          period: 10,
+          requests_per_period: 50,
+          mitigation_timeout: 10,
+        },
+      },
+    ],
+  },
+};
+
+describe('límite de peticiones (T065)', () => {
+  it('aplicar envía el bloque ratelimit de la regla', async () => {
+    const cf = cloudflareSimulado();
+    const { ctx } = contexto(cf);
+    await aplicar(ctx, cargarConfiguracion(CON_LIMITE, ENV));
+    const put = cf.llamadas.find((l) => l.metodo === 'PUT' && l.ruta.includes('http_ratelimit'));
+    assert.deepEqual(
+      put.cuerpo.rules[0].ratelimit,
+      CON_LIMITE.rulesets.http_ratelimit[0].ratelimit,
+    );
+    assert.deepEqual(await verificar(ctx, cargarConfiguracion(CON_LIMITE, ENV)), []);
+  });
+
+  it('verificar detecta un ratelimit cambiado a mano en el panel', async () => {
+    const cf = cloudflareSimulado();
+    const { ctx } = contexto(cf);
+    await aplicar(ctx, cargarConfiguracion(CON_LIMITE, ENV));
+    cf.estado.rulesets.http_ratelimit[0].ratelimit.requests_per_period = 500;
+    const diferencias = await verificar(ctx, cargarConfiguracion(CON_LIMITE, ENV));
+    assert.deepEqual(
+      diferencias.map((d) => d.donde),
+      ['regla http_ratelimit/limite-auth'],
+    );
+    assert.equal(diferencias[0].actual.ratelimit.requests_per_period, 500);
+  });
+});
+
 describe('verificar', () => {
   it('no escribe y devuelve las diferencias', async () => {
     const cf = cloudflareSimulado();
@@ -466,6 +518,51 @@ describe('borde.json del repositorio', () => {
     const hosts = 'http.host in {"api.impulsov.com" "api-staging.impulsov.com"}';
     assert.ok(publica.expression.startsWith(`${hosts} and `));
     assert.equal(resto.expression, `${hosts} and not (${publica.expression})`);
+  });
+
+  it('bloquea /metrics de las dos APIs y /api/docs solo en producción (§4, bloquear-internos)', () => {
+    const reglas = real.rulesets.http_request_firewall_custom;
+    assert.deepEqual(
+      reglas.map((r) => r.ref),
+      ['bloquear-internos'],
+    );
+    const [regla] = reglas;
+    assert.equal(regla.action, 'block');
+    assert.equal(
+      regla.expression,
+      '(http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.uri.path eq "/metrics") or (http.host eq "api.impulsov.com" and starts_with(http.request.uri.path, "/api/docs"))',
+    );
+  });
+
+  it('limita las rutas de autenticación: 50 cada 10 s por IP, 429 en JSON (§5, limite-auth)', () => {
+    const reglas = real.rulesets.http_ratelimit;
+    assert.deepEqual(
+      reglas.map((r) => r.ref),
+      ['limite-auth'],
+    );
+    const [regla] = reglas;
+    // Plan gratuito (R-12): la expresión solo puede usar la ruta; no filtra por host ni método.
+    assert.equal(
+      regla.expression,
+      'http.request.uri.path in {"/api/v1/auth/login" "/api/v1/auth/registro" "/api/v1/auth/password"}',
+    );
+    assert.doesNotMatch(regla.expression, /http.host|http.request.method/);
+    assert.deepEqual(regla.ratelimit, {
+      characteristics: ['ip.src', 'cf.colo.id'],
+      period: 10,
+      requests_per_period: 50,
+      mitigation_timeout: 10,
+    });
+    assert.equal(regla.action, 'block');
+    const { response } = regla.action_parameters;
+    assert.equal(response.status_code, 429);
+    assert.equal(response.content_type, 'application/json');
+    assert.deepEqual(JSON.parse(response.content), {
+      type: 'about:blank',
+      title: 'Demasiadas solicitudes',
+      status: 429,
+      code: 'limite_borde',
+    });
   });
 
   it('el HTML servido en /assets/ (archivo inexistente) no se guarda (§7)', () => {

@@ -2,7 +2,7 @@
  * Reglas de validación compartidas (contracts/reglas-validacion.md). Son las mismas que los DTOs
  * del backend: ambas suites recorren `tests/fixtures/reglas-validacion.json` (research R-15).
  */
-import { z } from 'zod';
+import { z } from './zod';
 
 // --- Mensajes (es-PE, de tú) ---
 export const MENSAJES = {

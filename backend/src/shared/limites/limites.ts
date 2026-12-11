@@ -1,14 +1,17 @@
 import { type ExecutionContext, SetMetadata } from '@nestjs/common';
 import type { ThrottlerOptions } from '@nestjs/throttler';
+import type { Configuracion } from '../config/configuracion';
 
-/** Límites por IP (research R-06). `default` aplica a toda la API. */
+/**
+ * Límites fijos por IP (research R-06). `default` aplica a toda la API. El de registro sale de
+ * `LIMITE_REGISTRO_IP_MIN` (F02, R-12; antes 10 fijo).
+ */
 export const LIMITES = {
   default: { ttl: 60_000, limit: 100 },
-  registro: { ttl: 60_000, limit: 10 },
   login: { ttl: 60_000, limit: 20 },
 } as const;
 
-export type LimiteDeRuta = Exclude<keyof typeof LIMITES, 'default'>;
+export type LimiteDeRuta = 'registro' | 'login';
 
 export const CLAVE_LIMITE_RUTA = 'limites:ruta';
 
@@ -24,12 +27,18 @@ function limiteDe(contexto: ExecutionContext): LimiteDeRuta | undefined {
  * Los limitadores con nombre solo cuentan en las rutas que los piden con `@LimiteDeRuta`; sin
  * `skipIf`, @nestjs/throttler aplicaría todos a todas las rutas.
  */
-export function crearLimitadores(): ThrottlerOptions[] {
+export function crearLimitadores(
+  config: Pick<Configuracion, 'LIMITE_REGISTRO_IP_MIN'>,
+): ThrottlerOptions[] {
+  const conNombre: Record<LimiteDeRuta, { ttl: number; limit: number }> = {
+    registro: { ttl: 60_000, limit: config.LIMITE_REGISTRO_IP_MIN },
+    login: LIMITES.login,
+  };
   return [
     { name: 'default', ...LIMITES.default },
     ...(['registro', 'login'] as const).map((nombre) => ({
       name: nombre,
-      ...LIMITES[nombre],
+      ...conNombre[nombre],
       skipIf: (contexto: ExecutionContext) => limiteDe(contexto) !== nombre,
     })),
   ];

@@ -130,6 +130,25 @@ export default tseslint.config(
     files: ['frontend/src/**/*.{ts,tsx}', 'frontend/e2e/**/*.ts'],
     languageOptions: { globals: { ...globals.browser } },
   },
+  // Zod se importa desde shared/validacion/zod.ts, que lo configura sin eval para la CSP (T066).
+  {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    ignores: ['frontend/src/shared/validacion/zod.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'zod',
+              message: 'Importa z desde shared/validacion/zod (configurado sin eval para la CSP).',
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
   // En las E2E, la consola es parte del informe (por ejemplo, la duración del registro).
   {
     files: ['frontend/e2e/**/*.ts'],

@@ -40,7 +40,7 @@ interface UsuarioSesionDto {
 
 ## Autenticación (módulo `auth`)
 
-### `POST /auth/registro` · público · throttle 10/min por IP
+### `POST /auth/registro` · público · throttle 60/min por IP (configurable con `LIMITE_REGISTRO_IP_MIN`; antes 10, cambiado en F02)
 
 Request:
 ```json

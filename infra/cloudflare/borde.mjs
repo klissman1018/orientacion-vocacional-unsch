@@ -154,7 +154,15 @@ function contiene(esperado, actual) {
   return esperado === actual;
 }
 
-const CAMPOS_REGLA = ['ref', 'description', 'expression', 'action', 'action_parameters'];
+// `ratelimit`: solo en la fase http_ratelimit (periodo, umbral y características, §5).
+const CAMPOS_REGLA = [
+  'ref',
+  'description',
+  'expression',
+  'action',
+  'action_parameters',
+  'ratelimit',
+];
 
 const reglaParaApi = (regla) => ({
   ...Object.fromEntries(
@@ -171,7 +179,7 @@ function reglaIgual(esperada, actual) {
 function resumenRegla(regla, secreta) {
   if (!regla) return null;
   const resumen = Object.fromEntries(
-    ['expression', 'action', 'action_parameters', 'enabled']
+    ['expression', 'action', 'action_parameters', 'ratelimit', 'enabled']
       .filter((c) => regla[c] !== undefined)
       .map((c) => [c, regla[c]]),
   );

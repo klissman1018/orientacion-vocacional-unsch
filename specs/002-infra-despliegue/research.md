@@ -323,6 +323,7 @@ Cada decisión indica qué se eligió, por qué y qué se descartó. Donde la do
     - `sesion`, `refresh` y `logout` quedan fuera.
   - **50 peticiones cada 10 s por IP** (≈ 300 por minuto), con acción *Block* y respuesta 429 durante 10 s.
   - Se aplica a los dos entornos, porque la expresión no puede filtrar por host.
+  - **Precisión (2026-12-11, T069)**: el contador de cada centro de datos se actualiza con un retraso de "hasta unos segundos", y la regla "no está pensada para dejar pasar un número exacto de peticiones" (documentación de Cloudflare). En una ráfaga corta pueden pasar algunas decenas de peticiones por encima de 50 antes del bloqueo. Lo asumen los límites de la API (registro 60/min y login 20/min por IP), que son exactos.
 - **Aula de 40 estudiantes**: unas 2 peticiones de estas rutas por persona en un minuto, muy por debajo de 50 cada 10 s.
   - **Límite de la API (ajuste de F01 dentro de F02)**: la API limitaba `POST /auth/registro` a 10 por minuto por IP. Con la IP real de cada cliente (R-11), un aula detrás de un solo wifi o un grupo detrás del CGNAT de una operadora tardaría unos 4 minutos en registrarse completa.
     - **Decisión**: el límite sube a **60 por minuto por IP** y pasa a ser configurable con `LIMITE_REGISTRO_IP_MIN` (valor por defecto 60, rango 1–1000).

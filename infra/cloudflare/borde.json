@@ -1,5 +1,5 @@
 {
-  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. El WAF y el límite de peticiones se añaden en T065.",
+  "_comentario": "Configuración declarativa del borde de Cloudflare (contracts/borde-cloudflare.md). La aplica `node infra/cloudflare/borde.mjs aplicar` y la comprueba `--verificar`. Los secretos van como ${VAR} y se leen del entorno; los destinos y los TXT de Railway (T022) no son secretos. El WAF y el límite de peticiones, desde T065.",
   "zona": "impulsov.com",
   "ajustes": {
     "ssl": "strict",
@@ -95,6 +95,35 @@
           "headers": {
             "X-Origen-Borde": { "operation": "set", "value": "${ORIGEN_BORDE_STAGING}" }
           }
+        }
+      }
+    ],
+    "http_request_firewall_custom": [
+      {
+        "ref": "bloquear-internos",
+        "description": "Métricas de las dos APIs y documentación de la API de producción, nunca desde Internet (R-10; staging conserva Swagger)",
+        "expression": "(http.host in {\"api.impulsov.com\" \"api-staging.impulsov.com\"} and http.request.uri.path eq \"/metrics\") or (http.host eq \"api.impulsov.com\" and starts_with(http.request.uri.path, \"/api/docs\"))",
+        "action": "block"
+      }
+    ],
+    "http_ratelimit": [
+      {
+        "ref": "limite-auth",
+        "description": "Inicio de sesión, registro y contraseña: 50 cada 10 s por IP (R-12; plan gratuito, solo ruta)",
+        "expression": "http.request.uri.path in {\"/api/v1/auth/login\" \"/api/v1/auth/registro\" \"/api/v1/auth/password\"}",
+        "action": "block",
+        "action_parameters": {
+          "response": {
+            "status_code": 429,
+            "content_type": "application/json",
+            "content": "{\"type\":\"about:blank\",\"title\":\"Demasiadas solicitudes\",\"status\":429,\"code\":\"limite_borde\"}"
+          }
+        },
+        "ratelimit": {
+          "characteristics": ["ip.src", "cf.colo.id"],
+          "period": 10,
+          "requests_per_period": 50,
+          "mitigation_timeout": 10
         }
       }
     ],

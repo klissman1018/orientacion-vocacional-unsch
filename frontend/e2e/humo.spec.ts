@@ -36,10 +36,23 @@ function esperado(mensaje: ConsoleMessage): boolean {
   );
 }
 
-/** Registra errores de consola, excepciones y peticiones a la API de la página. */
-function vigilar(page: Page) {
+/**
+ * Registra errores de consola, excepciones, violaciones de la CSP (T066) y peticiones a la API de
+ * la página. Se llama antes de `goto`.
+ */
+async function vigilar(page: Page) {
   const errores: string[] = [];
   const api: string[] = [];
+  // Una violación de la CSP no siempre llega a la consola como error (por ejemplo, en modo
+  // report-only o con ciertos recursos): se escucha el evento del documento directamente.
+  await page.exposeFunction('__violacionCsp', (detalle: string) => errores.push(`CSP: ${detalle}`));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (evento) => {
+      const avisar = (window as unknown as { __violacionCsp: (d: string) => void }).__violacionCsp;
+      const origen = evento.sourceFile ? ` en ${evento.sourceFile}:${evento.lineNumber}` : '';
+      avisar(`${evento.effectiveDirective} bloqueó ${evento.blockedURI || 'inline'}${origen}`);
+    });
+  });
   page.on('console', (mensaje) => {
     if (mensaje.type() === 'error' && !esperado(mensaje)) errores.push(mensaje.text());
   });
@@ -55,7 +68,7 @@ test.describe(`Humo del frontend (${ENTORNO})`, () => {
   test('la página principal carga con un único h1 y el aviso según el entorno', async ({
     page,
   }) => {
-    const { errores } = vigilar(page);
+    const { errores } = await vigilar(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -67,7 +80,7 @@ test.describe(`Humo del frontend (${ENTORNO})`, () => {
   });
 
   test('/ingresar carga', async ({ page }) => {
-    const { errores } = vigilar(page);
+    const { errores } = await vigilar(page);
     await page.goto('/ingresar');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('button', { name: /ingresar/i })).toBeVisible();
@@ -78,7 +91,7 @@ test.describe(`Humo del frontend (${ENTORNO})`, () => {
     page,
     baseURL,
   }) => {
-    const { errores, api } = vigilar(page);
+    const { errores, api } = await vigilar(page);
     await page.goto('/registro');
     await expect(page).toHaveURL(/\/registro\/rol$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

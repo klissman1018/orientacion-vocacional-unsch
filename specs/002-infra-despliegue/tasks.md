@@ -369,33 +369,41 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T060 [P] [US4] Ampliar `tests/validacion/borde-f02.mjs` con las filas 7 (`--incluir-limite`, solo staging), 9, 10 (petición directa al destino de Railway con `Host` propio: 403 y `/health` 200) y 11 (`--ssllabs`: consulta la API pública de SSL Labs hasta `READY` y exige `A` o `A+` en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`).
-- [ ] T061 [P] [US4] Escribir `infra/cloudflare/certificado-origen.test.mjs`:
+- [x] T060 [P] [US4] Ampliar `tests/validacion/borde-f02.mjs` con las filas 7 (`--incluir-limite`, solo staging), 9, 10 (petición directa al destino de Railway con `Host` propio: 403 y `/health` 200) y 11 (`--ssllabs`: consulta la API pública de SSL Labs hasta `READY` y exige `A` o `A+` en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`). *(2026-12-11: fila 9 exige un 403 sin `x-request-id`, es decir, sin llegar a la API, y también cubre `/api/docs`; el destino de la fila 10 sale de `borde.json`. Contra los dos entornos: fila 10 ✓, fila 9 ✗ hasta T065.)*
+- [x] T061 [P] [US4] Escribir `infra/cloudflare/certificado-origen.test.mjs`:
   - con un certificado simulado: válido para el nombre y con al menos 21 días → éxito;
   - con un nombre distinto o menos de 21 días → fallo con un mensaje claro.
-- [ ] T062 [P] [US4] Ampliar `backend/src/shared/limites/limites.spec.ts` (créalo si no existe) y `backend/src/shared/config/configuracion.spec.ts`:
+
+  *(2026-12-11: escritas; fallan hasta T067 porque `certificado-origen.mjs` no existe. Fijan la interfaz: `evaluar`, `comprobar`, `destinosDe` y `ejecutar`.)*
+- [x] T062 [P] [US4] Ampliar `backend/src/shared/limites/limites.spec.ts` (créalo si no existe) y `backend/src/shared/config/configuracion.spec.ts`:
   - el limitador `registro` usa `LIMITE_REGISTRO_IP_MIN` (por defecto 60, rango 1–1000, con el valor inválido rechazado al arrancar).
 
   Ampliar `backend/test/registro.e2e-spec.ts`: la petición 61 de la misma IP en un minuto devuelve 429 y la 60 no (con `LIMITE_REGISTRO_IP_MIN` por defecto).
 
+  *(2026-12-11: escritas en rojo (límite fijo en 10); en verde desde T063. `crearLimitadores(config)` recibe la configuración.)*
+
 ### Implementation for User Story 4
 
-- [ ] T063 [US4] Implementar `LIMITE_REGISTRO_IP_MIN` en `backend/src/shared/config/configuracion.ts` y usarlo en `crearLimitadores()` de `backend/src/shared/limites/limites.ts` (antes `registro: { limit: 10 }` fijo), hasta que pase T062.
+- [x] T063 [US4] Implementar `LIMITE_REGISTRO_IP_MIN` en `backend/src/shared/config/configuracion.ts` y usarlo en `crearLimitadores()` de `backend/src/shared/limites/limites.ts` (antes `registro: { limit: 10 }` fijo), hasta que pase T062. *(2026-12-11: unitarias 378/378 e integración 152/152 en verde; `crearLimitadores(config)` recibe `Configuracion` en `app.module.ts`.)*
   - Actualizar `.env.example`.
   - Actualizar `specs/001-auth-roles-consent/contracts/api-v1.md` (`POST /auth/registro` · throttle 60/min por IP, configurable con `LIMITE_REGISTRO_IP_MIN`).
   - Añadir en `specs/001-auth-roles-consent/research.md` (R-06) una nota con el cambio y su motivo (F02, R-12).
-- [ ] T064 [US4] [DUEÑO] Revisar en el panel de Cloudflare que el *Cloudflare Free Managed Ruleset* está activo y que *Bot Fight Mode* está desactivado (R-12). Confirmar en Railway que no existe ningún dominio `*.up.railway.app` en `api`.
-- [ ] T065 [US4] Añadir a `infra/cloudflare/borde.json` las secciones 4 (`bloquear-internos`) y 5 (`limite-auth`: 50 cada 10 s por IP, respuesta 429 en JSON) de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md), con sus casos en `borde.test.mjs`, y aplicar.
-- [ ] T066 [US4] Añadir a `frontend/public/_headers` las cabeceras de seguridad de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §6 (CSP, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`).
+- [x] T064 [US4] [DUEÑO] Revisar en el panel de Cloudflare que el *Cloudflare Free Managed Ruleset* está activo y que *Bot Fight Mode* está desactivado (R-12). Confirmar en Railway que no existe ningún dominio `*.up.railway.app` en `api`. *(2026-12-11: ruleset activo, Bot Fight Mode desactivado; solo dominios propios en `api`, en los dos entornos. Registrado en `checklists/validacion-f02.md` §4.)*
+- [x] T065 [US4] Añadir a `infra/cloudflare/borde.json` las secciones 4 (`bloquear-internos`) y 5 (`limite-auth`: 50 cada 10 s por IP, respuesta 429 en JSON) de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md), con sus casos en `borde.test.mjs`, y aplicar. *(2026-12-11: aplicado por el dueño; fila 9 en verde. Corrección posterior: `/api/docs` se bloquea solo en producción (R-10), pendiente de volver a aplicar.)*
+- [x] T066 [US4] Añadir a `frontend/public/_headers` las cabeceras de seguridad de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §6 (CSP, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`).
   - Ajustar la CSP hasta que `npm run test:e2e -w frontend` y `humo.spec.ts` pasen sin violaciones (escuchar `securitypolicyviolation` en el humo).
   - Quitar `'unsafe-inline'` de `style-src` si el build no lo necesita.
-- [ ] T067 [US4] Implementar `infra/cloudflare/certificado-origen.mjs` (`node:tls` con `servername` = host propio contra el destino del `CNAME`) hasta que pase T061. Crear `.github/workflows/verificar-borde.yml` (semanal y `workflow_dispatch`, environment `infra` con el token de lectura) con:
+
+  *(2026-12-11: sin `'unsafe-inline'`. `vite preview` sirve las cabeceras de `_headers`; el humo halló una violación de `script-src` por la comprobación de `eval` de Zod 4, corregida con `z.config({ jitless: true })`. E2E 16/16, humo local 3/3 sin violaciones, unitarias del frontend 280/280. En producción se verá tras el despliegue.)*
+- [x] T067 [US4] Implementar `infra/cloudflare/certificado-origen.mjs` (`node:tls` con `servername` = host propio contra el destino del `CNAME`) hasta que pase T061. Crear `.github/workflows/verificar-borde.yml` (semanal y `workflow_dispatch`, environment `infra` con el token de lectura) con:
   - `borde.mjs --verificar`;
   - `certificado-origen.mjs`;
   - `borde-f02.mjs` en modo solo lectura;
   - un issue con la etiqueta `borde` si falla.
-- [ ] T068 [US4] Escribir en `docs/operacion/runbook.md` la sección "Certificado de origen (526)": la nube gris para reemitir y la *Configuration Rule* temporal a *Full* solo para el host afectado, registrada como incidente (R-11).
-- [ ] T069 [US4] Validar [quickstart.md](./quickstart.md) §4 (filas 7, 9, 10 y 11). Guardar en `checklists/validacion-f02.md` la calificación de SSL Labs de los cuatro hosts de los dos entornos (SC-005) y la prueba de un aula simulada: 40 registros desde una IP en 1 min contra staging → 0 respuestas 429.
+
+  *(2026-12-11: T061 15/15 en verde. Contra los orígenes reales, los dos certificados son válidos y les quedan 78 días. `borde-f02.mjs --solo-lectura` rechaza `--incluir-limite`. El workflow solo se puede lanzar cuando esté en `main`.)*
+- [x] T068 [US4] Escribir en `docs/operacion/runbook.md` la sección "Certificado de origen (526)": la nube gris para reemitir y la *Configuration Rule* temporal a *Full* solo para el host afectado, registrada como incidente (R-11). *(2026-12-11: sección 7 del runbook. La nube gris queda como último recurso porque corta la API: sin el borde no llega `X-Origen-Borde`.)*
+- [ ] T069 [US4] Validar [quickstart.md](./quickstart.md) §4 (filas 7, 9, 10 y 11). Guardar en `checklists/validacion-f02.md` la calificación de SSL Labs de los cuatro hosts de los dos entornos (SC-005) y la prueba de un aula simulada: 40 registros desde una IP en 1 min contra staging → 0 respuestas 429. *(2026-12-11: filas 7, 9 y 10 ✅; SSL Labs A+ en los cuatro hosts. **Abierta**: el aula simulada se repite tras el merge, cuando staging tenga T063; el primer intento lo frenó el límite de 10/min de la API desplegada. Las cuentas `aula-*@prueba.local` de staging se limpian en T098: decisión del dueño, sin saltarse la protección de `NODE_ENV=production`.)*
 
 **Checkpoint**: borde endurecido y verificado cada semana.
 
@@ -534,7 +542,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 8
 
-- [ ] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097.
+- [ ] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, 2026-12-11: borrar en staging las cuentas `aula-*@prueba.local` del aula simulada.)*
 - [ ] T099 [P] [US8] Ajustar `tests/k6/auth.js`: cabecera opcional `x-prueba-carga` desde `CABECERA_CARGA`. Crear `tests/k6/catalogo.js` (catálogo y documentos legales con y sin `Cache-Control: no-cache`, p95 por escenario).
 - [ ] T100 [US8] Crear `.github/workflows/carga.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - entradas `max_vus`, `rampa`, `meseta` y `bajada`;
