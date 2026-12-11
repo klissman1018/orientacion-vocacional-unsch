@@ -109,7 +109,8 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | Borde reaplicado con `bloquear-internos` corregido | ✅ | Dueño, 2026-12-11. `--verificar` previo: solo `bloquear-internos`. `aplicar`: "fase http_request_firewall_custom (1 reglas)". `--verificar`: "La zona coincide con borde.json". Staging, todo en verde; fila 9: "el borde bloquea /metrics (y /api/docs en producción); staging conserva Swagger" |
 | T069 · fila 7 (`--incluir-limite`, staging) | ✅ | Dueño, 2026-12-11: "primera 429 del borde: petición 61, enviada a los 4.9 s · 70 enviadas en 5.7 s; 429 del borde: 10; 429 de la API: 40". El borde actuó unas 10 peticiones por encima del umbral de 50 (las 40 de la API son su límite de login, 20/min) |
 | T069 · filas 9 y 10 | ✅ | Dueño, 2026-12-11: en verde en producción y staging (ver arriba) |
-| T069 · filas 11 (SSL Labs) y aula simulada | ⏳ | SSL Labs (2026-12-11, agente): A o A+ en los cuatro hosts; falta la nota exacta. Pendiente: aplicar la regla corregida, fila 7 de nuevo y el aula simulada |
+| T069 · aula simulada, primer intento | ❌ | Agente, 2026-12-11, con staging despierto: "40 registros en 49.5 s · 201: 10, 429 demasiadas_peticiones: 30". Las 429 son de la API (`demasiadas_peticiones`), no del borde (`limite_borde`): staging ejecuta el código de `main`, con el límite fijo de 10 por minuto. T063 (60 por minuto) llega con el despliegue de la fase 7: **el aula se repite después**. Quedaron 10 cuentas `aula-*@prueba.local` en staging: `limpiar-usuarios-prueba` se niega a correr con `NODE_ENV=production`, que también usa staging |
+| T069 · fila 11 (SSL Labs) y aula simulada tras el despliegue | ⏳ | SSL Labs (2026-12-11, agente): A o A+ en los cuatro hosts; falta la nota exacta. Pendiente: aplicar la regla corregida, fila 7 de nuevo y el aula simulada |
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 
