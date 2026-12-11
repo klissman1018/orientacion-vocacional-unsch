@@ -1,0 +1,91 @@
+# Vigilancia semanal del borde (F02, US4; contracts/pipeline-despliegue.md, research R-11):
+# 1. la zona de Cloudflare coincide con infra/cloudflare/borde.json (nadie la cambió a mano);
+# 2. el certificado que Railway sirve en el origen vale para el host propio y le quedan ≥ 21 días
+#    (si no, Cloudflare respondería 526 en Full strict);
+# 3. el comportamiento observable del borde en producción (solo lectura).
+# Si algo falla, abre o comenta un issue `borde`.
+#
+# El repositorio y sus logs son públicos: borde.mjs oculta el token y los secretos de origen, y
+# ningún paso imprime cuerpos de respuesta.
+name: Verificar borde
+
+on:
+  schedule:
+    - cron: '0 12 * * 1' # lunes, 07:00 en Lima
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verificar-borde
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    name: Verificar borde y certificado de origen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: infra
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      # Cada paso se ejecuta aunque falle el anterior, para ver todos los problemas de una vez.
+      - name: La zona coincide con borde.json
+        id: zona
+        continue-on-error: true
+        env:
+          CLOUDFLARE_LECTURA_TOKEN: ${{ secrets.CLOUDFLARE_LECTURA_TOKEN }}
+          ORIGEN_BORDE_PROD: ${{ secrets.ORIGEN_BORDE_PROD }}
+          ORIGEN_BORDE_STAGING: ${{ secrets.ORIGEN_BORDE_STAGING }}
+        run: node infra/cloudflare/borde.mjs --verificar
+
+      - name: Certificado de origen de las dos APIs
+        id: certificado
+        continue-on-error: true
+        run: node infra/cloudflare/certificado-origen.mjs api.impulsov.com api-staging.impulsov.com
+
+      - name: Comportamiento del borde en producción (solo lectura)
+        id: comportamiento
+        continue-on-error: true
+        run: node tests/validacion/borde-f02.mjs --solo-lectura
+
+      - name: Resultado
+        if: steps.zona.outcome != 'success' || steps.certificado.outcome != 'success' || steps.comportamiento.outcome != 'success'
+        run: |
+          echo "Zona: ${{ steps.zona.outcome }} · certificado: ${{ steps.certificado.outcome }} · comportamiento: ${{ steps.comportamiento.outcome }}"
+          exit 1
+
+  avisar:
+    name: Avisar del fallo
+    needs: [verificar]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Abrir o comentar el issue `borde`
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          ENLACE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          cuerpo=$(printf '%s\n' \
+            "La verificación semanal del borde falló." "" \
+            "- Ejecución: $ENLACE (el paso que falló dice qué: zona, certificado de origen o comportamiento)" "" \
+            "Qué hacer:" \
+            "- Zona distinta de borde.json: revisa quién la cambió; corrige borde.json o vuelve a aplicar (\`borde.mjs aplicar\`)." \
+            "- Certificado de origen: docs/operacion/runbook.md, \"Certificado de origen (526)\".")
+          gh label create borde --color D93F0B \
+            --description "La verificación del borde falló (verificar-borde.yml)" 2>/dev/null || true
+          numero=$(gh issue list --label borde --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [[ -n "$numero" ]]; then
+            gh issue comment "$numero" --body "$cuerpo"
+          else
+            gh issue create --title "Verificación del borde fallida" --label borde --body "$cuerpo"
+          fi

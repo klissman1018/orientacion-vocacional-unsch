@@ -16,7 +16,7 @@ Procedimientos para operar los entornos de staging y producción de F02 (infraes
 4. [Despliegue continuo](#4-despliegue-continuo): cómo se despliega, reversión manual y despliegue de una versión concreta
 5. [Qué hacer con un issue `despliegue-fallido`](#5-qué-hacer-con-un-issue-despliegue-fallido)
 6. [Desafíos de Cloudflare a los runners](#6-desafíos-de-cloudflare-a-los-runners)
-7. Certificado de origen (error 526): pendiente, T068
+7. [Certificado de origen (526)](#7-certificado-de-origen-526)
 8. Observabilidad (logs, métricas, avisos): pendiente, T092
 9. Temporada de admisión: pendiente, T109
 10. Documentos relacionados:
@@ -141,11 +141,13 @@ Hecha el 2026-12-01: las filas 1 a 5 conformes; resultado en `checklists/validac
 1. En Railway, compara los valores de los secretos de `staging` y `production`: **ninguno** debe repetirse.
 2. Anota el resultado de las filas 1 a 5 en `specs/002-infra-despliegue/checklists/validacion-f02.md`, **sin valores**.
 
-### [ ] T064 · Revisión del WAF y del origen
+### [x] T064 · Revisión del WAF y del origen
 
 1. En Cloudflare, ve a *Security → WAF → Managed rules* y confirma que el *Cloudflare Free Managed Ruleset* está **activo**.
 2. Confirma que *Bot Fight Mode* está **desactivado**: no se puede excluir con reglas y bloquearía la CI y la prueba de carga.
 3. En Railway, confirma que el servicio `api` no tiene ningún dominio `*.up.railway.app`.
+
+Hecho el 2026-12-11; registro en [validacion-f02.md](../../specs/002-infra-despliegue/checklists/validacion-f02.md) §4.
 
 ### [ ] T081 · Infraestructura de los respaldos
 
@@ -398,3 +400,43 @@ El humo y la comprobación salen desde las IP de los runners de GitHub. Si Cloud
 4. Repite la ejecución fallida.
 
 *Bot Fight Mode* está desactivado porque ninguna regla puede saltarlo (R-12): no lo actives. Si el campo de cabeceras no estuviera disponible en el plan gratuito, usa la regla por IP de R-12 solo durante la ejecución, nunca de forma permanente.
+
+## 7. Certificado de origen (526)
+
+Cloudflare se conecta a Railway en modo **Full (strict)**: exige que el certificado del origen sea válido para `api.impulsov.com` o `api-staging.impulsov.com`. Si Railway sirve otro certificado (su `*.up.railway.app` mientras reemite el de Let's Encrypt) o uno vencido, Cloudflare responde **526** y la API queda fuera de servicio para todos (R-11).
+
+**Cómo te enteras**
+- El monitor externo (Better Stack, R-15) avisa de un 526 en menos de 5 minutos.
+- `verificar-borde.yml` (lunes, 07:00 en Lima) abre un issue `borde` si al certificado le quedan menos de 21 días o no vale para el nombre: normalmente **antes** del 526.
+- A mano, sin tokens: `node infra/cloudflare/certificado-origen.mjs` (los dos hosts) o con un host como argumento. Se conecta directamente al destino de Railway con el SNI del host, como Cloudflare.
+
+**Si quedan menos de 21 días, pero el certificado aún vale**
+1. En Railway, *api → Settings → Networking*: comprueba que el dominio tiene la marca verde y no muestra errores. Railway renueva solo cuando faltan 30 días.
+2. Si muestra un error de validación, reemite en nube gris (paso 3 del caso siguiente) en una ventana de bajo uso, antes de que venza. No hace falta la regla temporal: el certificado todavía vale.
+
+**Si hay un 526 (o el certificado no vale para el nombre): reemitir**
+
+Es un **incidente**: abre un issue con la etiqueta `incidente` y anota cada paso con su hora.
+
+1. **Contingencia inmediata, solo para el host afectado**: en Cloudflare, *Rules → Configuration Rules → Create rule*:
+   - nombre: `incidente-526-<host>`;
+   - expresión: `http.host eq "<host afectado>"` (nunca toda la zona);
+   - ajuste: *SSL* → **Full** (cifra, pero no valida el certificado del origen).
+
+   La API vuelve a responder en uno o dos minutos. `borde.mjs --verificar` **no** ve esta regla (las Configuration Rules no están en `borde.json`): retirarla es un paso manual del final.
+2. **Espera a que Railway reemita** el certificado. Con la regla en *Full*, la validación de Let's Encrypt atraviesa el borde sin problema (R-11). En Railway, *api → Settings → Networking*, espera la marca verde del dominio (de minutos a una hora) y comprueba:
+   ```powershell
+   node infra/cloudflare/certificado-origen.mjs <host afectado>
+   ```
+   Debe salir ✓.
+3. **Último recurso, si en una hora no hay marca verde: reemitir en nube gris.** Esto **corta la API** del host mientras dure: sin Cloudflare nadie añade `X-Origen-Borde`, y la API responde 403 `origen_no_permitido` a todo. Hazlo en una ventana de bajo uso y avisa al equipo.
+   1. Pon el registro en nube gris (solo DNS), con `CLOUDFLARE_BORDE_TOKEN`, `ORIGEN_BORDE_PROD` y `ORIGEN_BORDE_STAGING` en la ventana, como en el primer despliegue:
+      ```powershell
+      node infra/cloudflare/borde.mjs aplicar --sin-proxy=<host afectado>
+      ```
+   2. Espera la marca verde en Railway y comprueba con `certificado-origen.mjs` como en el paso 2.
+   3. Vuelve a la nube naranja: `node infra/cloudflare/borde.mjs aplicar` (sin `--sin-proxy`).
+4. **Retira la regla temporal** `incidente-526-<host>` de Configuration Rules en cuanto `certificado-origen.mjs` esté en verde, y confirma `node infra/cloudflare/borde.mjs --verificar` → "La zona coincide con borde.json".
+5. Cierra el incidente con: hora del aviso, hora de la regla temporal, hora de la marca verde, hora de retirada de la regla y causa (si Railway la indica).
+
+**Nunca**: dejar la zona entera en *Full*, dejar la regla temporal después del incidente ni desactivar el proxy de forma permanente. *Full (strict)* lo exigen la constitución (principio IX) y FR-022.

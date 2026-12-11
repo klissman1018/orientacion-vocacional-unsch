@@ -395,12 +395,14 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - Quitar `'unsafe-inline'` de `style-src` si el build no lo necesita.
 
   *(2026-12-11: sin `'unsafe-inline'`. `vite preview` sirve las cabeceras de `_headers`; el humo halló una violación de `script-src` por la comprobación de `eval` de Zod 4, corregida con `z.config({ jitless: true })`. E2E 16/16, humo local 3/3 sin violaciones, unitarias del frontend 280/280. En producción se verá tras el despliegue.)*
-- [ ] T067 [US4] Implementar `infra/cloudflare/certificado-origen.mjs` (`node:tls` con `servername` = host propio contra el destino del `CNAME`) hasta que pase T061. Crear `.github/workflows/verificar-borde.yml` (semanal y `workflow_dispatch`, environment `infra` con el token de lectura) con:
+- [x] T067 [US4] Implementar `infra/cloudflare/certificado-origen.mjs` (`node:tls` con `servername` = host propio contra el destino del `CNAME`) hasta que pase T061. Crear `.github/workflows/verificar-borde.yml` (semanal y `workflow_dispatch`, environment `infra` con el token de lectura) con:
   - `borde.mjs --verificar`;
   - `certificado-origen.mjs`;
   - `borde-f02.mjs` en modo solo lectura;
   - un issue con la etiqueta `borde` si falla.
-- [ ] T068 [US4] Escribir en `docs/operacion/runbook.md` la sección "Certificado de origen (526)": la nube gris para reemitir y la *Configuration Rule* temporal a *Full* solo para el host afectado, registrada como incidente (R-11).
+
+  *(2026-12-11: T061 15/15 en verde. Contra los orígenes reales, los dos certificados son válidos y les quedan 78 días. `borde-f02.mjs --solo-lectura` rechaza `--incluir-limite`. El workflow solo se puede lanzar cuando esté en `main`.)*
+- [x] T068 [US4] Escribir en `docs/operacion/runbook.md` la sección "Certificado de origen (526)": la nube gris para reemitir y la *Configuration Rule* temporal a *Full* solo para el host afectado, registrada como incidente (R-11). *(2026-12-11: sección 7 del runbook. La nube gris queda como último recurso porque corta la API: sin el borde no llega `X-Origen-Borde`.)*
 - [ ] T069 [US4] Validar [quickstart.md](./quickstart.md) §4 (filas 7, 9, 10 y 11). Guardar en `checklists/validacion-f02.md` la calificación de SSL Labs de los cuatro hosts de los dos entornos (SC-005) y la prueba de un aula simulada: 40 registros desde una IP en 1 min contra staging → 0 respuestas 429.
 
 **Checkpoint**: borde endurecido y verificado cada semana.

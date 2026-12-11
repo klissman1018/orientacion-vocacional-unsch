@@ -7,6 +7,7 @@
  *   node tests/validacion/borde-f02.mjs --base=https://staging.impulsov.com → staging
  *   … --incluir-limite   fila 7: 60 POST a /auth/login en ráfaga (solo staging; bloquea la IP 10 s)
  *   … --ssllabs          fila 11: calificación de SSL Labs de los 4 hosts (tarda unos minutos)
+ *   … --solo-lectura     garantiza que no se escribe nada: rechaza --incluir-limite (verificar-borde.yml)
  *
  * Filas: 1, 2, 3 y 8 (T032); 4, 5, 6 y 12 (caché, T053); 7, 9, 10 y 11 (endurecimiento, T060).
  * Imprime una línea ✓/✗ por fila y sale con 1 si alguna falla.
@@ -393,6 +394,10 @@ export async function ejecutar(
   const host = new URL(base).hostname;
   const entorno = entornoDe(base);
   const opciones = new Set(argumentos.filter((a) => a.startsWith('--')).map((a) => a.slice(2)));
+  if (opciones.has('solo-lectura') && opciones.has('incluir-limite')) {
+    log('✗ --solo-lectura no admite --incluir-limite (la fila 7 envía POST).');
+    return 1;
+  }
   log(`Borde F02 · ${entorno} (${host})`);
   if (opciones.has('incluir-limite') && entorno !== 'staging') {
     log('  · la fila 7 (--incluir-limite) solo se ejecuta contra staging: se omite');
