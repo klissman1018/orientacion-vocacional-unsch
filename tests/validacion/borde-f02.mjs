@@ -105,6 +105,10 @@ const codigoDe = (cuerpo) => {
 
 const RAFAGA_LOGIN = 60;
 const LIMITE_RAFAGA_MS = 10_000;
+// El contador del borde tarda un poco en actuar: 60 peticiones simultáneas podrían terminar antes.
+// Se envían en tandas de 10 cada 1,5 s (unos 7,5 s en total, dentro de la ventana de 10 s).
+const TANDA_LOGIN = 10;
+const PAUSA_TANDA_MS = 1_500;
 
 /** Hosts que califica SSL Labs (SC-005), los mismos con cualquier `--base`. */
 export const HOSTS_SSL = [
@@ -348,7 +352,7 @@ export const FILAS = [
     titulo: `${RAFAGA_LOGIN} POST a /auth/login en menos de 10 s: alguna 429 del borde`,
     entornos: ['staging'],
     opcion: 'incluir-limite',
-    async probar({ entorno, fetch, ahora }) {
+    async probar({ entorno, fetch, ahora, dormir, log }) {
       const url = `https://${apiDe(entorno)}/api/v1/auth/login`;
       // Cuerpo vacío: la API lo rechaza en la validación (sin bcrypt ni cuentas reales). La regla
       // del borde cuenta por ruta, no por resultado.
@@ -362,7 +366,12 @@ export const FILAS = [
         return { status: respuesta.status, codigo: codigoDe(await respuesta.text()) };
       };
       const inicio = ahora();
-      const respuestas = await Promise.all(Array.from({ length: RAFAGA_LOGIN }, enviar));
+      const pendientes = [];
+      for (let enviadas = 0; enviadas < RAFAGA_LOGIN; enviadas += TANDA_LOGIN) {
+        if (enviadas > 0) await dormir(PAUSA_TANDA_MS);
+        pendientes.push(...Array.from({ length: TANDA_LOGIN }, enviar));
+      }
+      const respuestas = await Promise.all(pendientes);
       const duracion = ahora() - inicio;
       const delBorde = respuestas.filter((r) => r.status === 429 && r.codigo === 'limite_borde');
       const deLaApi = respuestas.filter((r) => r.status === 429 && r.codigo !== 'limite_borde');
@@ -372,6 +381,9 @@ export const FILAS = [
       if (delBorde.length === 0) {
         return `ninguna 429 del borde (code limite_borde) en ${RAFAGA_LOGIN}; 429 de la API: ${deLaApi.length}`;
       }
+      log(
+        `   ${delBorde.length} de ${RAFAGA_LOGIN} frenadas por el borde y ${deLaApi.length} por la API, en ${(duracion / 1000).toFixed(1)} s`,
+      );
       return null;
     },
   },
