@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import type { z } from 'zod';
+import type { z } from '../../shared/validacion/zod';
 import { Aviso } from '../../shared/ui/Aviso';
 import { Casilla } from '../../shared/ui/campos/Casilla';
 import { CampoSelect } from '../../shared/ui/campos/CampoSelect';

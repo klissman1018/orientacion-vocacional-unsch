@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '../../shared/validacion/zod';
 import {
   esquemaCarreraId,
   esquemaCiclo,

@@ -67,7 +67,7 @@ Frontend (Workers, `frontend/public/_headers`):
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.impulsov.com https://api-staging.impulsov.com https://*.ingest.sentry.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.impulsov.com https://api-staging.impulsov.com https://*.ingest.sentry.io; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Content-Type-Options: nosniff
@@ -76,7 +76,7 @@ Frontend (Workers, `frontend/public/_headers`):
 
 La disponibilidad de `http.request.headers.names` en las reglas de caché del plan gratuito se comprueba al aplicar. Alternativa: `len(http.request.headers["authorization"]) eq 0`. Además, el frontend nunca envía `Authorization` a estas rutas.
 
-`index.html` conserva el valor por defecto de Workers (`public, max-age=0, must-revalidate`). La CSP exacta se valida con las E2E y el humo, y `style-src 'unsafe-inline'` se elimina si el build no lo necesita.
+`index.html` conserva el valor por defecto de Workers (`public, max-age=0, must-revalidate`). La CSP exacta se valida con las E2E y el humo (T066, 2026-12-11): `vite preview` sirve las mismas cabeceras (`vite.config.ts`) y el humo escucha `securitypolicyviolation`. `style-src 'unsafe-inline'` se eliminó porque el build no lo necesita (React aplica `style` por CSSOM). Zod 4 se configura con `jitless` (`frontend/src/shared/validacion/zod.ts`, impuesto por ESLint), porque su comprobación de `new Function('')` provocaba una violación de `script-src` en cada formulario.
 
 ## 7. Transformaciones
 

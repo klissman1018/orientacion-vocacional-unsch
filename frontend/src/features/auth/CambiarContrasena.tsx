@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router';
-import { z } from 'zod';
+import { z } from '../../shared/validacion/zod';
 import { useAuth } from '../../app/auth/contexto';
 import { inicioPorRol } from '../../app/auth/redirecciones';
 import { mensajeDeError, MENSAJES_ERROR } from '../../shared/errores/mensajes';
