@@ -47,6 +47,8 @@ Las filas 3, 4, 5 y 9 se ejecutan con `workflow_dispatch` sobre ramas `prueba/*`
 | 16 | merge `7e450cf` (PR #16) | `promovida` | 5 min 36 s | Construir 54 s, staging 1 min 52 s, producción 2 min 35 s; `avisar` no se ejecutó. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `7e450cf…`; `/health` de las dos API en `ok` |
 | 17 | merge `b80c27f` (PR #17) | `promovida` | 4 min 12 s | Construir 37 s, staging 1 min 53 s, producción 1 min 29 s. Después (agente, `curl`): `impulsov.com` y `staging.impulsov.com` sirven `b80c27f…`; `/health` de las dos API en `ok` |
 | 18 | merge `a98da64` (PR #18) | `promovida` | 4 min 6 s | Construir 49 s, staging 1 min 28 s, producción 1 min 29 s |
+| 19 | merge `c0abe65` (PR #19) | `promovida` | 4 min 14 s | Construir 57 s, staging 1 min 32 s, producción 1 min 29 s |
+| 20 | merge `c7b393d` (PR #20, respuesta 503) | `promovida` | 4 min 58 s | Construir 1 min 53 s, staging 1 min 10 s, producción 1 min 31 s. Después (agente, `curl`): `/health` de las dos API en `ok` |
 
 ---
 
@@ -94,12 +96,12 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 
-**Estado (2026-12-02)**: *Redeploy* ✅; la pérdida de una sola réplica, ⏳ (se probará en staging con 2 réplicas, decisión del dueño).
+**Estado (2026-12-11)**: ✅. *Redeploy* ✅ (2026-12-02); pérdida de una sola réplica ✅ (2026-12-11, en staging con 2 réplicas, decisión del dueño; pasos A–E abajo).
 
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
 | *Redeploy* de `api` en producción (2 réplicas, US East) con `humo.js` `MODO=lectura` `DURACION=5m` | ✅ | Dueño. *Redeploy* a las 18:45, *Active* a las 18:47. `checks` 100.00 % (1260/1260); `health 200`, `database up`, `redis up`, catálogo y legales, todos ✓. `http_req_failed` 0.00 % (0 de 630). `http_req_duration`: media 143 ms, mediana 72.66 ms, p(95) 276.66 ms, máximo 1.68 s. 210 iteraciones completas, 0 interrumpidas. La sesión del dueño siguió abierta al recargar; 2 réplicas activas al final |
-| Pérdida de una sola réplica (SC-009) | ⏳ | Pendiente en staging |
+| Pérdida de una sola réplica (SC-009): `kill -TERM 1` en una réplica de `api` en staging (2 réplicas, US East) con `humo.js` `MODO=lectura` `DURACION=5m` | ✅ | Dueño, 2026-12-11. B: `/proc/1/cmdline` → `nodedist/main.js`. k6 desde ~17:04; `kill` a las ~17:05. Railway siguió mostrando 2 réplicas después del `kill`. `checks` 100.00 % (594/594); `health 200`, `database up`, `redis up`, catálogo y legales, todos ✓. `http_req_failed` 0.00 % (0 de 297). `http_req_duration`: media 703 ms, mediana 72.94 ms, p(95) 5.23 s, máximo 5.41 s; `iteration_duration` máximo 11.58 s. 99 iteraciones completas, 0 interrumpidas. La sesión del admin de staging siguió abierta; al recargar tardaba 3–5 s, sin fallar. E: staging volvió a 1 réplica, *Active*; `/health` 200 (también comprobado por el agente) |
 
 **Desviación (2026-12-02, dueño)**: el panel de Railway no permite reiniciar una sola réplica; el menú del despliegue activo de `api` (producción, 2 réplicas) solo tiene *View logs*, *Restart*, *Redeploy* y *Remove*. Se usó *Redeploy* con `humo.js` en bucle.
 
@@ -109,6 +111,54 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 - La medida es `health 200`, que siempre llega a la API; el catálogo y los documentos legales salen casi siempre de la caché.
 
 Fuentes: `docs.railway.com/reference/deployments` y `docs.railway.com/guides/restart-policy`.
+
+**Observación (2026-12-11)**: tras el `kill`, algunas peticiones tardaron unos 5 s (p(95) 5.23 s, frente a 276.66 ms con *Redeploy*), sin errores. Hipótesis del dueño, sin comprobar: el balanceador siguió enviando peticiones a la réplica caída y reintentó en la otra. SC-009 mide éxito, no latencia, así que no afecta al resultado. Queda como dato para la prueba de carga (US8). Tampoco se comprobó si Railway volvió a encender la réplica apagada o si el panel tardó en reflejar su caída.
+
+### Pasos seguidos: apagar una sola réplica en staging
+
+Antes de empezar: sin despliegues en curso ni fusiones durante la prueba, Docker Desktop abierto, `railway whoami` correcto (si no, `railway login`) y sin `RAILWAY_TOKEN` en la ventana.
+
+**A. Prepara staging**
+
+1. En GitHub, ejecuta *Despertar staging* y espera el verde.
+2. En Railway, *staging → api → Settings*: sube las réplicas de 1 a **2**, aplica el cambio y espera a ver 2 activas.
+3. Entra a `https://staging.impulsov.com` con una cuenta de prueba.
+
+**B. Comprueba la copia**
+
+```powershell
+cd E:\orientacion-vocacional-unsch
+railway ssh --service api --environment staging -- cat /proc/1/cmdline
+```
+
+Debe aparecer `node` y `dist/main.js` (pueden salir pegados). **Si sale otra cosa, detente.**
+
+**C. Inicia k6 en otra ventana**
+
+```powershell
+cd E:\orientacion-vocacional-unsch
+docker run --rm -v "${PWD}/tests/k6:/scripts:ro" grafana/k6:1.3.0 run /scripts/humo.js -e BASE_API=https://api-staging.impulsov.com -e MODO=lectura -e DURACION=5m
+```
+
+**D. A los 60 segundos, apaga una copia.** Revisa que diga `staging` y ejecútalo **una sola vez**:
+
+```powershell
+railway ssh --service api --environment staging -- kill -TERM 1
+```
+
+Es normal que la conexión se corte. Anota la hora y cuántas copias muestra Railway. Recarga varias veces la web de staging: la sesión debe seguir abierta. Espera a que termine k6.
+
+En la prueba local, la API se apagó con código 0; con ese código, Railway no debería volver a encenderla sola (sin comprobar).
+
+**E. Deja todo como estaba** (también si la prueba se interrumpe)
+
+1. Vuelve a **1** réplica y aplica el cambio.
+2. Si la API no queda activa, pulsa *Redeploy* en *staging → api*.
+3. Comprueba que `https://api-staging.impulsov.com/health` responda 200.
+
+**Pasa si** `checks` y `health 200` llegan al 99 % o más y la sesión sigue abierta. k6 puede marcar error aunque pase del 99 %, porque exige 100 %.
+
+**Registrar**: salida de B, resumen de k6, hora de D, copias que mostró Railway, si la sesión siguió abierta y si staging volvió a 1 réplica.
 
 ## §6 · Staging que duerme (T035, FR-018a)
 
