@@ -94,6 +94,16 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 **Observación**: antes del despliegue #18, staging respondió una vez 503 en `/health` y otra 500 en el catálogo; después, 200. Causa probable, sin confirmar en los logs: PostgreSQL dormido.
 
+## §4 · Endurecimiento del borde (US4: T064, T069)
+
+**Estado (2026-12-11)**: revisión del panel (T064) ✅; filas 7, 9, 10 y 11 (T069) ⏳.
+
+| Comprobación | Resultado | Evidencia |
+|---|---|---|
+| T064 · Cloudflare (R-12): *Cloudflare Free Managed Ruleset* activo y *Bot Fight Mode* desactivado | ✅ | Dueño, 2026-12-11. `impulsov.com` → Seguridad → Configuración: "Conjunto de reglas administradas de Cloudflare" activado ("Siempre activo", plan gratuito). "Modo Bot Fight" desactivado. "Modo de Precursor" desactivado |
+| T064 · Railway: ningún dominio `*.up.railway.app` en `api` | ✅ | Dueño, 2026-12-11. Production: solo `api.impulsov.com` (puerto 3000, "Cloudflare proxy detected"). Staging: solo `api-staging.impulsov.com` (igual). Ningún `*.up.railway.app` |
+| T069 · filas 7, 9, 10 y 11 de [contracts/borde-cloudflare.md](../contracts/borde-cloudflare.md) §8 y SSL Labs | ⏳ | Pendiente: T060–T068 |
+
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 
 **Estado (2026-12-11)**: ✅. *Redeploy* ✅ (2026-12-02); pérdida de una sola réplica ✅ (2026-12-11, en staging con 2 réplicas, decisión del dueño; pasos A–E abajo).

@@ -384,7 +384,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - Actualizar `.env.example`.
   - Actualizar `specs/001-auth-roles-consent/contracts/api-v1.md` (`POST /auth/registro` · throttle 60/min por IP, configurable con `LIMITE_REGISTRO_IP_MIN`).
   - Añadir en `specs/001-auth-roles-consent/research.md` (R-06) una nota con el cambio y su motivo (F02, R-12).
-- [ ] T064 [US4] [DUEÑO] Revisar en el panel de Cloudflare que el *Cloudflare Free Managed Ruleset* está activo y que *Bot Fight Mode* está desactivado (R-12). Confirmar en Railway que no existe ningún dominio `*.up.railway.app` en `api`.
+- [x] T064 [US4] [DUEÑO] Revisar en el panel de Cloudflare que el *Cloudflare Free Managed Ruleset* está activo y que *Bot Fight Mode* está desactivado (R-12). Confirmar en Railway que no existe ningún dominio `*.up.railway.app` en `api`. *(2026-12-11: ruleset activo, Bot Fight Mode desactivado; solo dominios propios en `api`, en los dos entornos. Registrado en `checklists/validacion-f02.md` §4.)*
 - [ ] T065 [US4] Añadir a `infra/cloudflare/borde.json` las secciones 4 (`bloquear-internos`) y 5 (`limite-auth`: 50 cada 10 s por IP, respuesta 429 en JSON) de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md), con sus casos en `borde.test.mjs`, y aplicar.
 - [ ] T066 [US4] Añadir a `frontend/public/_headers` las cabeceras de seguridad de [contracts/borde-cloudflare.md](./contracts/borde-cloudflare.md) §6 (CSP, `Referrer-Policy`, `Permissions-Policy`, `X-Content-Type-Options`).
   - Ajustar la CSP hasta que `npm run test:e2e -w frontend` y `humo.spec.ts` pasen sin violaciones (escuchar `securitypolicyviolation` en el humo).
