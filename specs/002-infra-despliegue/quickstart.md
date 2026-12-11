@@ -54,7 +54,7 @@ node infra/cloudflare/certificado-origen.mjs api.impulsov.com api-staging.impuls
 ## 4. Entornos, HTTPS y borde (US1, US4 · SC-004, SC-005)
 
 ```bash
-node tests/validacion/borde-f02.mjs                     # tabla de contracts/borde-cloudflare.md §8 (filas 1–6 y 8–10)
+node tests/validacion/borde-f02.mjs                     # tabla de contracts/borde-cloudflare.md §8 (filas 1–6, 8–10, 12 y 13)
 node tests/validacion/borde-f02.mjs --incluir-limite    # fila 7: 429 del borde, solo contra staging
 node tests/validacion/borde-f02.mjs --ssllabs           # fila 11: calificación A o A+ en los 4 hosts de los dos entornos (tarda unos minutos)
 node tests/validacion/aula-simulada.mjs --confirmar     # aula de 40 registros desde una IP en 1 min contra staging → 0 respuestas 429 (crea cuentas aula-*@prueba.local)

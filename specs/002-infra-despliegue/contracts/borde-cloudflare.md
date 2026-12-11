@@ -108,5 +108,6 @@ Cloudflare elimina la cabecera `X-Origen-Borde` que envíe un cliente, porque la
 | 10 | Petición directa al destino de Railway con `Host: api.impulsov.com` y sin `X-Origen-Borde` a `/api/v1/carreras/opciones` | 403 `origen_no_permitido`; `/health` → 200 |
 | 11 | SSL Labs (`api.ssllabs.com/api/v3/analyze`) sobre `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com` | Calificación `A` o `A+` en los cuatro (SC-005) |
 | 12 | `GET https://api.impulsov.com/api/v1/carreras/opciones` × 3 con `Authorization: Bearer x` | Ninguna con `cf-cache-status: HIT` (FR-025) |
+| 13 | `GET https://impulsov.com/` y `/ingresar` con cabeceras de navegador (`Accept: text/html`, `User-Agent` de Chrome móvil) | 200 y ningún `<script>` de otro origen ni en línea: la CSP `script-src 'self'` los bloquearía. Cloudflare solo inyecta en el HTML de navegadores (Web Analytics, 2026-12-11) |
 
 La prueba 7 solo se ejecuta contra staging y con la opción `--incluir-limite`, para no bloquear la IP del equipo en producción.

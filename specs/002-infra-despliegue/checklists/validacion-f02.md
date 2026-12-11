@@ -96,7 +96,7 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 
 ## §4 · Endurecimiento del borde (US4: T064, T069)
 
-**Estado (2026-12-11)**: revisión del panel (T064) ✅; filas 7, 9, 10 y 11 (T069) ⏳.
+**Estado (2026-12-11)**: ✅. Revisión del panel (T064) ✅; filas 7, 9, 10, 11 y 13 y aula simulada (T069) ✅.
 
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
@@ -111,7 +111,11 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | T069 · filas 9 y 10 | ✅ | Dueño, 2026-12-11: en verde en producción y staging (ver arriba) |
 | T069 · aula simulada, primer intento | ❌ | Agente, 2026-12-11, con staging despierto: "40 registros en 49.5 s · 201: 10, 429 demasiadas_peticiones: 30". Las 429 son de la API (`demasiadas_peticiones`), no del borde (`limite_borde`): staging ejecuta el código de `main`, con el límite fijo de 10 por minuto. T063 (60 por minuto) llega con el despliegue de la fase 7: **el aula se repite después**. Quedaron 10 cuentas `aula-*@prueba.local` en staging: `limpiar-usuarios-prueba` se niega a correr con `NODE_ENV=production`, que también usa staging |
 | T069 · fila 11 (SSL Labs, SC-005) | ✅ | Agente, 2026-12-11, `borde-f02.mjs --ssllabs` (con todas las filas de producción en verde): **A+** en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`, en todas las IP de cada host |
-| T069 · aula simulada tras el despliegue | ⏳ | Repetir `aula-simulada.mjs --confirmar` tras el merge, cuando staging tenga T063. Las cuentas `aula-*@prueba.local` se limpian en T098 (decisión del dueño, 2026-12-11: no se salta la protección de `NODE_ENV=production`) |
+| Despliegue #22 (fase 7), primera ejecución | ❌ | Run 48897560545: falló el humo de Playwright en staging (`humo.spec.ts:68`, `:82` y `:90`); producción no se tocó. Causa, reproducida por el agente contra staging: `CSP: script-src-elem bloqueó https://static.cloudflareinsights.com/beacon.min.js/…`. Cloudflare *Web Analytics* (configuración automática) inyectaba su beacon en el HTML de los navegadores, en los dos hosts; en local pasaba porque `vite preview` no pasa por Cloudflare |
+| Decisión: desactivar Cloudflare Web Analytics | ✅ | Dueño, 2026-12-11: RUM → Deshabilitar. Motivo: esa analítica no está en el diseño ni en la política de privacidad; no se relaja la CSP ni se permite su dominio (research R-10). Comprobado con `curl` con cabeceras de navegador: sin `cloudflareinsights` en staging ni en producción. Humo de Playwright contra staging después: 3/3 sin violaciones (agente) |
+| Despliegue #22, nueva ejecución | ✅ | Dueño, 2026-12-11: staging y producción en verde |
+| T069 · aula simulada tras el despliegue | ✅ | Agente, 2026-12-11, staging con T063 desplegado: "40 registros en 49.6 s · 201: 40", ninguna 429. Las cuentas `aula-*@prueba.local` se limpian en T098 (decisión del dueño: no se salta la protección de `NODE_ENV=production`) |
+| Fila 13 (scripts ajenos en el HTML) | ✅ | Agente, 2026-12-11: en verde en producción y staging |
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)
 

@@ -20,7 +20,7 @@
     "test:unit": "npm run test:unit --workspaces",
     "test:integration": "npm run test:integration -w backend",
     "test:e2e": "npm run test:e2e -w frontend",
-    "test:infra": "node --test \"infra/**/*.test.mjs\""
+    "test:infra": "node --test \"infra/**/*.test.mjs\" \"tests/validacion/**/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
