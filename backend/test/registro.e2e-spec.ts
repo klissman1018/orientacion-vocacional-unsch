@@ -230,9 +230,10 @@ describe('POST /auth/registro (integración)', () => {
       expect(await prueba.prisma.usuario.count({ where: { email: 'mismo@correo.com' } })).toBe(1);
     });
 
-    it('el registro número 11 en un minuto desde la misma IP → 429', async () => {
-      // Peticiones inválidas (rápidas, sin bcrypt): el límite cuenta todas las peticiones.
-      for (let i = 0; i < 10; i++) {
+    it('con LIMITE_REGISTRO_IP_MIN por defecto, la petición 60 pasa y la 61 → 429 (F02, R-12)', async () => {
+      // Peticiones inválidas (rápidas, sin bcrypt): el límite cuenta todas las peticiones. La 60
+      // todavía llega a la validación (422); la 61 la frena el limitador.
+      for (let i = 0; i < 60; i++) {
         await enviar({ rol: 'postulante' }).expect(422);
       }
       const res = await enviar(registro()).expect(429);

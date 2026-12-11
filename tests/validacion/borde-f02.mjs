@@ -1,14 +1,18 @@
 /**
  * Comprueba el comportamiento observable del borde (F02, contracts/borde-cloudflare.md §8).
- * Sin dependencias: `fetch` de Node 22 con `redirect: 'manual'`. Solo hace GET, nunca escribe.
+ * Sin dependencias: `fetch` de Node 22 con `redirect: 'manual'` y `node:https` para la fila 10.
+ * Por defecto solo hace GET, nunca escribe.
  *
  *   node tests/validacion/borde-f02.mjs                                  → producción
  *   node tests/validacion/borde-f02.mjs --base=https://staging.impulsov.com → staging
+ *   … --incluir-limite   fila 7: 60 POST a /auth/login en ráfaga (solo staging; bloquea la IP 10 s)
+ *   … --ssllabs          fila 11: calificación de SSL Labs de los 4 hosts (tarda unos minutos)
  *
- * Filas de esta versión: 1, 2, 3 y 8 (T032), y 4, 5, 6 y 12 (caché, T053). T060 añade las filas
- * 7, 9, 10 y 11 con sus opciones (`--incluir-limite`, `--ssllabs`).
+ * Filas: 1, 2, 3 y 8 (T032); 4, 5, 6 y 12 (caché, T053); 7, 9, 10 y 11 (endurecimiento, T060).
  * Imprime una línea ✓/✗ por fila y sale con 1 si alguna falla.
  */
+import { readFileSync } from 'node:fs';
+import { request as peticionHttps } from 'node:https';
 import { pathToFileURL } from 'node:url';
 
 const HSTS_MINIMO = 15_552_000; // 180 días: lo mínimo que acepta SSL Labs para A+
@@ -59,9 +63,96 @@ async function nuncaEnCache(fetchFn, url, estado) {
   return null;
 }
 
+/** Destino de Railway (`CNAME` de `borde.json`) de un host propio. No es un secreto. */
+export function destinoRailway(host, borde = leerBorde()) {
+  const registro = borde.dns.find((r) => r.nombre === host && r.tipo === 'CNAME');
+  if (!registro) throw new Error(`borde.json no tiene un CNAME para ${host}`);
+  return registro.contenido;
+}
+
+const leerBorde = () =>
+  JSON.parse(readFileSync(new URL('../../infra/cloudflare/borde.json', import.meta.url), 'utf8'));
+
 /**
- * Filas del contrato. Cada una indica en qué entornos aplica y devuelve `null` si pasa o el
- * motivo del fallo.
+ * GET directo al destino de Railway, sin pasar por Cloudflare: TLS con SNI y `Host` = host propio
+ * (así enruta Railway) y sin `X-Origen-Borde`. Devuelve el estado y el cuerpo.
+ */
+export function pedirDirecto({ destino, host, ruta }) {
+  return new Promise((resolver, rechazar) => {
+    const peticion = peticionHttps(
+      { host: destino, servername: host, port: 443, path: ruta, method: 'GET', headers: { host } },
+      (respuesta) => {
+        let cuerpo = '';
+        respuesta.setEncoding('utf8');
+        respuesta.on('data', (trozo) => (cuerpo += trozo));
+        respuesta.on('end', () => resolver({ status: respuesta.statusCode, cuerpo }));
+      },
+    );
+    peticion.setTimeout(15_000, () => peticion.destroy(new Error('sin respuesta en 15 s')));
+    peticion.on('error', rechazar);
+    peticion.end();
+  });
+}
+
+const codigoDe = (cuerpo) => {
+  try {
+    return JSON.parse(cuerpo)?.code;
+  } catch {
+    return undefined;
+  }
+};
+
+const RAFAGA_LOGIN = 60;
+const LIMITE_RAFAGA_MS = 10_000;
+
+/** Hosts que califica SSL Labs (SC-005), los mismos con cualquier `--base`. */
+export const HOSTS_SSL = [
+  'impulsov.com',
+  'api.impulsov.com',
+  'staging.impulsov.com',
+  'api-staging.impulsov.com',
+];
+const SSLLABS = 'https://api.ssllabs.com/api/v3/analyze';
+const SSL_ESPERA_MS = 15_000;
+const SSL_MAXIMO_MS = 25 * 60_000;
+const SSL_PAUSA_ALTA_MS = 1_500; // `newAssessmentCoolOff` de /info es 1 s
+
+/**
+ * Califica un host en SSL Labs: pide un análisis nuevo y consulta hasta `READY`. Devuelve
+ * `null` si todos los endpoints (cada IP de Cloudflare) tienen `A` o `A+`, o el motivo.
+ */
+export async function calificarSsl(host, { fetch, dormir, ahora }) {
+  const consultar = async (nuevo) => {
+    const url = `${SSLLABS}?host=${host}&publish=off&all=done${nuevo ? '&startNew=on' : ''}`;
+    const respuesta = await fetch(url);
+    // 429 y 529: SSL Labs está saturado o hay demasiados análisis; se reintenta.
+    if (respuesta.status === 429 || respuesta.status === 529 || respuesta.status === 503) {
+      return { status: 'OCUPADO' };
+    }
+    if (!respuesta.ok) throw new Error(`SSL Labs respondió ${respuesta.status}`);
+    return respuesta.json();
+  };
+
+  const inicio = ahora();
+  let informe = await consultar(true);
+  let iniciado = informe.status !== 'OCUPADO';
+  while (informe.status !== 'READY' && informe.status !== 'ERROR') {
+    if (ahora() - inicio > SSL_MAXIMO_MS) return `sin resultado tras ${SSL_MAXIMO_MS / 60_000} min`;
+    await dormir(SSL_ESPERA_MS);
+    // Si SSL Labs no aceptó el análisis nuevo, se vuelve a pedir; si ya empezó, solo se consulta.
+    informe = await consultar(!iniciado);
+    if (informe.status !== 'OCUPADO') iniciado = true;
+  }
+  if (informe.status === 'ERROR') return `SSL Labs: ${informe.statusMessage ?? 'error'}`;
+  const notas = (informe.endpoints ?? []).map((e) => e.grade ?? e.statusMessage ?? '?');
+  if (notas.length === 0) return 'SSL Labs no devolvió endpoints';
+  const malas = notas.filter((n) => n !== 'A' && n !== 'A+');
+  return malas.length === 0 ? null : `calificaciones ${[...new Set(notas)].join(', ')}`;
+}
+
+/**
+ * Filas del contrato. Cada una indica en qué entornos aplica, si solo corre con una opción
+ * (`opcion`), y devuelve `null` si pasa o el motivo del fallo.
  */
 export const FILAS = [
   {
@@ -182,22 +273,127 @@ export const FILAS = [
       return robots.includes('noindex') ? `producción tiene x-robots-tag "${robots}"` : null;
     },
   },
+  {
+    fila: 9,
+    titulo: '/metrics y /api/docs los bloquea el borde (403 sin llegar a la API)',
+    entornos: ['produccion', 'staging'],
+    async probar({ entorno, fetch }) {
+      for (const ruta of ['/metrics', '/api/docs']) {
+        const { respuesta } = await pedir(fetch, `https://${apiDe(entorno)}${ruta}`);
+        if (respuesta.status !== 403) return `${ruta}: se esperaba 403 y llegó ${respuesta.status}`;
+        // La API pone `x-request-id` en todas sus respuestas; el bloqueo del borde, no.
+        if (respuesta.headers.has('x-request-id')) {
+          return `${ruta}: el 403 lo dio la API, no el borde (falta la regla bloquear-internos)`;
+        }
+      }
+      return null;
+    },
+  },
+  {
+    fila: 10,
+    titulo: 'el destino de Railway sin X-Origen-Borde: 403 origen_no_permitido; /health 200',
+    entornos: ['produccion', 'staging'],
+    async probar({ entorno, directo }) {
+      const host = apiDe(entorno);
+      const destino = destinoRailway(host);
+      const catalogo = await directo({ destino, host, ruta: CATALOGO });
+      if (catalogo.status !== 403 || codigoDe(catalogo.cuerpo) !== 'origen_no_permitido') {
+        return `${CATALOGO} directo respondió ${catalogo.status} ${codigoDe(catalogo.cuerpo) ?? ''}`.trim();
+      }
+      const salud = await directo({ destino, host, ruta: '/health' });
+      if (salud.status !== 200) return `/health directo respondió ${salud.status}`;
+      return null;
+    },
+  },
+  {
+    fila: 11,
+    titulo: `SSL Labs: A o A+ en ${HOSTS_SSL.join(', ')}`,
+    entornos: ['produccion', 'staging'],
+    opcion: 'ssllabs',
+    async probar({ fetch, dormir, ahora, log }) {
+      const motivos = [];
+      // Se piden los análisis de uno en uno (pausa de SSL Labs) y luego se esperan juntos.
+      const pendientes = [];
+      for (const host of HOSTS_SSL) {
+        pendientes.push(
+          calificarSsl(host, { fetch, dormir, ahora }).then(
+            (motivo) => {
+              log(`   ${motivo ? '✗' : '✓'} ${host}${motivo ? ` — ${motivo}` : ': A o A+'}`);
+              if (motivo) motivos.push(`${host}: ${motivo}`);
+            },
+            (error) => motivos.push(`${host}: ${error instanceof Error ? error.message : error}`),
+          ),
+        );
+        await dormir(SSL_PAUSA_ALTA_MS);
+      }
+      await Promise.all(pendientes);
+      return motivos.length === 0 ? null : motivos.join('; ');
+    },
+  },
+  {
+    fila: 7,
+    titulo: `${RAFAGA_LOGIN} POST a /auth/login en menos de 10 s: alguna 429 del borde`,
+    entornos: ['staging'],
+    opcion: 'incluir-limite',
+    async probar({ entorno, fetch, ahora }) {
+      const url = `https://${apiDe(entorno)}/api/v1/auth/login`;
+      // Cuerpo vacío: la API lo rechaza en la validación (sin bcrypt ni cuentas reales). La regla
+      // del borde cuenta por ruta, no por resultado.
+      const enviar = async () => {
+        const respuesta = await fetch(url, {
+          method: 'POST',
+          redirect: 'manual',
+          headers: { 'Content-Type': 'application/json' },
+          body: '{}',
+        });
+        return { status: respuesta.status, codigo: codigoDe(await respuesta.text()) };
+      };
+      const inicio = ahora();
+      const respuestas = await Promise.all(Array.from({ length: RAFAGA_LOGIN }, enviar));
+      const duracion = ahora() - inicio;
+      const delBorde = respuestas.filter((r) => r.status === 429 && r.codigo === 'limite_borde');
+      const deLaApi = respuestas.filter((r) => r.status === 429 && r.codigo !== 'limite_borde');
+      if (duracion >= LIMITE_RAFAGA_MS) {
+        return `la ráfaga tardó ${(duracion / 1000).toFixed(1)} s (debe ser < 10 s); repite la prueba`;
+      }
+      if (delBorde.length === 0) {
+        return `ninguna 429 del borde (code limite_borde) en ${RAFAGA_LOGIN}; 429 de la API: ${deLaApi.length}`;
+      }
+      return null;
+    },
+  },
 ];
 
 /** Ejecuta las filas del entorno y devuelve el código de salida. */
-export async function ejecutar(argumentos, { fetch = globalThis.fetch, log = console.log } = {}) {
+export async function ejecutar(
+  argumentos,
+  {
+    fetch = globalThis.fetch,
+    log = console.log,
+    directo = pedirDirecto,
+    dormir = (ms) => new Promise((resolver) => setTimeout(resolver, ms)),
+    ahora = Date.now,
+  } = {},
+) {
   const base = (argumentos.find((a) => a.startsWith('--base=')) ?? '--base=https://impulsov.com')
     .slice('--base='.length)
     .replace(/\/+$/, '');
   const host = new URL(base).hostname;
   const entorno = entornoDe(base);
+  const opciones = new Set(argumentos.filter((a) => a.startsWith('--')).map((a) => a.slice(2)));
   log(`Borde F02 · ${entorno} (${host})`);
+  if (opciones.has('incluir-limite') && entorno !== 'staging') {
+    log('  · la fila 7 (--incluir-limite) solo se ejecuta contra staging: se omite');
+  }
 
   let fallos = 0;
-  for (const fila of FILAS.filter((f) => f.entornos.includes(entorno))) {
+  const filas = FILAS.filter(
+    (f) => f.entornos.includes(entorno) && (!f.opcion || opciones.has(f.opcion)),
+  );
+  for (const fila of filas) {
     let motivo;
     try {
-      motivo = await fila.probar({ host, entorno, fetch });
+      motivo = await fila.probar({ host, entorno, fetch, directo, dormir, ahora, log });
     } catch (error) {
       motivo = `error de red: ${error instanceof Error ? (error.cause?.code ?? error.message) : error}`;
     }

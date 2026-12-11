@@ -178,6 +178,24 @@ describe('validarConfiguracion', () => {
       expect(lleno.WORKER_HEARTBEAT_URL).toMatch(/^https:/);
     });
 
+    it('LIMITE_REGISTRO_IP_MIN vale 60 por defecto y admite de 1 a 1000 (R-12)', () => {
+      expect(validarConfiguracion(BASE).LIMITE_REGISTRO_IP_MIN).toBe(60);
+      expect(
+        validarConfiguracion({ ...BASE, LIMITE_REGISTRO_IP_MIN: '' }).LIMITE_REGISTRO_IP_MIN,
+      ).toBe(60);
+      expect(
+        validarConfiguracion({ ...BASE, LIMITE_REGISTRO_IP_MIN: '1' }).LIMITE_REGISTRO_IP_MIN,
+      ).toBe(1);
+      expect(
+        validarConfiguracion({ ...BASE, LIMITE_REGISTRO_IP_MIN: '1000' }).LIMITE_REGISTRO_IP_MIN,
+      ).toBe(1000);
+      for (const invalido of ['0', '1001', '2.5', 'sesenta']) {
+        expect(() => validarConfiguracion({ ...BASE, LIMITE_REGISTRO_IP_MIN: invalido })).toThrow(
+          /LIMITE_REGISTRO_IP_MIN/,
+        );
+      }
+    });
+
     it('WORKER_HEARTBEAT_URL debe ser https', () => {
       expect(() =>
         validarConfiguracion({ ...BASE, WORKER_HEARTBEAT_URL: 'http://ejemplo.test/latido' }),

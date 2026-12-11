@@ -369,14 +369,18 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T060 [P] [US4] Ampliar `tests/validacion/borde-f02.mjs` con las filas 7 (`--incluir-limite`, solo staging), 9, 10 (petición directa al destino de Railway con `Host` propio: 403 y `/health` 200) y 11 (`--ssllabs`: consulta la API pública de SSL Labs hasta `READY` y exige `A` o `A+` en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`).
-- [ ] T061 [P] [US4] Escribir `infra/cloudflare/certificado-origen.test.mjs`:
+- [x] T060 [P] [US4] Ampliar `tests/validacion/borde-f02.mjs` con las filas 7 (`--incluir-limite`, solo staging), 9, 10 (petición directa al destino de Railway con `Host` propio: 403 y `/health` 200) y 11 (`--ssllabs`: consulta la API pública de SSL Labs hasta `READY` y exige `A` o `A+` en `impulsov.com`, `api.impulsov.com`, `staging.impulsov.com` y `api-staging.impulsov.com`). *(2026-12-11: fila 9 exige un 403 sin `x-request-id`, es decir, sin llegar a la API, y también cubre `/api/docs`; el destino de la fila 10 sale de `borde.json`. Contra los dos entornos: fila 10 ✓, fila 9 ✗ hasta T065.)*
+- [x] T061 [P] [US4] Escribir `infra/cloudflare/certificado-origen.test.mjs`:
   - con un certificado simulado: válido para el nombre y con al menos 21 días → éxito;
   - con un nombre distinto o menos de 21 días → fallo con un mensaje claro.
-- [ ] T062 [P] [US4] Ampliar `backend/src/shared/limites/limites.spec.ts` (créalo si no existe) y `backend/src/shared/config/configuracion.spec.ts`:
+
+  *(2026-12-11: escritas; fallan hasta T067 porque `certificado-origen.mjs` no existe. Fijan la interfaz: `evaluar`, `comprobar`, `destinosDe` y `ejecutar`.)*
+- [x] T062 [P] [US4] Ampliar `backend/src/shared/limites/limites.spec.ts` (créalo si no existe) y `backend/src/shared/config/configuracion.spec.ts`:
   - el limitador `registro` usa `LIMITE_REGISTRO_IP_MIN` (por defecto 60, rango 1–1000, con el valor inválido rechazado al arrancar).
 
   Ampliar `backend/test/registro.e2e-spec.ts`: la petición 61 de la misma IP en un minuto devuelve 429 y la 60 no (con `LIMITE_REGISTRO_IP_MIN` por defecto).
+
+  *(2026-12-11: escritas; 3 unitarias y la e2e fallan hasta T063: el límite sigue fijo en 10. `crearLimitadores(config)` recibe la configuración.)*
 
 ### Implementation for User Story 4
 
