@@ -49,6 +49,35 @@ export function filas(nombre, exportado) {
   return resultado.sort((a, b) => a.metrica.localeCompare(b.metrica));
 }
 
+/** Checks con algún fallo (de `root_group` y sus grupos): `{ archivo, check, passes, fails }`. */
+export function checksFallidos(nombre, exportado) {
+  const resultado = [];
+  const recorrer = (grupo) => {
+    for (const c of Object.values(grupo?.checks ?? {})) {
+      if (c.fails > 0)
+        resultado.push({ archivo: nombre, check: c.name, passes: c.passes, fails: c.fails });
+    }
+    for (const g of Object.values(grupo?.groups ?? {})) recorrer(g);
+  };
+  recorrer(exportado.root_group);
+  return resultado;
+}
+
+export function markdownChecks(fallidos) {
+  const lineas = [
+    '',
+    '**Checks con fallos** (el detalle de status y origen está en el log del paso k6, líneas `[fallo]`)',
+    '',
+    '| Prueba | Check | Bien | Mal | % mal |',
+    '|---|---|---|---|---|',
+  ];
+  for (const f of fallidos) {
+    const pct = ((f.fails / (f.passes + f.fails)) * 100).toFixed(1);
+    lineas.push(`| ${f.archivo} | ${f.check} | ${f.passes} | ${f.fails} | ${pct} % |`);
+  }
+  return lineas.join('\n');
+}
+
 export function markdown(todas) {
   const lineas = ['| Prueba | Métrica | Umbral | Valor | ¿Cumple? |', '|---|---|---|---|---|'];
   for (const f of todas) {
@@ -67,6 +96,7 @@ export function ejecutar(
     return 1;
   }
   const todas = [];
+  const fallidos = [];
   let faltan = 0;
   for (const archivo of archivos) {
     let texto;
@@ -77,9 +107,12 @@ export function ejecutar(
       imprimir(`- Sin resultados de \`${basename(archivo)}\` (k6 no llegó a terminar).`);
       continue;
     }
-    todas.push(...filas(basename(archivo, '.json'), JSON.parse(texto)));
+    const exportado = JSON.parse(texto);
+    todas.push(...filas(basename(archivo, '.json'), exportado));
+    fallidos.push(...checksFallidos(basename(archivo, '.json'), exportado));
   }
   if (todas.length > 0) imprimir(markdown(todas));
+  if (fallidos.length > 0) imprimir(markdownChecks(fallidos));
   return faltan > 0 || todas.some((f) => f.cumple !== true) ? 1 : 0;
 }
 

@@ -1,7 +1,7 @@
 // Pruebas de resumen.mjs (node --test, sin red).
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ejecutar, evaluarUmbral, filas } from './resumen.mjs';
+import { checksFallidos, ejecutar, evaluarUmbral, filas } from './resumen.mjs';
 
 const AUTH = {
   metrics: {
@@ -59,5 +59,34 @@ describe('resumen de carga', () => {
       0,
     );
     assert.ok(salida.join('\n').includes('| auth | `http_req_duration{endpoint:login}` |'));
+  });
+});
+
+describe('checks con fallos', () => {
+  const EXPORTADO = {
+    metrics: {},
+    root_group: {
+      checks: {
+        a: { name: 'login 200', passes: 50, fails: 50 },
+        b: { name: 'sesion 200', passes: 100, fails: 0 },
+      },
+      groups: { g: { checks: { c: { name: 'logout 204', passes: 9, fails: 1 } }, groups: {} } },
+    },
+  };
+
+  it('lista solo los checks con fallos, también dentro de grupos', () => {
+    assert.deepEqual(checksFallidos('auth', EXPORTADO), [
+      { archivo: 'auth', check: 'login 200', passes: 50, fails: 50 },
+      { archivo: 'auth', check: 'logout 204', passes: 9, fails: 1 },
+    ]);
+  });
+
+  it('el resumen incluye la tabla de checks con su porcentaje', () => {
+    const salida = [];
+    ejecutar(['auth.json'], {
+      leer: () => JSON.stringify(EXPORTADO),
+      imprimir: (l) => salida.push(l),
+    });
+    assert.ok(salida.join('\n').includes('| auth | login 200 | 50 | 50 | 50.0 % |'));
   });
 });

@@ -36,6 +36,7 @@
 import { check, fail, sleep } from 'k6';
 import http from 'k6/http';
 import exec from 'k6/execution';
+import { Counter } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const API = `${BASE_URL}/api/v1`;
@@ -71,6 +72,37 @@ export const options = {
   },
   summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'max'],
 };
+
+// Diagnóstico de fallos (T102): cuántas respuestas inesperadas hay y de dónde vienen. Las de la
+// API llevan X-Request-Id; las que corta el borde (Cloudflare, p. ej. el 429 de limite-auth), no.
+const fallos = new Counter('fallos');
+const FALLOS_POR_TIPO = 3;
+const fallosVistos = {};
+
+/** Registra (y muestra unas pocas veces por VU) una respuesta inesperada, sin datos personales. */
+function registrarFallo(res, endpoint) {
+  const origen = res.headers['X-Request-Id'] ? 'api' : 'borde';
+  fallos.add(1, { endpoint, status: String(res.status), origen });
+  const clave = `${endpoint}-${res.status}-${origen}`;
+  fallosVistos[clave] = (fallosVistos[clave] || 0) + 1;
+  if (fallosVistos[clave] > FALLOS_POR_TIPO) return;
+  let codigo = '-';
+  try {
+    codigo = res.json('codigo') || res.json('code') || '-';
+  } catch {
+    // Cuerpo que no es JSON (página de error del borde).
+  }
+  console.warn(
+    `[fallo] endpoint=${endpoint} status=${res.status} origen=${origen} codigo=${codigo}`,
+  );
+}
+
+/** `check` que, si falla, registra el fallo con su origen. */
+function comprobar(res, endpoint, nombre, esperado) {
+  const bien = check(res, { [nombre]: (r) => r.status === esperado });
+  if (!bien) registrarFallo(res, endpoint);
+  return bien;
+}
 
 /** IP distinta por cliente simulado: 10.x.y.z a partir de un número. */
 function ip(n) {
@@ -142,7 +174,7 @@ export default function (datos) {
     JSON.stringify({ email, password: PASSWORDS[passwordActual] }),
     { headers: h, tags: { endpoint: 'login' } },
   );
-  if (!check(login, { 'login 200': (r) => r.status === 200 })) {
+  if (!comprobar(login, 'login', 'login 200', 200)) {
     sleep(1);
     return;
   }
@@ -155,7 +187,7 @@ export default function (datos) {
       headers: { ...h, Authorization: `Bearer ${token}` },
       tags: { endpoint: 'sesion' },
     });
-    check(sesion, { 'sesion 200': (r) => r.status === 200 });
+    comprobar(sesion, 'sesion', 'sesion 200', 200);
     sleep(1);
   }
 
@@ -164,8 +196,7 @@ export default function (datos) {
     headers: { ...h, Origin: ORIGEN },
     tags: { endpoint: 'refresh' },
   });
-  if (check(refresh, { 'refresh 200': (r) => r.status === 200 }))
-    token = refresh.json('accessToken');
+  if (comprobar(refresh, 'refresh', 'refresh 200', 200)) token = refresh.json('accessToken');
   sleep(1);
 
   // 4. Una de cada 3 iteraciones cambia la contraseña (y alterna entre dos).
@@ -176,7 +207,7 @@ export default function (datos) {
       JSON.stringify({ actual: PASSWORDS[passwordActual], nueva: PASSWORDS[nueva] }),
       { headers: { ...h, Authorization: `Bearer ${token}` }, tags: { endpoint: 'password' } },
     );
-    if (check(cambio, { 'password 204': (r) => r.status === 204 })) passwordActual = nueva;
+    if (comprobar(cambio, 'password', 'password 204', 204)) passwordActual = nueva;
     sleep(1);
   }
 
@@ -191,7 +222,7 @@ export default function (datos) {
       ),
       { headers: h, tags: { endpoint: 'registro' } },
     );
-    check(registro, { 'registro 201': (r) => r.status === 201 });
+    comprobar(registro, 'registro', 'registro 201', 201);
     sleep(1);
   }
 
@@ -200,6 +231,6 @@ export default function (datos) {
     headers: { ...h, Origin: ORIGEN, Authorization: `Bearer ${token}` },
     tags: { endpoint: 'logout' },
   });
-  check(logout, { 'logout 204': (r) => r.status === 204 });
+  comprobar(logout, 'logout', 'logout 204', 204);
   sleep(1);
 }

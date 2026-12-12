@@ -15,6 +15,21 @@ Resultados de la prueba de 500 usuarios simultáneos contra **staging** con la c
 
 ---
 
+## Ensayo · 2026-12-12 (run 48984327249, 20 VU)
+
+- Infraestructura correcta: la regla temporal se creó y se borró, hubo 2 réplicas y la restauración salió bien.
+- `catalogo.js` cumplió: checks 100 %, 0 % de fallos, p95 de 83 ms sin caché y de 42 ms con caché.
+- `auth.js` **no** cumplió: checks 54,31 % y `http_req_failed` 45,03 %, aunque todos los p95 estaban dentro del umbral.
+- **Diagnóstico (hipótesis principal):** el límite del borde `limite-auth` cortó las rutas de autenticación, es decir, la exención no se aplicó.
+  - Con 20 VU, `auth.js` pide unas 5 rutas limitadas por segundo (login en cada iteración, password en 1 de cada 3, registro en 1 de cada 4, con iteraciones de unos 6–7 s). Desde la única IP del runner eso son unas 50 cada 10 s: justo el umbral. El borde bloquea durante 10 s, luego se libera, y así sucesivamente. Eso explica cerca de la mitad de fallos y que los p95 sigan bien, porque el 429 del borde es rápido.
+  - Si la causa fuera que la API no toma la IP simulada, los límites de la API (login 20/min y general 100/min por IP) habrían hecho fallar cerca del 90 %, incluidas sesion y refresh.
+  - Falta confirmarlo: en el ensayo no se registraron los códigos de estado.
+- **Arreglo** (rama `002-t102-diagnostico`):
+  - `auth.js` registra cada fallo con su endpoint, su status y su origen (API o borde);
+  - el resumen lista los checks con fallos;
+  - la regla temporal también exceptúa la IP del runner y registra sus saltos en *Security → Events*;
+  - `carga.yml` comprueba la exención (`exencion-borde.js`) antes de lanzar la carga.
+
 ## Ejecución 1 · AAAA-MM-DD
 
 | Atributo | Valor |

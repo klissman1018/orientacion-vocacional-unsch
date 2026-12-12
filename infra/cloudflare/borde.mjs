@@ -344,28 +344,33 @@ const FASE_CARGA = 'http_request_firewall_custom';
 const HOST_CARGA = 'api-staging.impulsov.com';
 
 /**
- * Regla *Skip* de la fase http_ratelimit, solo para api-staging y solo con la cabecera secreta
- * (o desde la IP indicada). Producción nunca queda exceptuada.
+ * Regla *Skip* de la fase http_ratelimit, solo para api-staging, con la cabecera secreta, desde
+ * la IP indicada (la del runner) o con cualquiera de las dos. Producción nunca queda exceptuada.
+ * `logging` hace que cada salto aparezca en Security → Events (diagnóstico de T102).
  */
 export function reglaCarga({ secreto, ip } = {}) {
-  let condicion;
+  const condiciones = [];
+  if (secreto !== undefined && secreto !== '') {
+    if (!/^[A-Za-z0-9_-]{32,}$/.test(secreto)) {
+      throw new ErrorBorde('SECRETO_CARGA debe tener al menos 32 caracteres de [A-Za-z0-9_-].');
+    }
+    condiciones.push(`any(http.request.headers["x-prueba-carga"][*] eq "${secreto}")`);
+  }
   if (ip) {
     if (!isIP(ip)) throw new ErrorBorde(`--ip no es una IP válida: ${ip}.`);
-    condicion = `ip.src eq ${ip}`;
-  } else {
-    if (!/^[A-Za-z0-9_-]{32,}$/.test(secreto ?? '')) {
-      throw new ErrorBorde(
-        'SECRETO_CARGA debe tener al menos 32 caracteres de [A-Za-z0-9_-] (o usa --ip).',
-      );
-    }
-    condicion = `any(http.request.headers["x-prueba-carga"][*] eq "${secreto}")`;
+    condiciones.push(`ip.src eq ${ip}`);
   }
+  if (condiciones.length === 0) {
+    throw new ErrorBorde('Indica SECRETO_CARGA (al menos 32 caracteres), --ip o ambos.');
+  }
+  const condicion = condiciones.length === 1 ? condiciones[0] : `(${condiciones.join(' or ')})`;
   return {
     ref: REF_CARGA,
     description: 'Temporal: prueba de carga (carga.yml); se borra al terminar',
     expression: `http.host eq "${HOST_CARGA}" and ${condicion}`,
     action: 'skip',
     action_parameters: { phases: ['http_ratelimit'] },
+    logging: { enabled: true },
     enabled: true,
   };
 }
@@ -394,7 +399,7 @@ export async function crearReglaCarga(ctx, nombreZona, opciones) {
   }
   await ctx.llamar('POST', `/zones/${zona}/rulesets/${entrypoint.id}/rules`, regla);
   ctx.log(
-    `Regla ${REF_CARGA} creada (${opciones?.ip ? 'por IP' : 'por cabecera x-prueba-carga'}).`,
+    `Regla ${REF_CARGA} creada (${[opciones?.secreto && 'cabecera x-prueba-carga', opciones?.ip && 'IP del runner'].filter(Boolean).join(' o ')}).`,
   );
 }
 
@@ -419,7 +424,7 @@ export async function borrarReglaCarga(ctx, nombreZona) {
 const USO = `Uso: node infra/cloudflare/borde.mjs <aplicar | --verificar> [--sin-proxy=host1,host2]
   aplicar      escribe en Cloudflare lo que difiere de borde.json (CLOUDFLARE_BORDE_TOKEN)
   --verificar  solo lectura; sale con 1 si hay diferencias (CLOUDFLARE_LECTURA_TOKEN o el anterior)
-  regla-carga crear [--ip=<ip>]  regla temporal prueba-carga (CLOUDFLARE_WAF_TOKEN, SECRETO_CARGA)
+  regla-carga crear [--ip=<ip>]  regla temporal prueba-carga (CLOUDFLARE_WAF_TOKEN; SECRETO_CARGA y/o --ip)
   regla-carga borrar             la quita (idempotente)`;
 
 function ocultarTodo(texto, valores) {
@@ -519,7 +524,7 @@ async function ejecutarReglaCarga(argumentos, { env, fetch, leerConfiguracion },
       return 0;
     }
     const ip = (opciones.find((o) => o.startsWith('--ip=')) ?? '').slice('--ip='.length);
-    await crearReglaCarga(ctx, zona, ip ? { ip } : { secreto: env.SECRETO_CARGA });
+    await crearReglaCarga(ctx, zona, { secreto: env.SECRETO_CARGA, ip: ip || undefined });
     return 0;
   } catch (error) {
     decir(`✖ ${error instanceof Error ? error.message : String(error)}`);

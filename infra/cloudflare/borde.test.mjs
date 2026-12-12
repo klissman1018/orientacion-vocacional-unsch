@@ -493,7 +493,20 @@ describe('regla temporal de la prueba de carga (T095)', () => {
 
   it('rechaza un secreto corto o con caracteres que romperían la expresión', () => {
     assert.throws(() => reglaCarga({ secreto: 'corto' }), /32 caracteres/);
+    assert.throws(() => reglaCarga({}), /SECRETO_CARGA.*--ip/);
     assert.throws(() => reglaCarga({ secreto: `${'a'.repeat(40)}" or true or "` }), /32/);
+  });
+
+  it('registra cada salto en Security → Events (logging)', () => {
+    assert.deepEqual(reglaCarga({ secreto: SECRETO }).logging, { enabled: true });
+  });
+
+  it('con cabecera e IP exceptúa cualquiera de las dos, siempre solo en api-staging', () => {
+    const regla = reglaCarga({ secreto: SECRETO, ip: '20.1.2.3' });
+    assert.equal(
+      regla.expression,
+      `http.host eq "api-staging.impulsov.com" and (any(http.request.headers["x-prueba-carga"][*] eq "${SECRETO}") or ip.src eq 20.1.2.3)`,
+    );
   });
 
   it('variante por IP', () => {
