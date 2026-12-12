@@ -30,6 +30,23 @@ Resultados de la prueba de 500 usuarios simultáneos contra **staging** con la c
   - la regla temporal también exceptúa la IP del runner y registra sus saltos en *Security → Events*;
   - `carga.yml` comprueba la exención (`exencion-borde.js`) antes de lanzar la carga.
 
+## Ensayo 2 · 2026-12-12 (20 VU)
+
+- Exención del borde correcta. Los 36 `[fallo]` registrados son todos `endpoint=login status=429 origen=api codigo=demasiadas_peticiones`.
+- Solo falla `login 200` (484 de 659 intentos, 73,4 %); registro, password, sesion y refresh cumplen. **Se descarta el borde: es el límite `login` de la API** (20/min, contado con `req.ip`).
+- **Causa:**
+  - El script antiguo hacía unos 9–10 inicios de sesión por minuto por usuario virtual (ciclo completo cada ~6,6 s) y, tras un 429, reintentaba cada segundo (60/min). Ese reintento deja bloqueado para siempre a un usuario que ya cayó en el límite.
+  - En local, con el mismo script y 20 VU, hay **0 %** de fallos (1547 peticiones): con una IP simulada distinta por usuario, ese ritmo no llega a 20/min.
+  - Por lo tanto, en staging el límite no contaba por la IP simulada: algún proxy de la cadena Cloudflare → Railway cambia la primera `X-Forwarded-For`, varias IP simuladas acaban en la misma clave y basta un primer 429 para que el reintento lo propague.
+- **Arreglo** (rama `002-t102-ritmo`):
+  1. **Ritmo realista** en `auth.js`: cada iteración es una visita (login, 5 pantallas con 3–8 s de lectura, refresh, logout y 10–20 s hasta la siguiente), unos 1,3 logins por minuto por usuario. Tras un 429 se espera lo que indica `Retry-After` (como mucho 60 s).
+  2. **IP simulada en una cabecera propia** (`x-ip-simulada`), que la API usa **solo** con `NODE_ENV=loadtest`, un perfil que la configuración rechaza en producción. Ningún proxy la toca.
+  3. La comprobación previa añade el escenario `misma_ip`: 25 logins con la misma IP simulada deben producir algún 429 de la API. La métrica `login_restantes` (umbral `min>=10`) confirma durante la prueba que cada usuario tiene su propia clave.
+- **Validación local** (API en Docker con `loadtest`):
+  - comprobación previa: 0 de 80 cortadas y 5 de 25 limitadas con la misma IP;
+  - `auth.js` con 20 VU: 0 % de fallos y `login_restantes` mínimo de 13;
+  - con una `X-Forwarded-For` fija, como un proxy que la reemplaza, y `x-ip-simulada` distinta: 0 respuestas 429 en 25 logins.
+
 ## Ejecución 1 · AAAA-MM-DD
 
 | Atributo | Valor |

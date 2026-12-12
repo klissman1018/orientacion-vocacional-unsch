@@ -1,8 +1,16 @@
 /**
  * Prueba de carga de F01 (T156; SC-009; constitución v1.1.0, principio IV).
  *
- * Flujos por usuario virtual: registro, inicio de sesión, GET /auth/sesion, refresh y
- * PUT /auth/password (más el cierre de sesión), con pausas de 1 s como una persona real.
+ * Cada iteración es una VISITA de un estudiante: inicia sesión, navega (GET /auth/sesion) con
+ * pausas de lectura, renueva la sesión, a veces cambia la contraseña o alguien se registra desde
+ * ese celular, y cierra sesión; luego pasa un rato antes de volver. Ritmo por defecto: una visita
+ * cada ~45–50 s, es decir, ~1,3 inicios de sesión por minuto por usuario virtual.
+ *
+ * Ritmo (T102, 2026-12-12): la versión anterior repetía todo el ciclo cada ~6,6 s con pausas de
+ * 1 s (≈ 9 inicios de sesión por minuto por usuario, irreal) y, si un login fallaba, reintentaba
+ * cada segundo (60/min). Eso choca con el límite `login` de la API (20/min por IP) y, una vez
+ * bloqueado, el usuario no salía nunca del bloqueo. Ahora, ante un 429 se espera lo que indica
+ * `Retry-After` (como haría una persona a la que se lo piden), con un tope de 60 s.
  *
  * Umbrales:
  *   - p95 < 1000 ms: endpoint:registro, endpoint:login y endpoint:password (bcrypt de costo 12).
@@ -14,18 +22,21 @@
  * LOGIN_LOCK_DISABLED=true en production. Usa una base propia, nunca la de desarrollo ni la de
  * producción (el script crea cuentas `k6-*@prueba.local`).
  *
- * IP simuladas: cada usuario virtual envía su propia X-Forwarded-For (como 500 celulares
- * distintos), para que el rate limiting por IP no confunda a todos con un solo cliente. La API
- * debe confiar en ese salto: TRUST_PROXY_HOPS=1 si k6 llega directo a la API, 2 si pasa por el
- * nginx del perfil "replicas". Con XFF=false no se envía (detrás de un proxy real, como Cloudflare,
- * que sobrescribe la cabecera; en ese caso usa varias máquinas de carga o sube los límites).
+ * IP simuladas: cada usuario virtual envía su propia IP (como 500 celulares distintos) en
+ * `x-ip-simulada` y en X-Forwarded-For, para que los límites por IP no confundan a todos con un
+ * solo cliente. Con NODE_ENV=loadtest la API usa `x-ip-simulada` (ningún proxy la toca) y, si no
+ * viene, la primera X-Forwarded-For. Con XFF=false no se envía ninguna.
  *
  * Parámetros (-e): BASE_URL (http://localhost:3000), MAX_VUS (500), RAMPA (2m), MESETA (3m),
- * BAJADA (30s), ORIGEN (http://localhost:5173, debe estar en CORS_ORIGINS), XFF (true).
+ * BAJADA (30s), ORIGEN (http://localhost:5173, debe estar en CORS_ORIGINS), XFF (true),
+ * PENSAR (3-8: segundos de lectura entre pantallas), NAVEGACIONES (5: pantallas por visita),
+ * ENTRE_VISITAS (10-20: segundos hasta la siguiente visita).
+ *
+ * Diagnóstico: `login_restantes` (Trend) es la cabecera X-RateLimit-Remaining-login de cada login
+ * bueno. Con una IP simulada por usuario y este ritmo, nunca baja de ~17; el umbral `min>=10`
+ * falla si la API estuviera contando varias IP simuladas como una sola.
  * CABECERA_CARGA (variable de entorno, opcional): valor de la cabecera `x-prueba-carga` que la
  * regla temporal de Cloudflare exceptúa del límite del borde en staging (carga.yml, F02 R-12).
- * Detrás de Cloudflare, XFF=true sigue sirviendo: Cloudflare añade su IP al final y la API, en el
- * perfil loadtest, toma la primera.
  *
  *   k6 run tests/k6/auth.js -e BASE_URL=http://localhost:3000
  *   docker run --rm -i -v "$PWD/tests/k6:/scripts" grafana/k6:1.3.0 run /scripts/auth.js \
@@ -36,7 +47,7 @@
 import { check, fail, sleep } from 'k6';
 import http from 'k6/http';
 import exec from 'k6/execution';
-import { Counter } from 'k6/metrics';
+import { Counter, Trend } from 'k6/metrics';
 
 const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000';
 const API = `${BASE_URL}/api/v1`;
@@ -45,6 +56,33 @@ const ORIGEN = __ENV.ORIGEN || 'http://localhost:5173';
 const XFF = (__ENV.XFF || 'true') !== 'false';
 const CABECERA_CARGA = __ENV.CABECERA_CARGA || '';
 const PASSWORDS = ['clave1234', 'clave5678'];
+
+/** Intervalo "a-b" en segundos (por ejemplo, "3-8"). */
+function intervalo(texto, porDefecto) {
+  const m = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(texto || porDefecto);
+  if (!m || Number(m[1]) > Number(m[2])) throw new Error(`Intervalo no válido: ${texto}`);
+  return [Number(m[1]), Number(m[2])];
+}
+const PENSAR = intervalo(__ENV.PENSAR, '3-8');
+const ENTRE_VISITAS = intervalo(__ENV.ENTRE_VISITAS, '10-20');
+const NAVEGACIONES = Number(__ENV.NAVEGACIONES || 5);
+const ESPERA_MAX_429 = 60;
+
+/** Pausa aleatoria dentro de un intervalo [min, max] en segundos. */
+function pausa([min, max]) {
+  sleep(min + Math.random() * (max - min));
+}
+
+/** Cabecera de respuesta sin importar mayúsculas (k6 normaliza los nombres). */
+function cabecera(res, nombre) {
+  const buscado = nombre.toLowerCase();
+  for (const [clave, valor] of Object.entries(res.headers)) {
+    if (clave.toLowerCase() === buscado) return valor;
+  }
+  return undefined;
+}
+
+const loginRestantes = new Trend('login_restantes');
 const LOTE_SETUP = 25;
 
 export const options = {
@@ -57,7 +95,7 @@ export const options = {
         { duration: __ENV.MESETA || '3m', target: MAX_VUS },
         { duration: __ENV.BAJADA || '30s', target: 0 },
       ],
-      gracefulRampDown: '30s',
+      gracefulRampDown: '60s',
     },
   },
   setupTimeout: '10m',
@@ -69,8 +107,9 @@ export const options = {
     'http_req_duration{endpoint:refresh}': ['p(95)<500'],
     http_req_failed: ['rate<0.01'],
     checks: ['rate>0.99'],
+    login_restantes: ['min>=10'],
   },
-  summaryTrendStats: ['avg', 'med', 'p(90)', 'p(95)', 'max'],
+  summaryTrendStats: ['min', 'avg', 'med', 'p(90)', 'p(95)', 'max'],
 };
 
 // Diagnóstico de fallos (T102): cuántas respuestas inesperadas hay y de dónde vienen. Las de la
@@ -111,7 +150,10 @@ function ip(n) {
 
 function cabeceras(n, extra = {}) {
   const base = { 'Content-Type': 'application/json', ...extra };
-  if (XFF) base['X-Forwarded-For'] = ip(n);
+  if (XFF) {
+    base['X-Forwarded-For'] = ip(n);
+    base['x-ip-simulada'] = ip(n);
+  }
   if (CABECERA_CARGA) base['x-prueba-carga'] = CABECERA_CARGA;
   return base;
 }
@@ -164,7 +206,7 @@ let passwordActual = 0;
 
 export default function (datos) {
   const vu = exec.vu.idInTest;
-  const iteracion = exec.vu.iterationInScenario;
+  const visita = exec.vu.iterationInScenario;
   const email = datos.usuarios[(vu - 1) % datos.usuarios.length];
   const h = cabeceras(vu);
 
@@ -175,32 +217,37 @@ export default function (datos) {
     { headers: h, tags: { endpoint: 'login' } },
   );
   if (!comprobar(login, 'login', 'login 200', 200)) {
-    sleep(1);
+    // Una persona espera lo que se le pide antes de volver a intentarlo.
+    const espera = Number(cabecera(login, 'Retry-After-login') || cabecera(login, 'Retry-After'));
+    sleep(login.status === 429 && espera > 0 ? Math.min(espera, ESPERA_MAX_429) : 5);
     return;
   }
+  const restantes = Number(cabecera(login, 'X-RateLimit-Remaining-login'));
+  if (Number.isFinite(restantes)) loginRestantes.add(restantes);
   let token = login.json('accessToken');
-  sleep(1);
+  pausa(PENSAR);
 
-  // 2. Navegación: datos de la sesión.
-  for (let i = 0; i < 2; i += 1) {
+  // 2. Navegación: varias pantallas con su tiempo de lectura; a mitad, renovación silenciosa
+  //    con la cookie del refresh (como cuando vence el access token).
+  for (let i = 0; i < NAVEGACIONES; i += 1) {
     const sesion = http.get(`${API}/auth/sesion`, {
       headers: { ...h, Authorization: `Bearer ${token}` },
       tags: { endpoint: 'sesion' },
     });
     comprobar(sesion, 'sesion', 'sesion 200', 200);
-    sleep(1);
+    pausa(PENSAR);
+
+    if (i === Math.floor(NAVEGACIONES / 2)) {
+      const refresh = http.post(`${API}/auth/refresh`, null, {
+        headers: { ...h, Origin: ORIGEN },
+        tags: { endpoint: 'refresh' },
+      });
+      if (comprobar(refresh, 'refresh', 'refresh 200', 200)) token = refresh.json('accessToken');
+    }
   }
 
-  // 3. Renovación silenciosa con la cookie del refresh.
-  const refresh = http.post(`${API}/auth/refresh`, null, {
-    headers: { ...h, Origin: ORIGEN },
-    tags: { endpoint: 'refresh' },
-  });
-  if (comprobar(refresh, 'refresh', 'refresh 200', 200)) token = refresh.json('accessToken');
-  sleep(1);
-
-  // 4. Una de cada 3 iteraciones cambia la contraseña (y alterna entre dos).
-  if (iteracion % 3 === 2) {
+  // 3. Una de cada 3 visitas cambia la contraseña (y alterna entre dos).
+  if (visita % 3 === 2) {
     const nueva = 1 - passwordActual;
     const cambio = http.put(
       `${API}/auth/password`,
@@ -208,29 +255,29 @@ export default function (datos) {
       { headers: { ...h, Authorization: `Bearer ${token}` }, tags: { endpoint: 'password' } },
     );
     if (comprobar(cambio, 'password', 'password 204', 204)) passwordActual = nueva;
-    sleep(1);
+    pausa(PENSAR);
   }
 
-  // 5. Una de cada 4 iteraciones, alguien nuevo se registra desde ese celular.
-  if (iteracion % 4 === 1) {
+  // 4. Una de cada 4 visitas, alguien nuevo se registra desde ese celular.
+  if (visita % 4 === 1) {
     const registro = http.post(
       `${API}/auth/registro`,
       cuerpoRegistro(
-        `k6-${datos.corrida}-vu${vu}-it${iteracion}@prueba.local`,
+        `k6-${datos.corrida}-vu${vu}-it${visita}@prueba.local`,
         PASSWORDS[0],
         datos.versiones,
       ),
       { headers: h, tags: { endpoint: 'registro' } },
     );
     comprobar(registro, 'registro', 'registro 201', 201);
-    sleep(1);
+    pausa(PENSAR);
   }
 
-  // 6. Cierre de sesión.
+  // 5. Cierre de sesión y tiempo hasta la siguiente visita.
   const logout = http.post(`${API}/auth/logout`, null, {
     headers: { ...h, Origin: ORIGEN, Authorization: `Bearer ${token}` },
     tags: { endpoint: 'logout' },
   });
   comprobar(logout, 'logout', 'logout 204', 204);
-  sleep(1);
+  pausa(ENTRE_VISITAS);
 }
