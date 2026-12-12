@@ -192,7 +192,9 @@ Hecho el 2026-12-11; registro en [validacion-f02.md](../../specs/002-infra-despl
 
 En una ventana de bajo uso acordada con el equipo, ejecuta el paso 1 de §8 del quickstart y confirma que el aviso llega por correo en menos de 5 minutos.
 
-### [ ] T102 · Prueba de carga de 500 usuarios
+### [x] T102 · Prueba de carga de 500 usuarios
+
+Hecha el 2026-12-12 ([run 48990906689](https://github.com/klissman1018/orientacion-vocacional-unsch/actions/runs/48990906689)): cumple SC-003. Resultados en [carga-500.md](carga-500.md).
 
 Contra **staging**, nunca producción. El workflow `carga.yml` hace todo lo demás: crea la regla temporal del borde, aplica el perfil `loadtest` y las 2 réplicas, ejecuta k6 y restaura staging aunque algo falle. El significado de cada pieza está en [carga-500.md](carga-500.md).
 

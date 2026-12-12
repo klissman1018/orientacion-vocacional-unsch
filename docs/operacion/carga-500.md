@@ -47,39 +47,55 @@ Resultados de la prueba de 500 usuarios simultáneos contra **staging** con la c
   - `auth.js` con 20 VU: 0 % de fallos y `login_restantes` mínimo de 13;
   - con una `X-Forwarded-For` fija, como un proxy que la reemplaza, y `x-ip-simulada` distinta: 0 respuestas 429 en 25 logins.
 
-## Ejecución 1 · AAAA-MM-DD
+## Ejecución 1 · 2026-12-12 · 500 VU · **cumple SC-003** (T102/T103)
 
 | Atributo | Valor |
 |---|---|
-| Fecha y hora (UTC) | |
-| Versión (`sha`) | |
-| Ejecución de Actions | (enlace) |
-| Configuración de staging | API: 2 réplicas, `NODE_ENV=loadtest`, `LOGIN_LOCK_DISABLED=true`, `BCRYPT_COST=12`; recursos por réplica (vCPU/RAM) según el panel; PostgreSQL y Redis administrados |
-| Origen de la carga | Runner `ubuntu-latest` de GitHub (región: …, 4 vCPU) |
-| Escenario | 500 VU · rampa 2m · meseta 3m · bajada 30s; catálogo 50 peticiones/s por escenario durante 1 min |
+| Fecha | 2026-12-12 |
+| Versión (`sha`) | `b048835` (`main` tras el PR #27) |
+| Ejecución de Actions | [run 48990906689](https://github.com/klissman1018/orientacion-vocacional-unsch/actions/runs/48990906689) |
+| Configuración de staging | API: 2 réplicas, `NODE_ENV=loadtest`, `LOGIN_LOCK_DISABLED=true`, `BCRYPT_COST=12`; PostgreSQL y Redis administrados |
+| Origen de la carga | Runner `ubuntu-latest` de GitHub Actions (una IP; región no registrada) |
+| Escenario | `auth.js`: 500 VU, rampa 2m, meseta 3m, bajada 30s. Ritmo realista (`PENSAR=3-8`, `NAVEGACIONES=5`, `ENTRE_VISITAS=10-20`): una visita por VU cada ~45–50 s. `catalogo.js`: 50 peticiones/s por escenario durante 1 min |
 
-**p95 por operación** (copiar la tabla del resumen de la ejecución)
+**Resultados de k6**
 
 | Operación | p95 | Umbral | ¿Cumple? |
 |---|---|---|---|
-| login | | < 1000 ms | |
-| registro | | < 1000 ms | |
-| password | | < 1000 ms | |
-| sesion | | < 500 ms | |
-| refresh | | < 500 ms | |
-| catálogo con caché del borde (`cache:si`) | | < 500 ms | |
-| catálogo sin caché del borde (`cache:no`) | | < 500 ms | |
-| `http_req_failed` | | < 1 % | |
-| `checks` | | > 99 % | |
+| login | 409 ms | < 1000 ms | ✅ |
+| registro | 431 ms | < 1000 ms | ✅ |
+| password | 614 ms | < 1000 ms | ✅ |
+| sesion | 62 ms | < 500 ms | ✅ |
+| refresh | 100 ms | < 500 ms | ✅ |
+| catálogo con caché del borde (`cache:si`) | 21 ms | < 500 ms | ✅ |
+| catálogo sin caché del borde (`cache:no`) | 56 ms | < 500 ms | ✅ |
+| `http_req_failed` (auth y catálogo) | 0 % | < 1 % | ✅ |
+| `checks` (auth) | 100 % | > 99 % | ✅ |
+| `login_restantes` (mínimo) | 17 | ≥ 10 | ✅ |
 
-- Proporción de `HIT` del borde en `con_cache` (`cache_hit`):
-- CPU y memoria de las réplicas durante la meseta (panel de Railway, *Metrics*):
-- Conclusión (¿umbrales? cuello de botella):
+- **`login_restantes` mínimo de 17**: cada usuario virtual tuvo su propia clave en el límite `login` de la API, gracias a `x-ip-simulada`. Los límites por IP de la API estuvieron activos durante toda la prueba.
+- **Caché del borde**: el catálogo tarda 21 ms en el p95 servido desde Cloudflare, frente a 56 ms desde la API (unas 2,7 veces menos).
+
+**Métricas de Railway (servicio `api`, durante la prueba)**
+
+| Métrica | Valor |
+|---|---|
+| Peticiones | ~27 600 (~84 req/s) |
+| Error HTTP | 0 % |
+| Latencia p50 / p90 / p99 | 24 ms / 273 ms / 504 ms |
+| CPU máxima | ~5,7 de 8 vCPU |
+| Memoria máxima | ~620 MiB |
+
+**Conclusión**
+- Se cumplen todos los umbrales de SC-003 con 500 usuarios simultáneos.
+- La operación más cercana a su umbral es `password` (614 ms de 1000), seguida de `registro` y `login`: son las que usan bcrypt de costo 12.
+- La CPU llegó a unas 5,7 de 8 vCPU, sin saturarse. Si hiciera falta más margen, la palanca es más réplicas o más vCPU, **nunca** bajar `BCRYPT_COST`.
+- El p99 de Railway (504 ms) corresponde sobre todo a las operaciones con bcrypt. Las de lectura quedan muy por debajo (p50 de 24 ms).
 
 **Limpieza**
-- [ ] Regla `prueba-carga` borrada (paso del workflow en verde; `borde.mjs --verificar` sin diferencias).
-- [ ] Staging restaurado: 1 réplica, `NODE_ENV=production`, `LOGIN_LOCK_DISABLED=false` (`railway.mjs verificar` en verde).
-- [ ] Cuentas `k6-*@prueba.local` eliminadas (número borrado: …).
+- [x] Regla `prueba-carga` borrada (paso del workflow en verde).
+- [x] Staging restaurado: 1 réplica, `NODE_ENV=production` y `LOGIN_LOCK_DISABLED=false` (`railway.mjs verificar` en verde).
+- [ ] Cuentas `k6-*@prueba.local` eliminadas con `railway ssh` (runbook, T102, paso 6). Número borrado: …
 - [ ] Costo puntual de la prueba (Railway, *Usage*): … USD.
 
 Si no se cumplen los umbrales: analizar el cuello de botella (la CPU de bcrypt se resuelve con más réplicas o más vCPU, **nunca** bajando `BCRYPT_COST`), ajustar, repetir y añadir aquí una sección «Ejecución 2».

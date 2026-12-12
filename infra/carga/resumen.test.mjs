@@ -90,3 +90,24 @@ describe('checks con fallos', () => {
     assert.ok(salida.join('\n').includes('| auth | login 200 | 50 | 50 | 50.0 % |'));
   });
 });
+
+describe('unidades', () => {
+  it('ms solo en métricas de tiempo; login_restantes es un número', () => {
+    const f = filas('auth', {
+      metrics: {
+        login_restantes: { min: 17, thresholds: { 'min>=10': false } },
+        iteration_duration: { 'p(95)': 1234.4, thresholds: { 'p(95)<5000': false } },
+        'http_req_waiting{endpoint:login}': { 'p(95)': 300.2, thresholds: { 'p(95)<900': false } },
+        cache_hit: { value: 0.97, thresholds: { 'rate>0.9': false } },
+        media_rara: { avg: 2.5, thresholds: { 'avg<3': false } },
+      },
+    });
+    assert.deepEqual(Object.fromEntries(f.map((x) => [x.metrica, x.valor])), {
+      login_restantes: '17',
+      iteration_duration: '1234 ms',
+      'http_req_waiting{endpoint:login}': '300 ms',
+      cache_hit: '97.00 %',
+      media_rara: '2.50',
+    });
+  });
+});
