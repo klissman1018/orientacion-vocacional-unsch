@@ -49,7 +49,7 @@ Una imagen menor acorta los pasos `construir` y `desplegar` de cada despliegue y
 
 ### Otros pendientes de F02 (fase 11, pulido)
 
-- **T104:** actualizar docs/02 (§5, §8 y §9) con lo realmente desplegado: Workers en lugar de Pages, dominios reales y límite del borde.
+- **T104:** terminar de actualizar docs/02. Las §5 y §8 ya describen Workers y la zona `impulsov.com`; faltan la §9 (pipeline real), los ADR-010 y ADR-011 y el enlace desde el quickstart de F01 (research R-21).
 - **T106:** documento de costos, con el costo medido tras 7 días (T110, SC-010).
 - **T107:** revisión de los workflows (permisos mínimos y acciones fijadas).
 - **T108:** pasada completa de pruebas.

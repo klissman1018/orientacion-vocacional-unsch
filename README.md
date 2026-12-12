@@ -54,7 +54,7 @@ flowchart LR
   - el borde de Cloudflare cachea las respuestas `GET` públicas, como el catálogo y los documentos legales;
   - Redis hace de caché (cache-aside) dentro de la API;
   - todo lo personal se responde con `no-store`.
-- Detalle del diseño en [docs/02-arquitectura-alto-nivel.md](docs/02-arquitectura-alto-nivel.md) y [docs/04-arquitectura-bajo-nivel.md](docs/04-arquitectura-bajo-nivel.md). Las secciones §5 y §8 de docs/02 aún describen Cloudflare Pages: la actualización es la tarea T104 de F02. Lo desplegado es lo de este diagrama ([research R-20 y R-21](specs/002-infra-despliegue/research.md)).
+- Detalle del diseño en [docs/02-arquitectura-alto-nivel.md](docs/02-arquitectura-alto-nivel.md) y [docs/04-arquitectura-bajo-nivel.md](docs/04-arquitectura-bajo-nivel.md). Módulos de NestJS, secuencias de login y registro en [docs/entrega/arquitectura.md](docs/entrega/arquitectura.md); diagrama entidad-relación en [docs/entrega/base-de-datos.md](docs/entrega/base-de-datos.md). Las secciones §5 y §8 de docs/02 ya describen lo desplegado (Workers y la zona `impulsov.com`); la §9 (pipeline) y los ADR nuevos quedan para la tarea T104 de F02.
 
 ## Stack
 
