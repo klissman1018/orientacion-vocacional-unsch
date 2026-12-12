@@ -65,7 +65,7 @@ flowchart TB
     subgraph CF["☁️ Cloudflare (borde de red)"]
         dns["DNS + Proxy<br/><i>SSL Full strict, WAF,<br/>rate limiting</i>"]
         cdn["CDN / Caché de borde<br/><i>Estáticos y GET públicos</i>"]
-        spa["<b>Aplicación Web (SPA)</b><br/><i>React + Vite + TypeScript</i><br/>Cloudflare Pages"]
+        spa["<b>Aplicación Web (SPA)</b><br/><i>React + Vite + TypeScript</i><br/>Cloudflare Workers (estáticos)"]
         r2[("<b>Almacenamiento de archivos</b><br/><i>Cloudflare R2</i><br/>Imágenes y materiales")]
     end
 
@@ -81,8 +81,8 @@ flowchart TB
 
     usuario -- "HTTPS" --> dns
     dns --> cdn
-    cdn -- "app.dominio" --> spa
-    cdn -- "api.dominio (JSON/HTTPS)" --> api
+    cdn -- "impulsov.com" --> spa
+    cdn -- "api.impulsov.com (JSON/HTTPS)" --> api
     spa -. "Llama a la API (fetch, JWT)" .-> api
     usuario -- "Descarga archivos (URL firmada)" --> r2
 
@@ -175,47 +175,48 @@ flowchart LR
 
 ## 5. Diagrama de despliegue
 
+> Actualizado el 2026-12-12 con lo desplegado en F02 ([research R-20 y R-21](../specs/002-infra-despliegue/research.md)): el frontend está en **Cloudflare Workers** (archivos estáticos), no en Pages; los dominios son los reales de `impulsov.com`; la imagen usa `node:22-bookworm-slim`. La réplica de lectura y el respaldo en R2 siguen siendo diseño, todavía sin implementar.
+
 ```mermaid
 flowchart TB
     subgraph cliente["Dispositivo del usuario"]
         nav["Navegador web<br/>(móvil / PC)"]
     end
 
-    subgraph cloudflare["Cloudflare — red global (edge)"]
-        cfdns["DNS autoritativo<br/>dominio.pe / dominio.com"]
-        cfproxy["Proxy inverso<br/>SSL/TLS · WAF · Rate limiting"]
+    subgraph cloudflare["Cloudflare — zona impulsov.com (edge)"]
+        cfdns["DNS autoritativo<br/>impulsov.com"]
+        cfproxy["Proxy inverso<br/>TLS Full (strict) · WAF · límite limite-auth"]
         cfcache["Caché CDN<br/>(Cache Rules)"]
-        pages["Cloudflare Pages<br/>build de Vite (dist/)"]
-        r2b[("R2 bucket<br/>archivos")]
+        workers["Cloudflare Workers<br/>archivos estáticos (build de Vite)<br/>impulsov.com · staging.impulsov.com"]
+        r2b[("R2<br/>respaldos cifrados<br/>(diseño, fase 8)")]
     end
 
-    subgraph railway["Railway — región US"]
-        lb["Balanceador de Railway"]
-        api1["API réplica 1<br/>Docker: node:22-alpine"]
-        api2["API réplica 2<br/>Docker: node:22-alpine"]
-        apin["API réplica N"]
-        wk["Worker BullMQ<br/>Docker"]
+    subgraph railway["Railway — US East (un proyecto, entornos production y staging)"]
+        lb["Proxy de Railway"]
+        api1["API réplica 1<br/>imagen node:22-bookworm-slim"]
+        api2["API réplica 2"]
+        wk["Worker BullMQ<br/>(misma imagen)"]
         pg[("PostgreSQL 16<br/>primaria")]
-        pgr[("PostgreSQL<br/>réplica de lectura")]
+        pgr[("PostgreSQL<br/>réplica de lectura<br/>(futura)")]
         rd[("Redis 7")]
     end
 
-    gh["GitHub<br/>repositorio + Actions"]
+    gh["GitHub<br/>repositorio + Actions + GHCR"]
 
     nav --> cfdns --> cfproxy --> cfcache
-    cfcache -- "app.dominio" --> pages
-    cfcache -- "api.dominio" --> lb
-    lb --> api1 & api2 & apin
-    api1 & api2 & apin --> pg
-    api1 & api2 & apin -. "lecturas pesadas" .-> pgr
-    pg -. "replicación" .-> pgr
-    api1 & api2 & apin --> rd
+    cfcache -- "impulsov.com" --> workers
+    cfcache -- "api.impulsov.com<br/>(+ cabecera secreta de origen)" --> lb
+    lb --> api1 & api2
+    api1 & api2 --> pg
+    api1 & api2 -. "lecturas pesadas (futuro)" .-> pgr
+    pg -. "replicación (futuro)" .-> pgr
+    api1 & api2 --> rd
     wk --> rd
     wk --> pg
-    nav -. "URL firmada" .-> r2b
+    pg -. "respaldo diario (diseño)" .-> r2b
 
-    gh -- "deploy frontend" --> pages
-    gh -- "deploy backend (imagen Docker)" --> railway
+    gh -- "wrangler deploy (frontend)" --> workers
+    gh -- "imagen por digest (API y worker)" --> railway
 ```
 
 ### 5.1 Entornos
@@ -223,8 +224,8 @@ flowchart TB
 | Entorno | Frontend | Backend y datos | Propósito |
 |---|---|---|---|
 | **Local** | `vite dev` en el puerto 5173 | `docker compose` (PostgreSQL, Redis) + `nest start --watch` | Desarrollo y pruebas unitarias e integración |
-| **Staging** | `staging.app.dominio` (Pages preview) | Proyecto Railway `staging` | Pruebas E2E y de carga k6 antes de producción |
-| **Producción** | `app.dominio` | Proyecto Railway `production` (2 o más réplicas) | Usuarios reales |
+| **Staging** | `https://staging.impulsov.com` (Worker de staging) | `https://api-staging.impulsov.com`, entorno `staging` de Railway: 1 réplica que duerme sin uso (2 durante la prueba de carga) | Humo de cada despliegue, prueba de carga k6 y sesión de usabilidad |
+| **Producción** | `https://impulsov.com` (`www` redirige a la raíz) | `https://api.impulsov.com`, entorno `production` de Railway: 2 réplicas | Usuarios reales |
 
 ---
 
@@ -234,7 +235,7 @@ flowchart TB
 
 | Táctica | Implementación | Beneficio |
 |---|---|---|
-| Distribución en el borde | Build estático de Vite publicado en Cloudflare Pages (red global) | Sin servidor que saturar; latencia baja desde Ayacucho |
+| Distribución en el borde | Build estático de Vite publicado en Cloudflare Workers como archivos estáticos (red global) | Sin servidor que saturar; latencia baja desde Ayacucho |
 | Code splitting por rutas | `React.lazy()` + `import()` dinámico en cada página y panel de rol | El postulante no descarga el código del panel de administración |
 | Assets con hash e inmutables | `assets/*.[hash].js` con `Cache-Control: public, max-age=31536000, immutable` | Se descargan una sola vez; invalidación automática en cada despliegue |
 | Caché de datos en el cliente | TanStack Query (stale-while-revalidate, deduplicación de peticiones) | Menos llamadas a la API |
@@ -289,21 +290,23 @@ flowchart LR
 
 ## 8. DNS, dominio y CDN con Cloudflare (criterio 10)
 
+> Actualizado el 2026-12-12. La configuración se aplica como código desde [infra/cloudflare/borde.json](../infra/cloudflare/borde.json) con `borde.mjs aplicar`, y un workflow semanal (`verificar-borde.yml`) comprueba que la zona no se ha desviado. Contrato: [borde-cloudflare.md](../specs/002-infra-despliegue/contracts/borde-cloudflare.md).
+
 | Registro / configuración | Valor | Propósito |
 |---|---|---|
-| Nameservers del dominio | Los asignados por Cloudflare | Cloudflare administra el DNS |
-| `app` (CNAME, proxied 🟠) | `<proyecto>.pages.dev` | Frontend en Cloudflare Pages |
-| `api` (CNAME, proxied 🟠) | `<servicio>.up.railway.app` | API en Railway detrás del proxy de Cloudflare |
-| `staging.app` / `staging.api` | Equivalentes de staging | Entorno de pruebas |
-| `files` (dominio personalizado de R2) | Bucket R2 | Archivos públicos (imágenes) |
-| SSL/TLS | **Full (strict)**, TLS mínimo 1.2, HSTS | Cifrado extremo a extremo |
-| Always Use HTTPS | Activado | Redirige HTTP a HTTPS |
-| WAF | Reglas administradas activadas | Protección OWASP en el borde |
-| Rate limiting | Por ejemplo, 100 peticiones/min por IP en `/api/v1/auth/*` | Frena ataques de fuerza bruta |
-| Cache Rules | Según la tabla de la sección 7 | Caché de borde controlado |
+| Dominio y nameservers | `impulsov.com`, registrado en Cloudflare Registrar | Cloudflare administra el DNS |
+| `impulsov.com` y `staging.impulsov.com` | Dominios personalizados de Workers (los crea `wrangler deploy`) | Frontend estático de producción y de staging |
+| `www` (AAAA `100::`, proxied 🟠) | Redirección 301 a `https://impulsov.com` (regla `www-a-raiz`) | Un solo dominio canónico |
+| `api` / `api-staging` (CNAME, proxied 🟠) | `<servicio>.up.railway.app` | API de producción y de staging en Railway, detrás del proxy de Cloudflare |
+| `_railway-verify.api*` (TXT) | Valor que da Railway | Verificación del dominio y certificado en Railway |
+| SSL/TLS | **Full (strict)**, TLS mínimo 1.2, TLS 1.3, HSTS de 1 año con subdominios | Cifrado extremo a extremo. **SSL Labs A+** en los cuatro hosts (T069) |
+| Always Use HTTPS y Automatic HTTPS Rewrites | Activados | Redirige HTTP a HTTPS |
+| Cabecera de origen | Transform Rule que añade `X-Origen-Borde` (un secreto por entorno) hacia la API | La API solo atiende lo que pasó por Cloudflare |
+| WAF | *Cloudflare Free Managed Ruleset* y regla `bloquear-internos` (`/metrics` en los dos hosts de la API; `/api/docs` en producción) | Protección en el borde |
+| Rate limiting (`limite-auth`) | **50 peticiones cada 10 s por IP** en `/api/v1/auth/login`, `/registro` y `/password` | Frena la fuerza bruta. Reemplaza el "100/min en `/auth/*`" del diseño inicial (research R-12) |
+| Cache Rules | `cache-publico-api` (catálogo y documentos legales `GET` sin `Authorization`) y `sin-cache-api` (todo lo demás de la API) | Caché de borde controlado (§7) |
 | Compresión | Brotli | Menor tamaño de respuesta |
-
-> **Pendiente:** registrar el dominio (opción gratuita con GitHub Student Developer Pack u opción de pago con Cloudflare Registrar) antes de la fase de despliegue.
+| R2 | Bucket privado para respaldos cifrados (diseño, fase 8) | Copias fuera de Railway |
 
 ---
 
@@ -318,7 +321,7 @@ flowchart LR
     build --> e2e[Pruebas E2E<br/>Playwright]
     e2e --> gate{¿Rama main?}
     gate -- No --> pr[Resultado en el PR]
-    gate -- Sí --> stg[Deploy a staging<br/>Railway + Pages]
+    gate -- Sí --> stg[Deploy a staging<br/>Railway + Workers]
     stg --> k6[Smoke test k6]
     k6 --> prod[Deploy a producción<br/>+ migraciones Prisma]
 ```
@@ -347,7 +350,7 @@ El detalle de los workflows se definirá en la funcionalidad de infraestructura,
 | ADR | Decisión | Alternativas consideradas | Motivo principal |
 |---|---|---|---|
 | ADR-001 | Monolito modular en NestJS | Microservicios; monolito sin módulos | Equilibrio entre separación de dominios y costo operativo |
-| ADR-002 | SPA React + Vite en Cloudflare Pages | Next.js con SSR; servir el frontend desde la API | Frontend 100 % estático en el borde; escala sin servidores |
+| ADR-002 | SPA React + Vite en Cloudflare Workers (archivos estáticos); inicialmente Pages, cambiado en F02 (research R-20) | Next.js con SSR; servir el frontend desde la API | Frontend 100 % estático en el borde; escala sin servidores |
 | ADR-003 | PostgreSQL + Prisma | MySQL; MongoDB | Integridad relacional, JSONB para respuestas flexibles, migraciones tipadas |
 | ADR-004 | Redis para caché, colas y rate limiting | Caché en memoria; RabbitMQ | Una sola pieza de infraestructura para tres necesidades; compartido entre réplicas |
 | ADR-005 | JWT (access de 15 min + refresh rotativo) | Sesiones en el servidor | Permite una API sin estado y escalado horizontal |
