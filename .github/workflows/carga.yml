@@ -1,0 +1,204 @@
+# Prueba de carga de 500 usuarios contra STAGING (F02 US8, T100; FR-041, SC-003).
+# Contrato: specs/002-infra-despliegue/contracts/pipeline-despliegue.md (carga.yml) · research R-12.
+#
+# Nunca toca producción: environment `staging`, project token de staging (railway.mjs comprueba
+# que el token es de ese entorno) y regla temporal del borde limitada a api-staging.impulsov.com.
+#
+# 1. Regla temporal `prueba-carga` en Cloudflare: Skip del límite del borde (limite-auth) solo
+#    para las peticiones con la cabecera secreta efímera `x-prueba-carga`.
+# 2. Perfil loadtest en la API de staging (NODE_ENV=loadtest, LOGIN_LOCK_DISABLED=true) y
+#    2 réplicas, como producción. Con loadtest la API toma la IP de la primera X-Forwarded-For
+#    (cada usuario virtual simula la suya), así que sus límites por IP siguen activos por usuario.
+# 3. k6: tests/k6/auth.js (MAX_VUS usuarios) y tests/k6/catalogo.js (con y sin caché del borde).
+# 4. Siempre: borra la regla, vuelve a NODE_ENV=production, LOGIN_LOCK_DISABLED=false y 1 réplica,
+#    y comprueba la configuración con `railway.mjs verificar`.
+# Las cuentas k6-*@prueba.local se borran después, a mano, con `railway ssh` (runbook, T102):
+# el project token no sirve para `railway ssh` (research, T031).
+#
+# El repositorio y sus logs son públicos: el secreto efímero se enmascara y los artefactos
+# solo llevan métricas.
+name: Prueba de carga (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe STAGING para confirmar que staging no está en uso'
+        required: true
+      max_vus:
+        description: 'Usuarios virtuales (1–500)'
+        default: '500'
+      rampa:
+        description: 'Rampa de subida'
+        default: '2m'
+      meseta:
+        description: 'Meseta'
+        default: '3m'
+      bajada:
+        description: 'Bajada'
+        default: '30s'
+      tasa_catalogo:
+        description: 'Peticiones por segundo al catálogo (cada escenario, 1 min)'
+        default: '50'
+
+permissions:
+  contents: read
+
+# El mismo grupo que deploy.yml: ningún despliegue empieza mientras dura la prueba.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  K6_IMAGEN: grafana/k6:1.3.0
+  API_STAGING: https://api-staging.impulsov.com
+
+jobs:
+  carga:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 75
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+      RAILWAY_ENVIRONMENT_ID: ${{ vars.RAILWAY_ENVIRONMENT_ID }}
+      RAILWAY_SERVICE_API: ${{ vars.RAILWAY_SERVICE_API }}
+      RAILWAY_SERVICE_WORKER: ${{ vars.RAILWAY_SERVICE_WORKER }}
+      CLOUDFLARE_WAF_TOKEN: ${{ secrets.CLOUDFLARE_WAF_TOKEN }}
+      CLOUDFLARE_ZONA_ID: ${{ vars.CLOUDFLARE_ZONA_ID }}
+      MAX_VUS: ${{ inputs.max_vus }}
+      RAMPA: ${{ inputs.rampa }}
+      MESETA: ${{ inputs.meseta }}
+      BAJADA: ${{ inputs.bajada }}
+      TASA: ${{ inputs.tasa_catalogo }}
+    steps:
+      - name: Validar las entradas
+        env:
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          [[ "$CONFIRMAR" == "STAGING" ]] || { echo "::error::Escribe STAGING para confirmar."; exit 1; }
+          if ! [[ "$MAX_VUS" =~ ^[0-9]+$ ]] || (( MAX_VUS < 1 || MAX_VUS > 500 )); then
+            echo "::error::max_vus debe estar entre 1 y 500."; exit 1
+          fi
+          if ! [[ "$TASA" =~ ^[0-9]+$ ]] || (( TASA < 1 || TASA > 200 )); then
+            echo "::error::tasa_catalogo debe estar entre 1 y 200."; exit 1
+          fi
+          for d in "$RAMPA" "$MESETA" "$BAJADA"; do
+            [[ "$d" =~ ^([0-9]+[hms])+$ ]] || { echo "::error::Duración no válida: $d"; exit 1; }
+          done
+          [[ -n "$CLOUDFLARE_WAF_TOKEN" ]] || { echo "::error::Falta el secreto CLOUDFLARE_WAF_TOKEN en el environment staging."; exit 1; }
+
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      # Staging debe estar en su configuración normal antes de empezar (1 réplica, etc.).
+      - name: Comprobar staging antes de empezar
+        run: node infra/railway/railway.mjs verificar
+
+      - name: Generar el secreto efímero
+        run: |
+          secreto=$(node -e "console.log(require('crypto').randomBytes(36).toString('base64url'))")
+          echo "::add-mask::$secreto"
+          echo "SECRETO_CARGA=$secreto" >> "$GITHUB_ENV"
+          echo "INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: Crear la regla temporal del borde
+        id: regla
+        run: node infra/cloudflare/borde.mjs regla-carga crear
+
+      - name: Perfil loadtest y 2 réplicas en la API de staging
+        id: perfil
+        run: |
+          node infra/railway/railway.mjs variables api NODE_ENV=loadtest LOGIN_LOCK_DISABLED=true
+          node infra/railway/railway.mjs escalar api 2
+          node infra/railway/railway.mjs aplicar api
+
+      - name: Despertar y precalentar
+        run: |
+          node infra/railway/railway.mjs despertar "$API_STAGING/health"
+          for _ in $(seq 1 30); do
+            curl -s -o /dev/null -H 'Cache-Control: no-cache' "$API_STAGING/health" || true
+            curl -s -o /dev/null "$API_STAGING/api/v1/carreras/opciones" || true
+          done
+
+      - name: k6 · auth.js
+        id: auth
+        continue-on-error: true
+        run: |
+          mkdir -p resultados
+          docker run --rm -u "$(id -u)" -v "$PWD/tests/k6:/scripts:ro" -v "$PWD/resultados:/resultados" \
+            -e CABECERA_CARGA="$SECRETO_CARGA" "$K6_IMAGEN" run --quiet \
+            --summary-export /resultados/auth.json /scripts/auth.js \
+            -e BASE_URL="$API_STAGING" -e ORIGEN=https://staging.impulsov.com \
+            -e MAX_VUS="$MAX_VUS" -e RAMPA="$RAMPA" -e MESETA="$MESETA" -e BAJADA="$BAJADA"
+
+      - name: k6 · catalogo.js (con y sin caché del borde)
+        id: catalogo
+        if: always() && steps.perfil.outcome == 'success'
+        continue-on-error: true
+        run: |
+          mkdir -p resultados
+          docker run --rm -u "$(id -u)" -v "$PWD/tests/k6:/scripts:ro" -v "$PWD/resultados:/resultados" \
+            -e CABECERA_CARGA="$SECRETO_CARGA" "$K6_IMAGEN" run --quiet \
+            --summary-export /resultados/catalogo.json /scripts/catalogo.js \
+            -e BASE_URL="$API_STAGING" -e TASA="$TASA" -e DURACION=1m
+
+      # ---- Restauración: siempre, aunque algo haya fallado o se haya cancelado ----
+
+      - name: Borrar la regla temporal del borde
+        id: borrar_regla
+        if: always()
+        run: node infra/cloudflare/borde.mjs regla-carga borrar
+
+      - name: Restaurar la API de staging (perfil normal y 1 réplica)
+        id: restaurar
+        if: always() && steps.perfil.outcome != 'skipped'
+        run: |
+          node infra/railway/railway.mjs variables api NODE_ENV=production LOGIN_LOCK_DISABLED=false
+          node infra/railway/railway.mjs escalar api 1
+          node infra/railway/railway.mjs aplicar api
+          node infra/railway/railway.mjs verificar
+
+      - name: Subir los resultados (solo métricas)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carga-staging-${{ github.sha }}
+          path: resultados/*.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+      - name: Resumen
+        if: always()
+        env:
+          SHA: ${{ github.sha }}
+          AUTH: ${{ steps.auth.outcome }}
+          CATALOGO: ${{ steps.catalogo.outcome }}
+          REGLA: ${{ steps.borrar_regla.outcome }}
+          RESTAURAR: ${{ steps.restaurar.outcome }}
+        run: |
+          {
+            echo "### Prueba de carga · staging"
+            echo "- Inicio: ${INICIO:-–} · fin: $(date -u +%Y-%m-%dT%H:%M:%SZ) · versión: \`${SHA:0:12}\`"
+            echo "- Configuración: ${MAX_VUS} VU (rampa ${RAMPA}, meseta ${MESETA}, bajada ${BAJADA}); catálogo ${TASA}/s; API con 2 réplicas y perfil loadtest; runner \`${RUNNER_OS}\` de GitHub"
+            echo "- k6 auth.js: ${AUTH:-–} · catalogo.js: ${CATALOGO:-–}"
+            echo
+            node infra/carga/resumen.mjs resultados/auth.json resultados/catalogo.json || true
+            echo
+            echo "#### Limpieza"
+            echo "- Regla temporal borrada: ${REGLA:-–}"
+            echo "- Staging restaurado y verificado (1 réplica, NODE_ENV=production, LOGIN_LOCK_DISABLED=false): ${RESTAURAR:-–}"
+            echo "- **Pendiente (a mano):** borrar las cuentas \`k6-*@prueba.local\` con \`railway ssh\` (runbook, T102)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Resultado
+        if: always()
+        run: |
+          fallo=0
+          [[ "${{ steps.auth.outcome }}" == "success" ]] || { echo "::error::auth.js no cumplió los umbrales (o no terminó)."; fallo=1; }
+          [[ "${{ steps.catalogo.outcome }}" == "success" ]] || { echo "::error::catalogo.js no cumplió los umbrales (o no terminó)."; fallo=1; }
+          [[ "${{ steps.borrar_regla.outcome }}" == "success" ]] || { echo "::error::La regla temporal prueba-carga puede seguir activa: bórrala (runbook, T102)."; fallo=1; }
+          [[ "${{ steps.restaurar.outcome }}" =~ ^(success|skipped)$ ]] || { echo "::error::Staging NO quedó restaurado: revísalo en Railway (runbook, T102)."; fallo=1; }
+          exit $fallo

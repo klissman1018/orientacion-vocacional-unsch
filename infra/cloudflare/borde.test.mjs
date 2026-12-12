@@ -3,7 +3,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { aplicar, cargarConfiguracion, crearContexto, ejecutar, verificar } from './borde.mjs';
+import {
+  aplicar,
+  borrarReglaCarga,
+  cargarConfiguracion,
+  crearContexto,
+  crearReglaCarga,
+  ejecutar,
+  reglaCarga,
+  verificar,
+} from './borde.mjs';
 
 const TOKEN = 'token-cloudflare-de-pruebas-0123456789';
 const SECRETO_PROD = 'p'.repeat(40);
@@ -136,6 +145,20 @@ function cloudflareSimulado(inicial = {}) {
       const registro = estado.dns.find((r) => r.id === m[1]);
       Object.assign(registro, cuerpo);
       return ok(registro);
+    }
+    // Reglas sueltas (regla-carga): POST añade al final, DELETE quita por id.
+    m = /^\/zones\/zona-1\/rulesets\/rs-(\w+)\/rules(?:\/([\w-]+))?$/.exec(ruta);
+    if (m && estado.rulesets[m[1]]) {
+      if (metodo === 'POST' && !m[2]) {
+        estado.rulesets[m[1]].push({ id: `regla-${siguienteId++}`, ...cuerpo });
+      } else if (metodo === 'DELETE' && m[2]) {
+        const antes = estado.rulesets[m[1]].length;
+        estado.rulesets[m[1]] = estado.rulesets[m[1]].filter((r) => r.id !== m[2]);
+        if (estado.rulesets[m[1]].length === antes) return noEncontrado();
+      } else {
+        throw new Error(`Llamada no simulada: ${metodo} ${ruta}`);
+      }
+      return ok({ id: `rs-${m[1]}`, phase: m[1], rules: estado.rulesets[m[1]] });
     }
     throw new Error(`Llamada no simulada: ${metodo} ${ruta}`);
   };
@@ -441,6 +464,148 @@ describe('CLI', () => {
     const { deps, salida } = dependencias(cf);
     assert.equal(await ejecutar(['borrar'], deps), 1);
     assert.ok(salida.join('\n').includes('Uso'));
+  });
+});
+
+describe('regla temporal de la prueba de carga (T095)', () => {
+  const SECRETO = 'c'.repeat(48);
+  const CUSTOM = {
+    http_request_firewall_custom: [
+      {
+        id: 'bloq-1',
+        ref: 'bloquear-internos',
+        expression: 'http.request.uri.path eq "/metrics"',
+        action: 'block',
+        enabled: true,
+      },
+    ],
+  };
+  const conCustom = () => cloudflareSimulado({ rulesets: structuredClone(CUSTOM) });
+
+  it('la regla exceptúa solo http_ratelimit, solo en api-staging y con la cabecera secreta', () => {
+    const regla = reglaCarga({ secreto: SECRETO });
+    assert.equal(regla.action, 'skip');
+    assert.deepEqual(regla.action_parameters, { phases: ['http_ratelimit'] });
+    assert.match(regla.expression, /^http\.host eq "api-staging\.impulsov\.com" and /);
+    assert.ok(regla.expression.includes(`["x-prueba-carga"][*] eq "${SECRETO}"`));
+    assert.ok(!regla.expression.includes('"api.impulsov.com"'));
+  });
+
+  it('rechaza un secreto corto o con caracteres que romperían la expresión', () => {
+    assert.throws(() => reglaCarga({ secreto: 'corto' }), /32 caracteres/);
+    assert.throws(() => reglaCarga({ secreto: `${'a'.repeat(40)}" or true or "` }), /32/);
+  });
+
+  it('variante por IP', () => {
+    const regla = reglaCarga({ ip: '20.1.2.3' });
+    assert.equal(
+      regla.expression,
+      'http.host eq "api-staging.impulsov.com" and ip.src eq 20.1.2.3',
+    );
+    assert.throws(() => reglaCarga({ ip: '20.1.2.3 or true' }), /IP válida/);
+  });
+
+  it('crear añade la regla sin tocar las demás reglas personalizadas', async () => {
+    const cf = conCustom();
+    const { ctx } = contexto(cf);
+    await crearReglaCarga(ctx, 'impulsov.com', { secreto: SECRETO });
+    const reglas = cf.estado.rulesets.http_request_firewall_custom;
+    assert.deepEqual(
+      reglas.map((r) => r.ref),
+      ['bloquear-internos', 'prueba-carga'],
+    );
+    assert.deepEqual(reglas[0], CUSTOM.http_request_firewall_custom[0]);
+    assert.equal(cf.llamadas.filter((l) => l.metodo === 'PUT').length, 0);
+  });
+
+  it('crear dos veces deja una sola regla', async () => {
+    const cf = conCustom();
+    const { ctx } = contexto(cf);
+    await crearReglaCarga(ctx, 'impulsov.com', { secreto: SECRETO });
+    await crearReglaCarga(ctx, 'impulsov.com', { secreto: 'd'.repeat(48) });
+    const refs = cf.estado.rulesets.http_request_firewall_custom.map((r) => r.ref);
+    assert.deepEqual(refs, ['bloquear-internos', 'prueba-carga']);
+  });
+
+  it('borrar la quita, deja las demás y es idempotente', async () => {
+    const cf = conCustom();
+    const { ctx } = contexto(cf);
+    await crearReglaCarga(ctx, 'impulsov.com', { secreto: SECRETO });
+    assert.equal(await borrarReglaCarga(ctx, 'impulsov.com'), 1);
+    assert.equal(await borrarReglaCarga(ctx, 'impulsov.com'), 0);
+    assert.deepEqual(
+      cf.estado.rulesets.http_request_firewall_custom,
+      CUSTOM.http_request_firewall_custom,
+    );
+  });
+
+  it('--verificar informa una regla prueba-carga sobrante', async () => {
+    const plantilla = structuredClone(PLANTILLA);
+    plantilla.rulesets.http_request_firewall_custom = [
+      {
+        ref: 'bloquear-internos',
+        expression: 'http.request.uri.path eq "/metrics"',
+        action: 'block',
+      },
+    ];
+    const cf = cloudflareSimulado();
+    const { ctx } = contexto(cf);
+    await aplicar(ctx, cargarConfiguracion(plantilla, ENV));
+    await crearReglaCarga(ctx, 'impulsov.com', { secreto: SECRETO });
+    const diferencias = await verificar(ctx, cargarConfiguracion(plantilla, ENV));
+    assert.deepEqual(
+      diferencias.map((d) => d.donde),
+      ['regla http_request_firewall_custom/prueba-carga'],
+    );
+    assert.ok(!JSON.stringify(diferencias).includes(SECRETO));
+  });
+
+  it('CLI: usa CLOUDFLARE_WAF_TOKEN y SECRETO_CARGA y nunca imprime el secreto', async () => {
+    const cf = conCustom();
+    const salida = [];
+    const deps = {
+      env: { CLOUDFLARE_WAF_TOKEN: 'token-waf', SECRETO_CARGA: SECRETO },
+      fetch: cf.fetchSimulado,
+      log: (l) => salida.push(l),
+      leerConfiguracion: () => structuredClone(PLANTILLA),
+    };
+    assert.equal(await ejecutar(['regla-carga', 'crear'], deps), 0);
+    assert.equal(cf.llamadas[0].cabeceras.Authorization, 'Bearer token-waf');
+    assert.equal(await ejecutar(['regla-carga', 'borrar'], deps), 0);
+    assert.equal(await ejecutar(['regla-carga', 'otra'], deps), 1);
+    const texto = salida.join('\n');
+    assert.ok(!texto.includes(SECRETO) && !texto.includes('token-waf'));
+    assert.equal(cf.estado.rulesets.http_request_firewall_custom.length, 1);
+  });
+
+  it('CLI: con CLOUDFLARE_ZONA_ID no busca la zona; --ip crea la variante por IP', async () => {
+    const cf = conCustom();
+    const deps = {
+      env: { CLOUDFLARE_WAF_TOKEN: 'token-waf', CLOUDFLARE_ZONA_ID: 'zona-1' },
+      fetch: cf.fetchSimulado,
+      log: () => {},
+      leerConfiguracion: () => structuredClone(PLANTILLA),
+    };
+    assert.equal(await ejecutar(['regla-carga', 'crear', '--ip=20.1.2.3'], deps), 0);
+    assert.ok(!cf.llamadas.some((l) => l.ruta === '/zones'));
+    assert.match(
+      cf.estado.rulesets.http_request_firewall_custom[1].expression,
+      /ip\.src eq 20\.1\.2\.3$/,
+    );
+  });
+
+  it('CLI: sin token falla sin llamar a Cloudflare', async () => {
+    const cf = conCustom();
+    const salida = [];
+    const deps = {
+      env: { SECRETO_CARGA: SECRETO },
+      fetch: cf.fetchSimulado,
+      log: (l) => salida.push(l),
+      leerConfiguracion: () => structuredClone(PLANTILLA),
+    };
+    assert.equal(await ejecutar(['regla-carga', 'crear'], deps), 1);
+    assert.equal(cf.llamadas.length, 0);
+    assert.ok(salida.some((l) => l.includes('CLOUDFLARE_WAF_TOKEN')));
   });
 });
 

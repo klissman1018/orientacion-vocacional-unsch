@@ -194,9 +194,53 @@ En una ventana de bajo uso acordada con el equipo, ejecuta el paso 1 de §8 del 
 
 ### [ ] T102 · Prueba de carga de 500 usuarios
 
-1. Acuerda una ventana en la que staging no se use. No debe coincidir con la sesión de usabilidad T166 de F01.
-2. Lanza `carga.yml` con `max_vus=500`.
-3. Al terminar, confirma que staging volvió a su configuración normal.
+Contra **staging**, nunca producción. El workflow `carga.yml` hace todo lo demás: crea la regla temporal del borde, aplica el perfil `loadtest` y las 2 réplicas, ejecuta k6 y restaura staging aunque algo falle. El significado de cada pieza está en [carga-500.md](carga-500.md).
+
+**Una vez, antes de la primera ejecución**
+1. **Token de WAF** (Cloudflare → *My Profile → API Tokens → Create Token → Custom*):
+   - nombre `impulsov-carga-waf`;
+   - permisos *Zone · WAF · Edit* y *Zone · Zone · Read*;
+   - *Zone Resources*: solo `impulsov.com`;
+   - TTL corto (hasta el día de la entrega).
+
+   Guárdalo como secreto `CLOUDFLARE_WAF_TOKEN` en el environment `staging` de GitHub.
+2. (Opcional) Copia el *Zone ID* (Cloudflare → `impulsov.com` → *Overview*, columna derecha) como **variable** `CLOUDFLARE_ZONA_ID` del environment `staging`.
+3. Comprueba el gasto: Railway → *Usage* debe estar **por debajo de 12 USD**. El límite duro de 15 USD apagaría todos los servicios, también producción. Una ejecución cuesta centavos (≈ 0,3 USD por 2 h, R-18).
+
+**Cada ejecución**
+1. Acuerda una ventana en la que staging no se use. No debe coincidir con la sesión de usabilidad T166 de F01. Mientras dure la prueba no se despliega: `carga.yml` comparte el grupo de concurrencia con `deploy.yml`.
+2. **Ensayo corto** (≈ 10 min): *Actions → Prueba de carga (staging) → Run workflow* con:
+   - `confirmar=STAGING`, `max_vus=20`;
+   - `rampa=30s`, `meseta=1m`, `bajada=10s`;
+   - `tasa_catalogo=5`.
+
+   Así se comprueba el recorrido completo: token, regla, variables, réplicas y restauración.
+3. **Prueba real** (≈ 25–35 min): repite con los valores por defecto (`max_vus=500`).
+4. Durante la prueba, mira:
+   - en Railway, `api` → *Metrics* (CPU y memoria de las 2 réplicas);
+   - en Cloudflare, *Security → Events*.
+
+   Si aparecen *Block* o *Challenge* del DDoS L7 contra el runner, cancela la ejecución: la restauración corre igual. La alternativa es repartir la carga en varios runners (R-12).
+5. Al terminar, el resumen de la ejecución debe mostrar en verde «Regla temporal borrada» y «Staging restaurado y verificado». Si no, ejecuta desde tu máquina (ventana de Railway con el *project token* de staging):
+   ```powershell
+   node infra/cloudflare/borde.mjs regla-carga borrar          # con $env:CLOUDFLARE_WAF_TOKEN
+   node infra/railway/railway.mjs variables api NODE_ENV=production LOGIN_LOCK_DISABLED=false
+   node infra/railway/railway.mjs escalar api 1
+   node infra/railway/railway.mjs aplicar api
+   node infra/railway/railway.mjs verificar
+   ```
+6. **Borra las cuentas `k6-*`** (el *project token* no sirve para `railway ssh`). En una ventana **sin** `RAILWAY_TOKEN` y con staging despierto:
+   ```powershell
+   Remove-Item Env:RAILWAY_TOKEN -ErrorAction SilentlyContinue
+   railway ssh --service api --environment staging
+   # dentro del contenedor:
+   node dist/scripts/limpiar-usuarios-prueba.js --patron k6-               # solo cuenta
+   node dist/scripts/limpiar-usuarios-prueba.js --patron k6- --confirmar
+   node dist/scripts/limpiar-usuarios-prueba.js --patron aula- --confirmar # pendiente de T069
+   exit
+   ```
+7. Descarga el artefacto `carga-staging-<sha>` y pasa los resultados a [carga-500.md](carga-500.md) y a `tests/k6/resultados/staging-500vu.txt` (T103).
+8. Después de la entrega, borra el token `impulsov-carga-waf` en Cloudflare y el secreto en GitHub.
 
 ### [ ] T111 · Validación del runbook por otra persona
 

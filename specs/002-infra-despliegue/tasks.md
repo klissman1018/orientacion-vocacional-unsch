@@ -530,26 +530,27 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Tests for User Story 8 ⚠️
 
-- [ ] T095 [P] [US8] Ampliar `infra/cloudflare/borde.test.mjs` con:
+- [x] T095 [P] [US8] Ampliar `infra/cloudflare/borde.test.mjs` con:
   - `regla-carga crear <secreto>`, que añade la regla `prueba-carga` (*Skip* de `http_ratelimit`) sin tocar las demás reglas personalizadas;
   - `regla-carga borrar`, que la quita;
   - `--verificar`, que informa una regla `prueba-carga` sobrante;
   - la variante por IP (`--ip`).
-- [ ] T096 [P] [US8] Ampliar `infra/railway/railway.test.mjs` con `variables <servicio> CLAVE=valor…` (`variableCollectionUpsert` o la mutación vigente, sin redesplegar dos veces) y `escalar`.
-- [ ] T097 [P] [US8] Prueba para `backend/scripts/limpiar-usuarios-prueba.ts`:
+- [x] T096 [P] [US8] Ampliar `infra/railway/railway.test.mjs` con `variables <servicio> CLAVE=valor…` (`variableCollectionUpsert` o la mutación vigente, sin redesplegar dos veces) y `escalar`.
+- [x] T097 [P] [US8] Prueba para `backend/scripts/limpiar-usuarios-prueba.ts`:
   - `--patron k6-` borra solo `k6-*@prueba.local`;
   - se niega a ejecutarse si `SENTRY_ENVIRONMENT=produccion` o si la base no es de staging ni local.
 
 ### Implementation for User Story 8
 
-- [ ] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, 2026-12-11: borrar en staging las cuentas `aula-*@prueba.local` del aula simulada.)*
-- [ ] T099 [P] [US8] Ajustar `tests/k6/auth.js`: cabecera opcional `x-prueba-carga` desde `CABECERA_CARGA`. Crear `tests/k6/catalogo.js` (catálogo y documentos legales con y sin `Cache-Control: no-cache`, p95 por escenario).
-- [ ] T100 [US8] Crear `.github/workflows/carga.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
+- [x] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, 2026-12-11: borrar en staging las cuentas `aula-*@prueba.local` del aula simulada.)*
+- [x] T099 [P] [US8] Ajustar `tests/k6/auth.js`: cabecera opcional `x-prueba-carga` desde `CABECERA_CARGA`. Crear `tests/k6/catalogo.js` (catálogo y documentos legales con y sin `Cache-Control: no-cache`, p95 por escenario).
+- [x] T100 [US8] Crear `.github/workflows/carga.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - entradas `max_vus`, `rampa`, `meseta` y `bajada`;
   - regla temporal, perfil `loadtest`, 2 réplicas, despertar, k6 `auth.js` y `catalogo.js`;
   - un paso `if: always()` que restaura las variables y 1 réplica, borra la regla y limpia las cuentas `k6-*` con `railway ssh --service api --environment staging -- node dist/scripts/limpiar-usuarios-prueba.js --patron k6- --confirmar` (o el comando puntual de R-04);
   - el resumen como artefacto (solo métricas).
-- [ ] T101 [US8] Escribir `docs/operacion/carga-500.md` con la plantilla del informe ([data-model §9](./data-model.md)). Actualizar `specs/001-auth-roles-consent/quickstart.md` §4.3 para que remita a `carga.yml` y a ese documento.
+  - *Desviación (2026-12-12)*: la limpieza de `k6-*` queda como paso manual del runbook con `railway ssh`, porque el *project token* no sirve para `railway ssh` (T031) y el comando puntual de R-04 no compensa antes de la entrega. El resumen la recuerda como pendiente.
+- [x] T101 [US8] Escribir `docs/operacion/carga-500.md` con la plantilla del informe ([data-model §9](./data-model.md)). Actualizar `specs/001-auth-roles-consent/quickstart.md` §4.3 para que remita a `carga.yml` y a ese documento.
 - [ ] T102 [US8] [DUEÑO] Aprobar y lanzar `carga.yml` con `max_vus=500` en una ventana acordada (staging no debe estar en uso; la sesión T166 no coincide).
 - [ ] T103 [US8] Registrar los resultados en `docs/operacion/carga-500.md` y `tests/k6/resultados/staging-500vu.txt`:
   - p95 por endpoint, errores, catálogo con y sin caché, réplicas y CPU, y si se cumplen los umbrales (SC-003).

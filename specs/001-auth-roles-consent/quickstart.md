@@ -126,6 +126,8 @@ PC de desarrollo con Windows 11, 16 hilos y 16 GB; la API, PostgreSQL, Redis y k
 
 ### 4.3 Prueba completa de 500 VU (después del despliegue)
 
+> **F02:** la prueba en staging se lanza con el workflow `.github/workflows/carga.yml`, que aplica los pasos 1–3 y 6 por sí solo (excepto borrar las cuentas `k6-*`). Instrucciones en [docs/operacion/runbook.md](../../docs/operacion/runbook.md) (T102) y resultados en [docs/operacion/carga-500.md](../../docs/operacion/carga-500.md). Lo que sigue describe la prueba manual.
+
 1. Usa un entorno de *staging* con la misma infraestructura que producción (Railway: API con 2 o más réplicas y el worker; PostgreSQL y Redis gestionados), **nunca producción**: el script crea cuentas.
 2. Despliega la API con `NODE_ENV=loadtest`, `LOGIN_LOCK_DISABLED=true`, `BCRYPT_COST=12` y el `TRUST_PROXY_HOPS` que haga respetar la `X-Forwarded-For` de k6. Si delante hay Cloudflare (que sobrescribe la cabecera), lanza la prueba contra el dominio de Railway sin Cloudflare o reparte la carga entre varias máquinas.
 3. Agrega a `CORS_ORIGINS` el origen que enviará k6 (`-e ORIGEN=...`).

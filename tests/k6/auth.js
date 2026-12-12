@@ -22,6 +22,10 @@
  *
  * Parámetros (-e): BASE_URL (http://localhost:3000), MAX_VUS (500), RAMPA (2m), MESETA (3m),
  * BAJADA (30s), ORIGEN (http://localhost:5173, debe estar en CORS_ORIGINS), XFF (true).
+ * CABECERA_CARGA (variable de entorno, opcional): valor de la cabecera `x-prueba-carga` que la
+ * regla temporal de Cloudflare exceptúa del límite del borde en staging (carga.yml, F02 R-12).
+ * Detrás de Cloudflare, XFF=true sigue sirviendo: Cloudflare añade su IP al final y la API, en el
+ * perfil loadtest, toma la primera.
  *
  *   k6 run tests/k6/auth.js -e BASE_URL=http://localhost:3000
  *   docker run --rm -i -v "$PWD/tests/k6:/scripts" grafana/k6:1.3.0 run /scripts/auth.js \
@@ -38,6 +42,7 @@ const API = `${BASE_URL}/api/v1`;
 const MAX_VUS = Number(__ENV.MAX_VUS || 500);
 const ORIGEN = __ENV.ORIGEN || 'http://localhost:5173';
 const XFF = (__ENV.XFF || 'true') !== 'false';
+const CABECERA_CARGA = __ENV.CABECERA_CARGA || '';
 const PASSWORDS = ['clave1234', 'clave5678'];
 const LOTE_SETUP = 25;
 
@@ -75,6 +80,7 @@ function ip(n) {
 function cabeceras(n, extra = {}) {
   const base = { 'Content-Type': 'application/json', ...extra };
   if (XFF) base['X-Forwarded-For'] = ip(n);
+  if (CABECERA_CARGA) base['x-prueba-carga'] = CABECERA_CARGA;
   return base;
 }
 
@@ -90,7 +96,10 @@ function cuerpoRegistro(email, password, versiones) {
 
 /** Crea una cuenta por usuario virtual, en lotes paralelos (cada una desde su propia IP). */
 export function setup() {
-  const vigentes = http.get(`${API}/documentos-legales/vigentes`, { tags: { endpoint: 'setup' } });
+  const vigentes = http.get(`${API}/documentos-legales/vigentes`, {
+    headers: cabeceras(200 * 65536 + MAX_VUS),
+    tags: { endpoint: 'setup' },
+  });
   if (vigentes.status !== 200)
     fail(`No se pudieron leer los documentos vigentes: ${vigentes.status}`);
   const { terminos, privacidad } = vigentes.json();

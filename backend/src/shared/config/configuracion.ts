@@ -267,10 +267,23 @@ const CLAVES: readonly (keyof Configuracion)[] = [
  * - en producción, la API solo atiende al borde (`ORIGEN_BORDE_SECRETO`) y toma la IP del
  *   cliente de su cabecera (`IP_CLIENTE_CABECERA`);
  * - esa cabecera nunca se usa sin el secreto de origen, porque cualquiera podría enviarla;
- * - el worker de producción nunca se detiene por inactividad.
+ * - el worker de producción nunca se detiene por inactividad;
+ * - el perfil `loadtest` (que confía en `X-Forwarded-For` para la IP del cliente y permite
+ *   desactivar el bloqueo por intentos) es imposible en producción: se rechaza con
+ *   `SENTRY_ENVIRONMENT=produccion` o en el entorno `production` de Railway
+ *   (`RAILWAY_ENVIRONMENT_NAME`, que Railway inyecta en cada servicio).
  */
-function reglasDeSeguridad(config: Configuracion): string[] {
+function reglasDeSeguridad(config: Configuracion, entorno: Record<string, unknown>): string[] {
   const mensajes: string[] = [];
+  if (
+    config.NODE_ENV === 'loadtest' &&
+    (config.SENTRY_ENVIRONMENT === 'produccion' ||
+      entorno.RAILWAY_ENVIRONMENT_NAME === 'production')
+  ) {
+    mensajes.push(
+      'NODE_ENV=loadtest está prohibido en producción (SENTRY_ENVIRONMENT=produccion o Railway production)',
+    );
+  }
   if (config.LOGIN_LOCK_DISABLED && config.NODE_ENV !== 'loadtest') {
     mensajes.push(
       `LOGIN_LOCK_DISABLED=true solo se permite con NODE_ENV=loadtest (está prohibido con NODE_ENV=${config.NODE_ENV})`,
@@ -318,7 +331,7 @@ export function validarConfiguracion(entorno: Record<string, unknown>): Configur
   const errores = validateSync(config, { whitelist: true });
   const mensajes = errores.flatMap((e) => Object.values(e.constraints ?? {}));
 
-  mensajes.push(...reglasDeSeguridad(config));
+  mensajes.push(...reglasDeSeguridad(config, entorno));
 
   if (mensajes.length > 0) {
     throw new Error(`Configuración inválida:\n- ${mensajes.join('\n- ')}`);

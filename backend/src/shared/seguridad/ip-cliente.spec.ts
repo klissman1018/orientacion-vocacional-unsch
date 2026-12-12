@@ -49,6 +49,14 @@ describe('IP del cliente (F02, FR-020)', () => {
     expect(resolverIpCliente(req, { ...PRODUCCION, NODE_ENV: 'loadtest' })).toBe('198.51.100.23');
   });
 
+  it('fuera de loadtest nunca confía en X-Forwarded-For (ni en producción ni en desarrollo)', () => {
+    const falsa = { 'x-forwarded-for': '198.51.100.23' };
+    expect(resolverIpCliente(peticion(falsa, { borde: true }), PRODUCCION)).toBe('10.0.0.9');
+    for (const NODE_ENV of ['production', 'development', 'test'] as const) {
+      expect(resolverIpCliente(peticion(falsa), { NODE_ENV })).toBe('10.0.0.9');
+    }
+  });
+
   it('sin configuración deja la IP de Express (trust proxy con TRUST_PROXY_HOPS, como en F01)', () => {
     const req = peticion({ 'x-forwarded-for': '1.2.3.4', 'cf-connecting-ip': '5.6.7.8' });
     expect(resolverIpCliente(req, { NODE_ENV: 'development' })).toBe('10.0.0.9');
