@@ -74,6 +74,7 @@ function cabeceras(extra = {}) {
   if (XFF) {
     const n = Math.floor(Math.random() * 65536);
     h['X-Forwarded-For'] = `10.201.${(n >> 8) & 255}.${n & 255}`;
+    h['x-ip-simulada'] = h['X-Forwarded-For'];
   }
   if (CABECERA_CARGA) h['x-prueba-carga'] = CABECERA_CARGA;
   return h;

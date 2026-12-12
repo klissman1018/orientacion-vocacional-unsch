@@ -49,6 +49,27 @@ describe('IP del cliente (F02, FR-020)', () => {
     expect(resolverIpCliente(req, { ...PRODUCCION, NODE_ENV: 'loadtest' })).toBe('198.51.100.23');
   });
 
+  it('con NODE_ENV=loadtest prefiere x-ip-simulada aunque un proxy haya cambiado X-Forwarded-For', () => {
+    const req = peticion(
+      { 'x-ip-simulada': '10.0.0.7', 'x-forwarded-for': '172.70.1.1, 10.1.2.3' },
+      { borde: true },
+    );
+    expect(resolverIpCliente(req, { ...PRODUCCION, NODE_ENV: 'loadtest' })).toBe('10.0.0.7');
+  });
+
+  it('con NODE_ENV=loadtest ignora una x-ip-simulada que no es una IP', () => {
+    const req = peticion({ 'x-ip-simulada': 'no-es-ip', 'x-forwarded-for': '198.51.100.23' });
+    expect(resolverIpCliente(req, { NODE_ENV: 'loadtest' })).toBe('198.51.100.23');
+  });
+
+  it('fuera de loadtest nunca confía en x-ip-simulada (ni en producción ni en desarrollo)', () => {
+    const falsa = { 'x-ip-simulada': '198.51.100.23', 'cf-connecting-ip': '200.48.1.7' };
+    expect(resolverIpCliente(peticion(falsa, { borde: true }), PRODUCCION)).toBe('200.48.1.7');
+    for (const NODE_ENV of ['production', 'development', 'test'] as const) {
+      expect(resolverIpCliente(peticion(falsa), { NODE_ENV })).toBe('10.0.0.9');
+    }
+  });
+
   it('fuera de loadtest nunca confía en X-Forwarded-For (ni en producción ni en desarrollo)', () => {
     const falsa = { 'x-forwarded-for': '198.51.100.23' };
     expect(resolverIpCliente(peticion(falsa, { borde: true }), PRODUCCION)).toBe('10.0.0.9');

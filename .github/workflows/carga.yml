@@ -133,8 +133,9 @@ jobs:
             curl -s -o /dev/null "$API_STAGING/api/v1/carreras/opciones" || true
           done
 
-      # Si el borde sigue cortando las rutas de autenticación, no tiene sentido lanzar la carga.
-      - name: Comprobar que el borde exceptúa la carga
+      # Si el borde corta las rutas de autenticación, o la API no cuenta por la IP simulada de cada
+      # usuario virtual (x-ip-simulada), no tiene sentido lanzar la carga.
+      - name: Comprobaciones previas (exención del borde e IP simulada)
         id: exencion
         run: |
           docker run --rm -v "$PWD/tests/k6:/scripts:ro" -e CABECERA_CARGA="$SECRETO_CARGA" \
@@ -214,7 +215,7 @@ jobs:
         if: always()
         run: |
           fallo=0
-          [[ "${{ steps.exencion.outcome }}" == "success" ]] || { echo "::error::El borde no exceptuó la carga (o no se comprobó): revisa Security → Events en Cloudflare."; fallo=1; }
+          [[ "${{ steps.exencion.outcome }}" == "success" ]] || { echo "::error::Falló la comprobación previa (o no se hizo): mira el log de k6. 'checks{scenario:rafaga}' = el borde cortó (Security → Events); 'limitadas_misma_ip' = la API no cuenta por x-ip-simulada."; fallo=1; }
           [[ "${{ steps.auth.outcome }}" == "success" ]] || { echo "::error::auth.js no cumplió los umbrales (o no terminó)."; fallo=1; }
           [[ "${{ steps.catalogo.outcome }}" == "success" ]] || { echo "::error::catalogo.js no cumplió los umbrales (o no terminó)."; fallo=1; }
           [[ "${{ steps.borrar_regla.outcome }}" == "success" ]] || { echo "::error::La regla temporal prueba-carga puede seguir activa: bórrala (runbook, T102)."; fallo=1; }
