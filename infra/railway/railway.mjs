@@ -9,6 +9,8 @@
 //   node infra/railway/railway.mjs verificar
 //   node infra/railway/railway.mjs escalar <servicio> <n>
 //   node infra/railway/railway.mjs redesplegar <servicio>
+//   node infra/railway/railway.mjs variables <servicio> CLAVE=valor…
+//   node infra/railway/railway.mjs aplicar <servicio>
 //
 // Variables: RAILWAY_TOKEN (project token del entorno), RAILWAY_PROJECT_ID,
 // RAILWAY_ENVIRONMENT_ID, RAILWAY_SERVICE_API, RAILWAY_SERVICE_WORKER y, solo en producción,
@@ -98,6 +100,9 @@ const Q = {
   }`,
   ultimo: `query UltimoDespliegue($input: DeploymentListInput!) {
     deployments(first: 1, input: $input) { edges { node { id status createdAt } } }
+  }`,
+  variables: `mutation Variables($input: VariableCollectionUpsertInput!) {
+    variableCollectionUpsert(input: $input)
   }`,
   revertir: `mutation Revertir($id: String!) { deploymentRollback(id: $id) }`,
   redesplegar: `mutation Redesplegar($servicio: String!, $entorno: String!) {
@@ -354,6 +359,67 @@ export async function escalar(ctx, nombre, n) {
   ctx.log(`${nombre}: ${replicas} réplica(s)`);
 }
 
+/** Valores del perfil `loadtest` de F01: solo se aceptan en el entorno staging. */
+const SOLO_EN_STAGING = { NODE_ENV: 'loadtest', LOGIN_LOCK_DISABLED: 'true' };
+
+/**
+ * Cambia variables del servicio sin desplegar (`skipDeploys`), para aplicarlas todas juntas con
+ * `aplicar` en un solo despliegue (prueba de carga). Solo se imprimen las claves, nunca los
+ * valores. El perfil `loadtest` se rechaza fuera de staging.
+ */
+export async function cambiarVariables(ctx, nombre, pares = []) {
+  if (pares.length === 0) throw new ErrorRailway('Indica al menos una variable CLAVE=valor.');
+  const nuevas = {};
+  for (const par of pares) {
+    const i = par.indexOf('=');
+    const clave = i > 0 ? par.slice(0, i) : '';
+    if (!/^[A-Z][A-Z0-9_]*$/.test(clave)) {
+      throw new ErrorRailway(
+        `Variable mal escrita (se espera CLAVE=valor): ${clave || '(vacía)'}.`,
+      );
+    }
+    nuevas[clave] = par.slice(i + 1);
+  }
+  const proyecto = ctx.env.RAILWAY_PROJECT_ID;
+  if (!proyecto) throw new ErrorRailway('Falta RAILWAY_PROJECT_ID.');
+  const servicio = ctx.servicio(nombre);
+  const entorno = ctx.entorno();
+  const { environment } = await ctx.gql(Q.entorno, { id: entorno });
+  const perfilCarga = Object.entries(nuevas).filter(([k, v]) => SOLO_EN_STAGING[k] === v);
+  if (perfilCarga.length > 0 && environment?.name !== 'staging') {
+    throw new ErrorRailway(
+      `${perfilCarga.map(([k]) => k).join(', ')}: el perfil loadtest solo se aplica en staging (entorno "${environment?.name}").`,
+    );
+  }
+  const datos = await ctx.gql(Q.variables, {
+    input: {
+      projectId: proyecto,
+      environmentId: entorno,
+      serviceId: servicio,
+      variables: nuevas,
+      skipDeploys: true,
+    },
+  });
+  if (datos?.variableCollectionUpsert === false) {
+    throw new ErrorRailway(`Railway no aceptó las variables de ${nombre}.`);
+  }
+  ctx.log(`${nombre}: ${Object.keys(nuevas).join(', ')} (pendiente de aplicar)`);
+}
+
+/**
+ * Despliega el servicio con su configuración actual (misma imagen, variables y réplicas nuevas)
+ * y espera `SUCCESS`. Devuelve el id del despliegue.
+ */
+export async function aplicarConfiguracion(ctx, nombre) {
+  const servicio = ctx.servicio(nombre);
+  const entorno = ctx.entorno();
+  const { serviceInstanceDeployV2: id } = await ctx.gql(Q.desplegar, { servicio, entorno });
+  if (!id) throw new ErrorRailway(`Railway no devolvió el id del despliegue de ${nombre}.`);
+  ctx.log(`${nombre}: despliegue ${id} con la configuración actual`);
+  await esperarDespliegue(ctx, id, `${nombre} (${id})`);
+  return id;
+}
+
 /**
  * Vuelve a desplegar el despliegue vigente del servicio (misma imagen y variables). Lo usa
  * `despertar-staging.yml` para levantar el worker de staging tras su salida por inactividad.
@@ -447,6 +513,8 @@ const USO = `Uso: node infra/railway/railway.mjs <comando>
   verificar                               compara la configuración con la esperada del entorno
   escalar <servicio> <n>                  cambia el número de réplicas
   redesplegar <servicio>                  vuelve a desplegar la versión vigente (despertar el worker)
+  variables <servicio> CLAVE=valor…       cambia variables sin desplegar (prueba de carga)
+  aplicar <servicio>                      despliega con la configuración actual y espera SUCCESS
 Servicios: api, worker, respaldo.`;
 
 /** Punto de entrada de la CLI. Devuelve el código de salida (0 bien, 1 fallo). */
@@ -488,6 +556,14 @@ export async function ejecutar(argumentos, dependencias = {}) {
       case 'redesplegar':
         await comprobarEntorno(ctx);
         await redesplegar(ctx, resto[0]);
+        break;
+      case 'variables':
+        await comprobarEntorno(ctx);
+        await cambiarVariables(ctx, resto[0], resto.slice(1));
+        break;
+      case 'aplicar':
+        await comprobarEntorno(ctx);
+        imprimir(await aplicarConfiguracion(ctx, resto[0]));
         break;
       default:
         ctx.log(USO);

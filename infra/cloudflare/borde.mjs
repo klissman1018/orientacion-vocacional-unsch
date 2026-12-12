@@ -5,18 +5,25 @@
 //
 //   node infra/cloudflare/borde.mjs aplicar [--sin-proxy=api.impulsov.com,api-staging.impulsov.com]
 //   node infra/cloudflare/borde.mjs --verificar [--sin-proxy=…]
+//   node infra/cloudflare/borde.mjs regla-carga crear [--ip=<IP del runner>]
+//   node infra/cloudflare/borde.mjs regla-carga borrar
 //
 // - aplicar: escribe solo lo que difiere (idempotente). PATCH de ajustes de zona, PUT de cada
 //   fase de rulesets (reemplaza la fase entera) y alta o cambio de registros DNS.
 // - --verificar: solo lectura; sale con 1 si algo difiere de borde.json.
 // - --sin-proxy: esos registros quedan en nube gris (primera emisión del certificado de
 //   Railway, R-11); después se vuelve a aplicar sin la opción.
+// - regla-carga: crea o borra la regla temporal `prueba-carga` (Skip de http_ratelimit en
+//   api-staging, research R-12) sin tocar las demás reglas. Solo la usa carga.yml. Secreto en
+//   SECRETO_CARGA (por cabecera `x-prueba-carga`) o, con --ip, por la IP del runner.
 //
-// Variables: CLOUDFLARE_BORDE_TOKEN (aplicar) o CLOUDFLARE_LECTURA_TOKEN (--verificar), y las
+// Variables: CLOUDFLARE_BORDE_TOKEN (aplicar), CLOUDFLARE_LECTURA_TOKEN (--verificar) o
+// CLOUDFLARE_WAF_TOKEN (regla-carga), opcionalmente CLOUDFLARE_ZONA_ID, y las
 // ${VAR} de borde.json (ORIGEN_BORDE_PROD y ORIGEN_BORDE_STAGING). El repositorio y sus logs
 // son públicos: nunca se imprimen el token ni los valores sustituidos.
 
 import { readFileSync } from 'node:fs';
+import { isIP } from 'node:net';
 import { pathToFileURL } from 'node:url';
 
 export const URL_API = 'https://api.cloudflare.com/client/v4';
@@ -100,7 +107,8 @@ export function crearContexto({
   log = (linea) => console.error(linea),
 } = {}) {
   const token = env.CLOUDFLARE_BORDE_TOKEN || env.CLOUDFLARE_LECTURA_TOKEN || '';
-  let zona;
+  // Con CLOUDFLARE_ZONA_ID no hace falta buscar la zona (un token solo de WAF puede no listarla).
+  let zona = env.CLOUDFLARE_ZONA_ID || undefined;
 
   async function llamar(metodo, ruta, cuerpo, { permitir404 = false } = {}) {
     if (!token) throw new ErrorBorde('Falta CLOUDFLARE_BORDE_TOKEN (o CLOUDFLARE_LECTURA_TOKEN).');
@@ -175,7 +183,10 @@ function reglaIgual(esperada, actual) {
   return actual?.enabled !== false && contiene(reglaParaApi(esperada), actual);
 }
 
-/** Resumen de una regla para mostrar; en las que llevan secretos, los valores de cabecera se ocultan. */
+/**
+ * Resumen de una regla para mostrar. En las que llevan secretos (y en las sobrantes, que pueden
+ * ser la regla temporal de la carga) se ocultan los valores de cabecera, también en la expresión.
+ */
 function resumenRegla(regla, secreta) {
   if (!regla) return null;
   const resumen = Object.fromEntries(
@@ -183,6 +194,13 @@ function resumenRegla(regla, secreta) {
       .filter((c) => regla[c] !== undefined)
       .map((c) => [c, regla[c]]),
   );
+  if (secreta && typeof resumen.expression === 'string') {
+    // Valores comparados con cabeceras (x-prueba-carga, x-humo): son secretos.
+    resumen.expression = resumen.expression.replace(
+      /(http\.request\.headers\["[^"]+"\]\[\*\] eq ")[^"]*"/g,
+      `$1${OCULTO}"`,
+    );
+  }
   if (!secreta || !resumen.action_parameters?.headers) return resumen;
   const headers = Object.fromEntries(
     Object.entries(resumen.action_parameters.headers).map(([nombre, h]) => [
@@ -319,11 +337,90 @@ export async function verificar(ctx, cargada, opciones = {}) {
   return (await planificar(ctx, cargada, opciones)).diferencias;
 }
 
+// --- Regla temporal de la prueba de carga (carga.yml · research R-12 · contrato §4) ---
+
+export const REF_CARGA = 'prueba-carga';
+const FASE_CARGA = 'http_request_firewall_custom';
+const HOST_CARGA = 'api-staging.impulsov.com';
+
+/**
+ * Regla *Skip* de la fase http_ratelimit, solo para api-staging y solo con la cabecera secreta
+ * (o desde la IP indicada). Producción nunca queda exceptuada.
+ */
+export function reglaCarga({ secreto, ip } = {}) {
+  let condicion;
+  if (ip) {
+    if (!isIP(ip)) throw new ErrorBorde(`--ip no es una IP válida: ${ip}.`);
+    condicion = `ip.src eq ${ip}`;
+  } else {
+    if (!/^[A-Za-z0-9_-]{32,}$/.test(secreto ?? '')) {
+      throw new ErrorBorde(
+        'SECRETO_CARGA debe tener al menos 32 caracteres de [A-Za-z0-9_-] (o usa --ip).',
+      );
+    }
+    condicion = `any(http.request.headers["x-prueba-carga"][*] eq "${secreto}")`;
+  }
+  return {
+    ref: REF_CARGA,
+    description: 'Temporal: prueba de carga (carga.yml); se borra al terminar',
+    expression: `http.host eq "${HOST_CARGA}" and ${condicion}`,
+    action: 'skip',
+    action_parameters: { phases: ['http_ratelimit'] },
+    enabled: true,
+  };
+}
+
+async function entrypointCarga(ctx, zona) {
+  const entrypoint = await ctx.llamar(
+    'GET',
+    `/zones/${zona}/rulesets/phases/${FASE_CARGA}/entrypoint`,
+    undefined,
+    { permitir404: true },
+  );
+  if (!entrypoint) {
+    throw new ErrorBorde(`La zona no tiene la fase ${FASE_CARGA}: aplica antes borde.json.`);
+  }
+  return entrypoint;
+}
+
+/** Crea la regla `prueba-carga` (si ya había una, la reemplaza). Las demás reglas no cambian. */
+export async function crearReglaCarga(ctx, nombreZona, opciones) {
+  const regla = reglaCarga(opciones);
+  const zona = await ctx.idZona(nombreZona);
+  const entrypoint = await entrypointCarga(ctx, zona);
+  for (const previa of (entrypoint.rules ?? []).filter((r) => r.ref === REF_CARGA)) {
+    await ctx.llamar('DELETE', `/zones/${zona}/rulesets/${entrypoint.id}/rules/${previa.id}`);
+    ctx.log(`Regla ${REF_CARGA} anterior borrada.`);
+  }
+  await ctx.llamar('POST', `/zones/${zona}/rulesets/${entrypoint.id}/rules`, regla);
+  ctx.log(
+    `Regla ${REF_CARGA} creada (${opciones?.ip ? 'por IP' : 'por cabecera x-prueba-carga'}).`,
+  );
+}
+
+/** Borra la regla `prueba-carga`. Idempotente: devuelve cuántas borró (0 si no había). */
+export async function borrarReglaCarga(ctx, nombreZona) {
+  const zona = await ctx.idZona(nombreZona);
+  const entrypoint = await entrypointCarga(ctx, zona);
+  const reglas = (entrypoint.rules ?? []).filter((r) => r.ref === REF_CARGA);
+  for (const regla of reglas) {
+    await ctx.llamar('DELETE', `/zones/${zona}/rulesets/${entrypoint.id}/rules/${regla.id}`);
+  }
+  ctx.log(
+    reglas.length > 0
+      ? `Regla ${REF_CARGA} borrada.`
+      : `No había regla ${REF_CARGA}: nada que borrar.`,
+  );
+  return reglas.length;
+}
+
 // --- CLI ---
 
 const USO = `Uso: node infra/cloudflare/borde.mjs <aplicar | --verificar> [--sin-proxy=host1,host2]
   aplicar      escribe en Cloudflare lo que difiere de borde.json (CLOUDFLARE_BORDE_TOKEN)
-  --verificar  solo lectura; sale con 1 si hay diferencias (CLOUDFLARE_LECTURA_TOKEN o el anterior)`;
+  --verificar  solo lectura; sale con 1 si hay diferencias (CLOUDFLARE_LECTURA_TOKEN o el anterior)
+  regla-carga crear [--ip=<ip>]  regla temporal prueba-carga (CLOUDFLARE_WAF_TOKEN, SECRETO_CARGA)
+  regla-carga borrar             la quita (idempotente)`;
 
 function ocultarTodo(texto, valores) {
   let resultado = String(texto);
@@ -341,8 +438,21 @@ export async function ejecutar(argumentos, dependencias = {}) {
   const leerConfiguracion = dependencias.leerConfiguracion ?? leerBordeJson;
 
   // Todo lo que se imprime pasa por aquí: se ocultan el token y los valores sustituidos.
-  const sensibles = [env.CLOUDFLARE_BORDE_TOKEN, env.CLOUDFLARE_LECTURA_TOKEN];
+  const sensibles = [
+    env.CLOUDFLARE_BORDE_TOKEN,
+    env.CLOUDFLARE_LECTURA_TOKEN,
+    env.CLOUDFLARE_WAF_TOKEN,
+    env.SECRETO_CARGA,
+  ];
   const decir = (linea) => log(ocultarTodo(linea, sensibles));
+
+  if (argumentos[0] === 'regla-carga') {
+    return ejecutarReglaCarga(
+      argumentos.slice(1),
+      { ...dependencias, env, leerConfiguracion },
+      decir,
+    );
+  }
 
   const modo = argumentos.find((a) => !a.startsWith('--sin-proxy'));
   const verificando = modo === '--verificar' || modo === 'verificar';
@@ -382,6 +492,34 @@ export async function ejecutar(argumentos, dependencias = {}) {
     }
     if (diferencias.length > 0) return 1;
     decir('La zona coincide con borde.json.');
+    return 0;
+  } catch (error) {
+    decir(`✖ ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
+}
+
+async function ejecutarReglaCarga(argumentos, { env, fetch, leerConfiguracion }, decir) {
+  const [accion, ...opciones] = argumentos;
+  if (accion !== 'crear' && accion !== 'borrar') {
+    decir(USO);
+    return 1;
+  }
+  try {
+    const token = env.CLOUDFLARE_WAF_TOKEN || env.CLOUDFLARE_BORDE_TOKEN;
+    if (!token) throw new ErrorBorde('Falta CLOUDFLARE_WAF_TOKEN (Zone WAF: Edit).');
+    const ctx = crearContexto({
+      env: { CLOUDFLARE_BORDE_TOKEN: token, CLOUDFLARE_ZONA_ID: env.CLOUDFLARE_ZONA_ID },
+      fetch: fetch ?? globalThis.fetch,
+      log: decir,
+    });
+    const { zona } = leerConfiguracion();
+    if (accion === 'borrar') {
+      await borrarReglaCarga(ctx, zona);
+      return 0;
+    }
+    const ip = (opciones.find((o) => o.startsWith('--ip=')) ?? '').slice('--ip='.length);
+    await crearReglaCarga(ctx, zona, ip ? { ip } : { secreto: env.SECRETO_CARGA });
     return 0;
   } catch (error) {
     decir(`✖ ${error instanceof Error ? error.message : String(error)}`);

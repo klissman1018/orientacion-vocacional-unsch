@@ -42,7 +42,7 @@ No hay registros de más de un nivel de subdominio.
 | `bloquear-internos` | `(http.host in {"api.impulsov.com" "api-staging.impulsov.com"} and http.request.uri.path eq "/metrics") or (http.host eq "api.impulsov.com" and starts_with(http.request.uri.path, "/api/docs"))` | `block` |
 | `prueba-carga` (temporal, solo la crea `carga.yml`) | `http.host eq "api-staging.impulsov.com" and any(http.request.headers["x-prueba-carga"][*] eq "${SECRETO_CARGA}")` (alternativa: `ip.src eq <runner>`) | `skip` → fase `http_ratelimit` |
 
-`borde.mjs --verificar` ignora la regla `prueba-carga`; si la encuentra fuera de una ejecución de `carga.yml`, la informa como diferencia. El *Cloudflare Free Managed Ruleset* queda activo con su configuración por defecto.
+`borde.mjs --verificar` informa la regla `prueba-carga` como diferencia (sobrante) y oculta el valor de la cabecera; durante una ejecución de `carga.yml` esa diferencia es esperada. La crean y la borran `borde.mjs regla-carga crear|borrar` (con `CLOUDFLARE_WAF_TOKEN`), que añaden o quitan solo esa regla, sin reemplazar la fase. El *Cloudflare Free Managed Ruleset* queda activo con su configuración por defecto.
 
 ## 5. Límite de peticiones (`http_ratelimit`, 1 regla)
 

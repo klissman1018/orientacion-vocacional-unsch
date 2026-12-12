@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   ESPERADO,
+  aplicarConfiguracion,
+  cambiarVariables,
   crearContexto,
   desplegar,
   despertar,
@@ -549,5 +551,92 @@ describe('errores y secretos', () => {
     const codigo = await ejecutar(['borrar-todo'], { env: ENV, log: (l) => errores.push(l) });
     assert.equal(codigo, 1);
     assert.ok(errores.join('\n').includes('Uso'));
+  });
+});
+
+describe('variables y aplicar (T096)', () => {
+  const responder = (nombreEntorno) => (op) => {
+    if (op === 'Entorno') return { environment: { name: nombreEntorno, config: {} } };
+    if (op === 'Variables') return { variableCollectionUpsert: true };
+    throw new Error(`operación inesperada ${op}`);
+  };
+
+  it('escribe las variables con skipDeploys y no imprime los valores', async () => {
+    const { ctx, llamadas, salida } = contexto(responder('staging'));
+    await cambiarVariables(ctx, 'api', ['NODE_ENV=loadtest', 'LOGIN_LOCK_DISABLED=true', 'X=a=b']);
+    const v = llamadas.find((l) => l.operacion === 'Variables').variables.input;
+    assert.deepEqual(v, {
+      projectId: 'proyecto-1',
+      environmentId: ENTORNO,
+      serviceId: 'srv-api',
+      variables: { NODE_ENV: 'loadtest', LOGIN_LOCK_DISABLED: 'true', X: 'a=b' },
+      skipDeploys: true,
+    });
+    assert.ok(!salida.join('\n').includes('loadtest'));
+    assert.equal(llamadas.filter((l) => l.operacion === 'Desplegar').length, 0);
+  });
+
+  it('rechaza el perfil loadtest fuera de staging sin escribir nada', async () => {
+    const { ctx, llamadas } = contexto(responder('production'));
+    await assert.rejects(
+      cambiarVariables(ctx, 'api', ['NODE_ENV=loadtest']),
+      /solo se aplica en staging/,
+    );
+    await assert.rejects(
+      cambiarVariables(ctx, 'api', ['LOGIN_LOCK_DISABLED=true']),
+      /solo se aplica en staging/,
+    );
+    assert.equal(llamadas.filter((l) => l.operacion === 'Variables').length, 0);
+  });
+
+  it('restaurar el perfil normal sí se permite en cualquier entorno', async () => {
+    const { ctx, llamadas } = contexto(responder('production'));
+    await cambiarVariables(ctx, 'api', ['NODE_ENV=production', 'LOGIN_LOCK_DISABLED=false']);
+    assert.equal(llamadas.filter((l) => l.operacion === 'Variables').length, 1);
+  });
+
+  it('rechaza pares mal escritos o una lista vacía', async () => {
+    const { ctx } = contexto(responder('staging'));
+    await assert.rejects(cambiarVariables(ctx, 'api', []), /al menos una/);
+    await assert.rejects(cambiarVariables(ctx, 'api', ['node_env=x']), /CLAVE=valor/);
+    await assert.rejects(cambiarVariables(ctx, 'api', ['=x']), /CLAVE=valor/);
+  });
+
+  it('aplicar despliega la configuración actual y espera SUCCESS', async () => {
+    const estado = secuencia('DEPLOYING', 'SUCCESS');
+    const { ctx, llamadas } = contexto((op) => {
+      if (op === 'Desplegar') return { serviceInstanceDeployV2: 'dep-carga' };
+      if (op === 'EstadoDespliegue') return { deployment: { id: 'dep-carga', status: estado() } };
+      throw new Error(`operación inesperada ${op}`);
+    });
+    assert.equal(await aplicarConfiguracion(ctx, 'api'), 'dep-carga');
+    assert.equal(llamadas.filter((l) => l.operacion === 'CambiarImagen').length, 0);
+  });
+
+  it('aplicar falla si el despliegue falla', async () => {
+    const { ctx } = contexto((op) => {
+      if (op === 'Desplegar') return { serviceInstanceDeployV2: 'dep-x' };
+      if (op === 'EstadoDespliegue') return { deployment: { id: 'dep-x', status: 'CRASHED' } };
+      throw new Error(`operación inesperada ${op}`);
+    });
+    await assert.rejects(aplicarConfiguracion(ctx, 'api'), /CRASHED/);
+  });
+
+  it('CLI: variables comprueba antes que el token sea del entorno', async () => {
+    const { fetchSimulado, llamadas } = apiSimulada((op) => {
+      if (op === 'TokenEntorno') return { projectToken: { environmentId: 'env-production' } };
+      throw new Error(`operación inesperada ${op}`);
+    });
+    const salida = [];
+    const codigo = await ejecutar(['variables', 'api', 'NODE_ENV=loadtest'], {
+      env: ENV,
+      fetch: fetchSimulado,
+      log: (l) => salida.push(l),
+    });
+    assert.equal(codigo, 1);
+    assert.deepEqual(
+      llamadas.map((l) => l.operacion),
+      ['TokenEntorno'],
+    );
   });
 });

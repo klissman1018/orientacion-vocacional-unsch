@@ -135,6 +135,22 @@ describe('validarConfiguracion', () => {
       expect(config.IP_CLIENTE_CABECERA).toBeUndefined();
     });
 
+    it('NODE_ENV=loadtest es imposible en producción (Sentry o Railway)', () => {
+      const carga = { ...BASE, NODE_ENV: 'loadtest', LOGIN_LOCK_DISABLED: 'true' };
+      expect(() => validarConfiguracion({ ...carga, SENTRY_ENVIRONMENT: 'produccion' })).toThrow(
+        /NODE_ENV=loadtest está prohibido en producción/,
+      );
+      expect(() =>
+        validarConfiguracion({ ...carga, RAILWAY_ENVIRONMENT_NAME: 'production' }),
+      ).toThrow(/NODE_ENV=loadtest está prohibido en producción/);
+      const staging = validarConfiguracion({
+        ...carga,
+        SENTRY_ENVIRONMENT: 'staging',
+        RAILWAY_ENVIRONMENT_NAME: 'staging',
+      });
+      expect(staging.NODE_ENV).toBe('loadtest');
+    });
+
     it('WORKER_REPOSO_MIN se rechaza con SENTRY_ENVIRONMENT=produccion', () => {
       expect(() =>
         validarConfiguracion({
