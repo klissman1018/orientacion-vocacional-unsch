@@ -115,6 +115,7 @@ Fecha: 2026-11-30. Imagen `api@sha256:84126582…` (commit `844cc95`); frontend 
 | Decisión: desactivar Cloudflare Web Analytics | ✅ | Dueño, 2026-12-11: RUM → Deshabilitar. Motivo: esa analítica no está en el diseño ni en la política de privacidad; no se relaja la CSP ni se permite su dominio (research R-10). Comprobado con `curl` con cabeceras de navegador: sin `cloudflareinsights` en staging ni en producción. Humo de Playwright contra staging después: 3/3 sin violaciones (agente) |
 | Despliegue #22, nueva ejecución | ✅ | Dueño, 2026-12-11: staging y producción en verde |
 | T069 · aula simulada tras el despliegue | ✅ | Agente, 2026-12-11, staging con T063 desplegado: "40 registros en 49.6 s · 201: 40", ninguna 429. Las cuentas `aula-*@prueba.local` se limpian en T098 (decisión del dueño: no se salta la protección de `NODE_ENV=production`) |
+| Limpieza de `aula-*` en staging (T098) | ✅ | Dueño, 2026-12-12, `railway ssh` + `limpiar-usuarios-prueba.js --patron aula- --confirmar`: 50 cuentas, 100 consentimientos y 50 filas de auditoría |
 | Fila 13 (scripts ajenos en el HTML) | ✅ | Agente, 2026-12-11: en verde en producción y staging |
 
 ## §5 · Escalabilidad y disponibilidad (T059, SC-009)

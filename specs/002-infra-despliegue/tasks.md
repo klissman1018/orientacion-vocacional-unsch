@@ -542,7 +542,7 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
 
 ### Implementation for User Story 8
 
-- [x] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, 2026-12-11: borrar en staging las cuentas `aula-*@prueba.local` del aula simulada.)*
+- [x] T098 [US8] Implementar los subcomandos `regla-carga` en `infra/cloudflare/borde.mjs`, `variables` y `escalar` en `infra/railway/railway.mjs`, y `--patron` y la protección en `backend/scripts/limpiar-usuarios-prueba.ts` (compilado a `dist/scripts/limpiar-usuarios-prueba.js` por T012, para ejecutarlo dentro del contenedor `api` de staging), hasta que pasen T095–T097. *(Pendiente desde T069, resuelto el 2026-12-12: el dueño borró en staging las 50 cuentas `aula-*@prueba.local` del aula simulada y las 1414 `k6-*` con `--patron`.)*
 - [x] T099 [P] [US8] Ajustar `tests/k6/auth.js`: cabecera opcional `x-prueba-carga` desde `CABECERA_CARGA`. Crear `tests/k6/catalogo.js` (catálogo y documentos legales con y sin `Cache-Control: no-cache`, p95 por escenario).
 - [x] T100 [US8] Crear `.github/workflows/carga.yml` según [contracts/pipeline-despliegue.md](./contracts/pipeline-despliegue.md):
   - entradas `max_vus`, `rampa`, `meseta` y `bajada`;

@@ -238,7 +238,7 @@ Contra **staging**, nunca producci√≥n. El workflow `carga.yml` hace todo lo dem√
    # dentro del contenedor:
    node dist/scripts/limpiar-usuarios-prueba.js --patron k6-               # solo cuenta
    node dist/scripts/limpiar-usuarios-prueba.js --patron k6- --confirmar
-   node dist/scripts/limpiar-usuarios-prueba.js --patron aula- --confirmar # pendiente de T069
+   node dist/scripts/limpiar-usuarios-prueba.js                            # cuenta las *@prueba.local que quedan
    exit
    ```
 7. Descarga el artefacto `carga-staging-<sha>` y pasa los resultados a [carga-500.md](carga-500.md) y a `tests/k6/resultados/staging-500vu.txt` (T103).
