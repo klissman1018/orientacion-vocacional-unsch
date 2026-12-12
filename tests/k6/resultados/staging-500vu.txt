@@ -1,0 +1,24 @@
+Prueba de carga F02 T102/T103 · staging · 2026-12-12
+Run: https://github.com/klissman1018/orientacion-vocacional-unsch/actions/runs/48990906689
+Versión: b048835 · API 2 réplicas, NODE_ENV=loadtest, BCRYPT_COST=12
+Escenario auth.js: 500 VU, rampa 2m, meseta 3m, bajada 30s; PENSAR=3-8, NAVEGACIONES=5, ENTRE_VISITAS=10-20
+Escenario catalogo.js: 50 req/s por escenario, 1 min cada uno
+
+k6 · p95 por operación (umbral) → resultado
+  login       409 ms (< 1000) ✓
+  registro    431 ms (< 1000) ✓
+  password    614 ms (< 1000) ✓
+  sesion       62 ms (< 500)  ✓
+  refresh     100 ms (< 500)  ✓
+  catálogo con caché del borde   21 ms (< 500) ✓
+  catálogo sin caché del borde   56 ms (< 500) ✓
+  http_req_failed   0 % (< 1 %) ✓ (auth y catálogo)
+  checks          100 % (> 99 %) ✓
+  login_restantes  mín. 17 (≥ 10) ✓
+
+Railway · servicio api durante la prueba
+  peticiones ~27 600 (~84 req/s) · error HTTP 0 %
+  latencia p50 24 ms · p90 273 ms · p99 504 ms
+  CPU máx. ~5,7 de 8 vCPU · memoria máx. ~620 MiB
+
+Resultado: cumple SC-003. Detalle: docs/operacion/carga-500.md

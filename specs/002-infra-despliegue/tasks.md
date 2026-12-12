@@ -551,8 +551,8 @@ La infraestructura en la nube se valida con las ejecuciones reales descritas en 
   - el resumen como artefacto (solo métricas).
   - *Desviación (2026-12-12)*: la limpieza de `k6-*` queda como paso manual del runbook con `railway ssh`, porque el *project token* no sirve para `railway ssh` (T031) y el comando puntual de R-04 no compensa antes de la entrega. El resumen la recuerda como pendiente.
 - [x] T101 [US8] Escribir `docs/operacion/carga-500.md` con la plantilla del informe ([data-model §9](./data-model.md)). Actualizar `specs/001-auth-roles-consent/quickstart.md` §4.3 para que remita a `carga.yml` y a ese documento.
-- [ ] T102 [US8] [DUEÑO] Aprobar y lanzar `carga.yml` con `max_vus=500` en una ventana acordada (staging no debe estar en uso; la sesión T166 no coincide).
-- [ ] T103 [US8] Registrar los resultados en `docs/operacion/carga-500.md` y `tests/k6/resultados/staging-500vu.txt`:
+- [x] T102 [US8] [DUEÑO] Aprobar y lanzar `carga.yml` con `max_vus=500` en una ventana acordada (staging no debe estar en uso; la sesión T166 no coincide).
+- [x] T103 [US8] Registrar los resultados en `docs/operacion/carga-500.md` y `tests/k6/resultados/staging-500vu.txt`:
   - p95 por endpoint, errores, catálogo con y sin caché, réplicas y CPU, y si se cumplen los umbrales (SC-003).
   - Si no se cumplen: analizar, ajustar la capacidad (nunca `BCRYPT_COST`), repetir y documentar cada intento.
 

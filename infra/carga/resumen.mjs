@@ -30,12 +30,20 @@ export function evaluarUmbral(expresion, metrica) {
   return { valor, cumple: COMPARAR[operador](valor, Number(limite)) };
 }
 
-const formato = (valor, expresion) =>
-  valor === undefined
-    ? '–'
-    : /^rate|^value/.test(expresion.trim())
-      ? `${(valor * 100).toFixed(2)} %`
-      : `${Math.round(valor)} ms`;
+/** Métricas de tiempo de k6 (en ms): las `*_duration` y las fases de `http_req_*`. */
+const ES_TIEMPO =
+  /(?:^|_)duration(?:\{|$)|^http_req_(?:blocked|connecting|tls_handshaking|sending|waiting|receiving)(?:\{|$)/;
+
+/**
+ * Valor para mostrar: % en las tasas, ms solo en las métricas de tiempo y el número tal cual en
+ * las demás (por ejemplo, `login_restantes`, que cuenta inicios de sesión que quedan).
+ */
+const formato = (valor, expresion, metrica) => {
+  if (valor === undefined) return '–';
+  if (/^rate|^value/.test(expresion.trim())) return `${(valor * 100).toFixed(2)} %`;
+  if (ES_TIEMPO.test(metrica)) return `${Math.round(valor)} ms`;
+  return Number.isInteger(valor) ? String(valor) : valor.toFixed(2);
+};
 
 /** Filas `{ archivo, metrica, umbral, valor, cumple }` de todas las métricas con umbral. */
 export function filas(nombre, exportado) {
@@ -43,7 +51,13 @@ export function filas(nombre, exportado) {
   for (const [metrica, datos] of Object.entries(exportado.metrics ?? {})) {
     for (const umbral of Object.keys(datos.thresholds ?? {})) {
       const { valor, cumple } = evaluarUmbral(umbral, datos);
-      resultado.push({ archivo: nombre, metrica, umbral, valor: formato(valor, umbral), cumple });
+      resultado.push({
+        archivo: nombre,
+        metrica,
+        umbral,
+        valor: formato(valor, umbral, metrica),
+        cumple,
+      });
     }
   }
   return resultado.sort((a, b) => a.metrica.localeCompare(b.metrica));
