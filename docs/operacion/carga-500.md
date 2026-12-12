@@ -95,7 +95,7 @@ Resultados de la prueba de 500 usuarios simultáneos contra **staging** con la c
 **Limpieza**
 - [x] Regla `prueba-carga` borrada (paso del workflow en verde).
 - [x] Staging restaurado: 1 réplica, `NODE_ENV=production` y `LOGIN_LOCK_DISABLED=false` (`railway.mjs verificar` en verde).
-- [ ] Cuentas `k6-*@prueba.local` eliminadas con `railway ssh` (runbook, T102, paso 6). Número borrado: …
-- [ ] Costo puntual de la prueba (Railway, *Usage*): … USD.
+- [x] Cuentas `k6-*@prueba.local` eliminadas con `railway ssh` (runbook, T102, paso 6): **1414 cuentas**, con 2828 consentimientos y 8378 filas de auditoría. Son las de los tres runs (los dos ensayos de 20 VU y la prueba de 500). En la misma sesión se borraron también las 50 cuentas `aula-*` de T069 (con 100 consentimientos y 50 filas de auditoría).
+- [x] Costo puntual de la prueba (Railway, *Usage* del proyecto `impulsov`): de 1,92 USD antes a 1,95 USD después, unos **0,03 USD por los tres runs**. La estimación de R-18 era de unos 0,3 USD. El estimado del mes queda en 3,51 USD, por debajo del objetivo de 5–10 USD y lejos del límite de 15 USD (SC-010).
 
 Si no se cumplen los umbrales: analizar el cuello de botella (la CPU de bcrypt se resuelve con más réplicas o más vCPU, **nunca** bajando `BCRYPT_COST`), ajustar, repetir y añadir aquí una sección «Ejecución 2».
