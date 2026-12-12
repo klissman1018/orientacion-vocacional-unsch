@@ -5,7 +5,9 @@
 # que el token es de ese entorno) y regla temporal del borde limitada a api-staging.impulsov.com.
 #
 # 1. Regla temporal `prueba-carga` en Cloudflare: Skip del límite del borde (limite-auth) solo
-#    para las peticiones con la cabecera secreta efímera `x-prueba-carga`.
+#    en api-staging y solo para las peticiones con la cabecera secreta efímera `x-prueba-carga`
+#    o que salen de la IP de este runner. Antes de la carga, tests/k6/exencion-borde.js comprueba
+#    que la exención funciona (ensayo del 2026-12-12: sin ella, auth.js falló un 45 %).
 # 2. Perfil loadtest en la API de staging (NODE_ENV=loadtest, LOGIN_LOCK_DISABLED=true) y
 #    2 réplicas, como producción. Con loadtest la API toma la IP de la primera X-Forwarded-For
 #    (cada usuario virtual simula la suya), así que sus límites por IP siguen activos por usuario.
@@ -104,9 +106,17 @@ jobs:
           echo "SECRETO_CARGA=$secreto" >> "$GITHUB_ENV"
           echo "INICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
 
+      # IP pública del runner tal como la ve Cloudflare (sin servicios de terceros).
       - name: Crear la regla temporal del borde
         id: regla
-        run: node infra/cloudflare/borde.mjs regla-carga crear
+        run: |
+          ip_runner=$(curl -fsS https://api-staging.impulsov.com/cdn-cgi/trace | sed -n 's/^ip=//p')
+          if [[ -z "$ip_runner" ]]; then
+            echo "::warning::No se pudo leer la IP del runner: la regla solo usará la cabecera."
+            node infra/cloudflare/borde.mjs regla-carga crear
+          else
+            node infra/cloudflare/borde.mjs regla-carga crear --ip="$ip_runner"
+          fi
 
       - name: Perfil loadtest y 2 réplicas en la API de staging
         id: perfil
@@ -123,6 +133,13 @@ jobs:
             curl -s -o /dev/null "$API_STAGING/api/v1/carreras/opciones" || true
           done
 
+      # Si el borde sigue cortando las rutas de autenticación, no tiene sentido lanzar la carga.
+      - name: Comprobar que el borde exceptúa la carga
+        id: exencion
+        run: |
+          docker run --rm -v "$PWD/tests/k6:/scripts:ro" -e CABECERA_CARGA="$SECRETO_CARGA" \
+            "$K6_IMAGEN" run --quiet /scripts/exencion-borde.js -e BASE_URL="$API_STAGING"
+
       - name: k6 · auth.js
         id: auth
         continue-on-error: true
@@ -136,7 +153,6 @@ jobs:
 
       - name: k6 · catalogo.js (con y sin caché del borde)
         id: catalogo
-        if: always() && steps.perfil.outcome == 'success'
         continue-on-error: true
         run: |
           mkdir -p resultados
@@ -174,6 +190,7 @@ jobs:
         if: always()
         env:
           SHA: ${{ github.sha }}
+          EXENCION: ${{ steps.exencion.outcome }}
           AUTH: ${{ steps.auth.outcome }}
           CATALOGO: ${{ steps.catalogo.outcome }}
           REGLA: ${{ steps.borrar_regla.outcome }}
@@ -183,7 +200,7 @@ jobs:
             echo "### Prueba de carga · staging"
             echo "- Inicio: ${INICIO:-–} · fin: $(date -u +%Y-%m-%dT%H:%M:%SZ) · versión: \`${SHA:0:12}\`"
             echo "- Configuración: ${MAX_VUS} VU (rampa ${RAMPA}, meseta ${MESETA}, bajada ${BAJADA}); catálogo ${TASA}/s; API con 2 réplicas y perfil loadtest; runner \`${RUNNER_OS}\` de GitHub"
-            echo "- k6 auth.js: ${AUTH:-–} · catalogo.js: ${CATALOGO:-–}"
+            echo "- Exención del borde: ${EXENCION:-–} · k6 auth.js: ${AUTH:-–} · catalogo.js: ${CATALOGO:-–}"
             echo
             node infra/carga/resumen.mjs resultados/auth.json resultados/catalogo.json || true
             echo
@@ -197,6 +214,7 @@ jobs:
         if: always()
         run: |
           fallo=0
+          [[ "${{ steps.exencion.outcome }}" == "success" ]] || { echo "::error::El borde no exceptuó la carga (o no se comprobó): revisa Security → Events en Cloudflare."; fallo=1; }
           [[ "${{ steps.auth.outcome }}" == "success" ]] || { echo "::error::auth.js no cumplió los umbrales (o no terminó)."; fallo=1; }
           [[ "${{ steps.catalogo.outcome }}" == "success" ]] || { echo "::error::catalogo.js no cumplió los umbrales (o no terminó)."; fallo=1; }
           [[ "${{ steps.borrar_regla.outcome }}" == "success" ]] || { echo "::error::La regla temporal prueba-carga puede seguir activa: bórrala (runbook, T102)."; fallo=1; }
