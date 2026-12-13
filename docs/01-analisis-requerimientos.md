@@ -133,6 +133,8 @@ Prioridad según MoSCoW: **M** = Must (imprescindible para el MVP) · **S** = Sh
 | RF-31 | Administración | Gestionar el contenido destacado: imagen, crédito del autor, licencia, URL de la fuente, orden y estado activo | Administrador | S |
 
 > **Cambio v1.1 (27/11/2026):** tras validar los prototipos, el flujo principal pasa a ser la **exploración guiada** (RF-24 a RF-29): el joven parte de lo que le apasiona y llega a su carrera compatible votando carreras y actividades. El test RIASEC (RF-04, RF-05) se mantiene como **paso de confirmación** opcional y baja a prioridad *Should*.
+
+> **Cambio v1.2 (12/12/2026):** para la entrega del 15/12/2026 el test RIASEC (RF-04 y RF-05 sin historial) se adelanta como primera herramienta de orientación funcional, y la exploración guiada queda como la siguiente fase (ADR-010, `specs/003-test-riasec/spec.md`). RN-10 no cambia.
 >
 > **Nota de trazabilidad:** RF-01 a RF-22 corresponden a los 21 requerimientos del documento de propuesta. El requerimiento de "múltiples usuarios concurrentes, autenticación, autorización por roles, validación y protección de datos" se reclasificó como no funcional (RNF-01 a RNF-09). RF-03 y RF-23 se agregan para cumplir los principios II y IX de la constitución del proyecto.
 
@@ -252,7 +254,7 @@ Cada funcionalidad pasará por el ciclo completo de Spec Kit: `/speckit-specify`
 | F03 | Catálogo, ficha y comparación de carreras | RF-08, RF-09, RF-10 | M | **MVP** |
 | F04 | Exploración guiada (pasiones → carreras → actividades → conclusión) | RF-24, RF-25, RF-26, RF-27, RF-28 | M | **MVP** |
 | F05 | Motor de recomendaciones explicables | RF-06, RF-07 | M | **MVP** |
-| F05b | Test vocacional RIASEC de confirmación e historial | RF-04, RF-05 | S | Versión 1.1 |
+| F05b | Test vocacional RIASEC (MVP sin historial; adelantado por ADR-010) | RF-04, RF-05 | M | MVP (entrega 15/12) |
 | F06 | Acompañamiento académico y plan de desarrollo | RF-11, RF-12 | S | Versión 1.1 |
 | F07 | Biblioteca de recursos y referentes | RF-13, RF-14, RF-15 | S | Versión 1.1 |
 | F08 | Comunidad, mentorías y aprobación | RF-16, RF-17 | S | Versión 1.1 |

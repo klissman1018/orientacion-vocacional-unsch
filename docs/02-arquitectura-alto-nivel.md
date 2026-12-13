@@ -358,3 +358,4 @@ El detalle de los workflows se definirá en la funcionalidad de infraestructura,
 | ADR-007 | Railway para la API, la BD y Redis | Render; VPS propio; Kubernetes | Despliegue por Docker, réplicas y servicios administrados con poca operación |
 | ADR-008 | Motor de recomendaciones con reglas ponderadas + similitud de perfil | Modelo de machine learning entrenado | Explicabilidad obligatoria, sin datos históricos para entrenar al inicio |
 | ADR-009 | Multi-tenant por columna (`universidad_id`) | Una base de datos o un esquema por universidad | Simplicidad y menor costo; suficiente para el volumen esperado |
+| ADR-010 | Test RIASEC (F05b) antes que la exploración guiada (F04); ítems como constante versionada en el código y un único resultado por usuario | Mantener F04 como primer flujo; cuestionario en tablas con historial | Valor de orientación autocontenido en dos días, sin depender del catálogo completo; menos datos de menores guardados |
