@@ -4,10 +4,10 @@ El esquema, las migraciones y la semilla están en el repositorio y el pipeline 
 
 | Pieza | Dónde | Qué contiene |
 |---|---|---|
-| Esquema | [backend/prisma/schema.prisma](../../backend/prisma/schema.prisma) | 8 modelos y 7 enums de F01, con índices y nombres de tabla en `snake_case` |
-| Migraciones | [backend/prisma/migrations/](../../backend/prisma/migrations/) | `20261129001201_f01_init`: extensión `pg_trgm`, tablas, claves foráneas e índices, más 2 índices escritos a mano (trigram por nombre completo y parcial para la anonimización) |
-| Semilla | [backend/prisma/seed.ts](../../backend/prisma/seed.ts) · [seed-data/carreras-unsch.ts](../../backend/prisma/seed-data/carreras-unsch.ts) · [legal/](../../backend/prisma/legal/) | Universidad UNSCH, sus 31 carreras (lista provisional), términos y privacidad v1 y el administrador inicial (desde variables de entorno, con cambio de contraseña obligatorio). Es idempotente |
-| Modelo completo (diseño) | [docs/03-modelo-datos.md](../03-modelo-datos.md) | El modelo de todas las funcionalidades (F01–F13), del que hoy está implementada la parte de F01 |
+| Esquema | [backend/prisma/schema.prisma](../../backend/prisma/schema.prisma) | 10 modelos y 8 enums: 8 y 7 de F01, más `carrera_dimensiones`, `resultados_test` y el enum `DimensionRiasec` de F05b (test RIASEC). Índices y nombres de tabla en `snake_case` |
+| Migraciones | [backend/prisma/migrations/](../../backend/prisma/migrations/) | `20261129001201_f01_init`: extensión `pg_trgm`, tablas, claves foráneas e índices, más 2 índices escritos a mano (trigram por nombre completo y parcial para la anonimización) · `20261212200000_f05b_test_riasec`: **solo expansión** (enum `DimensionRiasec`, tablas `carrera_dimensiones` y `resultados_test`, valor `test_completado` en `AccionAuditoria` y 3 restricciones `CHECK`) |
+| Semilla | [backend/prisma/seed.ts](../../backend/prisma/seed.ts) · [seed-data/carreras-unsch.ts](../../backend/prisma/seed-data/carreras-unsch.ts) · [legal/](../../backend/prisma/legal/) | Universidad UNSCH, sus 31 carreras, su perfil RIASEC aproximado ([seed-data/carreras-riasec.ts](../../backend/prisma/seed-data/carreras-riasec.ts), 186 pesos), términos y privacidad v1 y el administrador inicial (desde variables de entorno, con cambio de contraseña obligatorio). Es idempotente. `seed.js --solo-riasec` carga solo los pesos, sin tocar nada más. La privacidad v2 se publica con `publicar-documento-legal.js` |
+| Modelo completo (diseño) | [docs/03-modelo-datos.md](../03-modelo-datos.md) | El modelo de todas las funcionalidades (F01–F13), del que hoy están implementadas la parte de F01 y la del test RIASEC (F05b, simplificada: ver [specs/003](../../specs/003-test-riasec/spec.md)) |
 | Regla de migraciones | [docs/03 §6.9](../03-modelo-datos.md) · [specs/002…/contracts/](../../specs/002-infra-despliegue/contracts/) | "Expandir y luego contraer" para migrar sin cortar el servicio |
 
 ## Diagrama entidad-relación (desde `schema.prisma`)
@@ -27,6 +27,9 @@ erDiagram
     documentos_legales |o--o{ consentimientos : "versión aceptada"
     usuarios ||--o{ refresh_tokens : "sesiones (cascade)"
     usuarios |o--o{ auditoria : "actor"
+    carreras ||--o{ carrera_dimensiones : "perfil RIASEC (cascade)"
+    usuarios ||--o| resultados_test : "último resultado (1:1, cascade)"
+    universidades ||--o{ resultados_test : "contexto"
 
     universidades {
         uuid id PK
@@ -68,6 +71,20 @@ erDiagram
         uuid carrera_id FK
         smallint ciclo
         jsonb preferencias
+    }
+    carrera_dimensiones {
+        uuid carrera_id PK, FK
+        enum dimension PK "R, I, A, S, E, C"
+        decimal peso "0 a 1 (CHECK)"
+    }
+    resultados_test {
+        uuid usuario_id PK, FK
+        uuid universidad_id FK
+        string version_cuestionario "riasec-v1"
+        smallint respuestas "arreglo: 42 valores de 1 a 5"
+        jsonb puntajes "R, I, A, S, E, C de 0 a 100"
+        char codigo "3 letras (CHECK)"
+        timestamptz completado_at
     }
     documentos_legales {
         uuid id PK
