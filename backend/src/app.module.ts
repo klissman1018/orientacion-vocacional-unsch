@@ -6,6 +6,7 @@ import { ThrottlerStorageRedisService } from '@nest-lab/throttler-storage-redis'
 import { AdministracionModule } from './modules/administracion';
 import { AuthModule } from './modules/auth';
 import { CatalogoModule } from './modules/catalogo';
+import { TestVocacionalModule } from './modules/test-vocacional';
 import { AutenticacionModule } from './shared/auth/autenticacion.module';
 import { EstadoCuentaGuard } from './shared/auth/estado-cuenta.guard';
 import { JwtAuthGuard } from './shared/auth/jwt-auth.guard';
@@ -49,6 +50,7 @@ import { TenantInterceptor } from './shared/tenant/tenant.interceptor';
     AuthModule,
     CatalogoModule,
     AdministracionModule,
+    TestVocacionalModule,
   ],
   providers: [
     // Guards globales, en este orden: Throttler → JwtAuth → EstadoCuenta → Roles (research R-07).

@@ -14,6 +14,7 @@ function crear(cuentas: { id: string; universidadId: string }[]) {
     perfil: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     consentimiento: { updateMany: jest.fn().mockResolvedValue({ count: 2 }) },
     refreshToken: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    resultadoTest: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     auditoria: { updateMany: jest.fn().mockResolvedValue({ count: 3 }) },
   };
   const deps = {
@@ -57,6 +58,7 @@ describe('AnonimizarCuentaService', () => {
       data: { ip: null, emailTutor: null },
     });
     expect(tx.refreshToken.deleteMany).toHaveBeenCalledWith({ where: { usuarioId: 'a' } });
+    expect(tx.resultadoTest.deleteMany).toHaveBeenCalledWith({ where: { usuarioId: 'a' } });
     expect(tx.auditoria.updateMany).toHaveBeenCalledWith({
       where: { usuarioId: 'a' },
       data: { ip: null },

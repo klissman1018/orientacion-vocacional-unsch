@@ -38,6 +38,11 @@ export class UsuarioSesionDto {
   @ApiProperty() debeCambiarPassword!: boolean;
   @ApiProperty({ type: [DocumentoPendienteDto] }) documentosPendientes!: DocumentoPendienteDto[];
   @ApiProperty({
+    description:
+      'De 14 a 17 años con la política de privacidad pendiente: al aceptar debe enviar declaracionTutor',
+  })
+  requiereTutor!: boolean;
+  @ApiProperty({
     type: AvancePerfilDto,
     nullable: true,
     description: 'null para orientador y administrador',

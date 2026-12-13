@@ -22,23 +22,23 @@ description: "Lista de tareas de F05b · Test vocacional RIASEC (MVP, SDD ligero
 
 ### Pruebas primero
 
-- [ ] T006 [P] [US2] Unitarias de `domain/calculo-riasec.ts`: normalización, código, empates, perfil poco diferenciado, correlación, top 5, perfil plano y validación de 42 respuestas en 1–5
-- [ ] T007 [P] [US1] Unitarias del cuestionario `riasec-v1`: 42 ítems, 7 por dimensión, intercalados, ids únicos y textos sin repetir
-- [ ] T008 [P] [US4] Unitarias de la regla de reconsentimiento: el tutor se exige solo de 14 a 17 años y solo si la privacidad está pendiente
-- [ ] T009 [US1–US4] Integración (`backend/test/test-vocacional.e2e-spec.ts`): 401/403 por rol, GET cuestionario sin dimensiones, POST válido → 201, POST inválido → 422, versión desactualizada → 422, GET resultado 404 → 200, reemplazo al repetir, aislamiento entre usuarios, `no-store`, auditoría sin puntajes
-- [ ] T010 [US4] Integración: la anonimización borra `resultados_test`; aceptar la privacidad v2 siendo de 14 a 17 años sin declaración → 422 `tutor_requerido` y con declaración → consentimiento `tutor` v2
+- [x] T006 [P] [US2] Unitarias de `domain/calculo-riasec.ts`: normalización, código, empates, perfil poco diferenciado, correlación, top 5, perfil plano y validación de 42 respuestas en 1–5
+- [x] T007 [P] [US1] Unitarias del cuestionario `riasec-v1`: 42 ítems, 7 por dimensión, intercalados, ids únicos y textos sin repetir
+- [x] T008 [P] [US4] Unitarias de la regla de reconsentimiento: el tutor se exige solo de 14 a 17 años y solo si la privacidad está pendiente
+- [x] T009 [US1–US4] Integración (`backend/test/test-vocacional.e2e-spec.ts`): 401/403 por rol, GET cuestionario sin dimensiones, POST válido → 201, POST inválido → 422, versión desactualizada → 422, GET resultado 404 → 200, reemplazo al repetir, aislamiento entre usuarios, `no-store`, auditoría sin puntajes
+- [x] T010 [US4] Integración: la anonimización borra `resultados_test`; aceptar la privacidad v2 siendo de 14 a 17 años sin declaración → 422 `tutor_requerido` y con declaración → consentimiento `tutor` v2
 
 ### Implementación
 
-- [ ] T011 [US1] Prisma: `DimensionRiasec`, `CarreraDimension`, `ResultadoTest` y `AccionAuditoria.test_completado`; migración `f05b_test_riasec` solo de expansión
-- [ ] T012 [US2] Semilla: `seed-data/carreras-riasec.ts` con el mapeo aprobado y upsert idempotente en `carrera_dimensiones`; comprobar que cada carrera tiene sus 6 pesos
-- [ ] T013 [US1] `domain/cuestionario-riasec-v1.ts`: la constante versionada con los ítems aprobados
-- [ ] T014 [US2] `domain/calculo-riasec.ts`: funciones puras
-- [ ] T015 [US1] `TestVocacionalModule` (api, application, infrastructure): controlador con roles postulante y estudiante, DTO validados, servicio que calcula, hace upsert y audita en una transacción, y repositorio
-- [ ] T016 [US4] Anonimización: borrar `resultados_test` en la transacción de `anonimizar-cuenta.service.ts`
-- [ ] T017 [US4] Política de privacidad v2 (`backend/prisma/legal/privacidad-v2.md`) en lenguaje para 14 años, y semilla de la versión 2
-- [ ] T018 [US4] Reconsentimiento: `declaracionTutor` en `AceptarConsentimientosDto`; regla de dominio en `consentimientos.ts`; el servicio exige la declaración y registra el consentimiento `tutor` de la v2; `requiereTutor` en la sesión o en los documentos pendientes
-- [ ] T019 [US1] Registrar el módulo en `app.module.ts` y comprobar `/api/v1/test-vocacional/*` con `no-store`
+- [x] T011 [US1] Prisma: `DimensionRiasec`, `CarreraDimension`, `ResultadoTest` y `AccionAuditoria.test_completado`; migración `f05b_test_riasec` solo de expansión
+- [x] T012 [US2] Semilla: `seed-data/carreras-riasec.ts` con el mapeo aprobado y upsert idempotente en `carrera_dimensiones`; comprobar que cada carrera tiene sus 6 pesos
+- [x] T013 [US1] `domain/cuestionario-riasec-v1.ts`: la constante versionada con los ítems aprobados
+- [x] T014 [US2] `domain/calculo-riasec.ts`: funciones puras
+- [x] T015 [US1] `TestVocacionalModule` (api, application, infrastructure): controlador con roles postulante y estudiante, DTO validados, servicio que calcula, hace upsert y audita en una transacción, y repositorio
+- [x] T016 [US4] Anonimización: borrar `resultados_test` en la transacción de `anonimizar-cuenta.service.ts`
+- [x] T017 [US4] Política de privacidad v2 (`backend/prisma/legal/privacidad-v2.md`) en lenguaje para 14 años, y semilla de la versión 2
+- [x] T018 [US4] Reconsentimiento: `declaracionTutor` en `AceptarConsentimientosDto`; regla de dominio en `consentimientos.ts`; el servicio exige la declaración y registra el consentimiento `tutor` de la v2; `requiereTutor` en la sesión o en los documentos pendientes
+- [x] T019 [US1] Registrar el módulo en `app.module.ts` y comprobar `/api/v1/test-vocacional/*` con `no-store`
 
 ## Etapa 3 · Frontend
 

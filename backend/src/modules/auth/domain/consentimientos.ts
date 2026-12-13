@@ -1,4 +1,4 @@
-import type { EvaluacionEdad } from './politica-edad';
+import { type EvaluacionEdad, evaluarEdad } from './politica-edad';
 
 export type TipoDocumento = 'terminos' | 'privacidad';
 export type TipoConsentimientoDominio = TipoDocumento | 'tutor';
@@ -60,4 +60,20 @@ export function consentimientosDeRegistro(
     base.push({ tipo: 'tutor', version: versiones.privacidad, emailTutor: emailTutor ?? null });
   }
   return base;
+}
+
+/**
+ * FR-012 de F05b: al aceptar una versión nueva de la política de privacidad, quien tiene de 14 a
+ * 17 años (con el año de nacimiento al momento de aceptar) vuelve a declarar que su tutor lo
+ * autoriza, igual que en el registro. Sin año de nacimiento (personal creado por el
+ * administrador) no se exige: el registro de postulantes y estudiantes siempre lo pide.
+ */
+export function requiereDeclaracionTutor(
+  pendientes: readonly VersionDocumento[],
+  anioNacimiento: number | null | undefined,
+  anioActual: number,
+): boolean {
+  if (!pendientes.some(({ tipo }) => tipo === 'privacidad')) return false;
+  if (anioNacimiento === null || anioNacimiento === undefined) return false;
+  return evaluarEdad(anioNacimiento, anioActual) === 'requiere_tutor';
 }

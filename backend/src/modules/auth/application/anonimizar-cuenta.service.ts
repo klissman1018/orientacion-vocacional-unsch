@@ -83,6 +83,8 @@ export class AnonimizarCuentaService {
     await tx.perfil.updateMany({ where: { usuarioId: id }, data: plan.perfil });
     await tx.consentimiento.updateMany({ where: { usuarioId: id }, data: plan.consentimiento });
     await tx.refreshToken.deleteMany({ where: { usuarioId: id } });
+    // F05b (FR-013): el resultado del test vocacional se borra por completo.
+    await tx.resultadoTest.deleteMany({ where: { usuarioId: id } });
     await tx.auditoria.updateMany({ where: { usuarioId: id }, data: plan.auditoria });
     // Fuera de una petición no hay IP: la fila nueva también queda sin ella.
     await this.auditoria.registrar('cuenta_anonimizada', { usuarioId: id, universidadId }, tx);

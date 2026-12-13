@@ -3,6 +3,8 @@
  *   npm run db:seed -w backend
  *
  * - Universidad UNSCH (slug `unsch`) y sus carreras (lista provisional, ver seed-data/).
+ * - Perfil RIASEC aproximado de cada carrera (`carrera_dimensiones`, F05b): los pesos se
+ *   reescriben en cada ejecución, para poder corregir el mapeo y volver a sembrar.
  * - Términos y política de privacidad v1 (borradores, ver legal/).
  * - Administrador inicial desde ADMIN_INICIAL_EMAIL y ADMIN_INICIAL_PASSWORD, con
  *   `debe_cambiar_password = true` y un perfil vacío.
@@ -12,11 +14,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { PrismaClient, type TipoDocumentoLegal } from '@prisma/client';
+import { type DimensionRiasec, PrismaClient, type TipoDocumentoLegal } from '@prisma/client';
 import bcrypt from 'bcrypt';
 import { esCorreoValido, normalizarCorreo } from '../src/modules/auth/domain/correo';
 import { validarContrasena } from '../src/modules/auth/domain/politica-contrasena';
 import { tituloDeMarkdown } from '../src/modules/auth/application/documentos-legales.cache';
+import { CARRERAS_RIASEC } from './seed-data/carreras-riasec';
 import { CARRERAS_UNSCH, CARRERAS_VERIFICADAS } from './seed-data/carreras-unsch';
 
 export const UNIVERSIDAD_UNSCH = {
@@ -41,6 +44,7 @@ interface EntornoSeed {
 export interface ResumenSeed {
   universidadId: string;
   carreras: number;
+  perfilesRiasec: number;
   documentosCreados: number;
   administrador: 'creado' | 'existente';
 }
@@ -114,6 +118,8 @@ export async function sembrar(
     log(`Carreras que ya no están en la lista, desactivadas: ${retiradas.count}.`);
   }
 
+  const perfilesRiasec = await sembrarPerfilesRiasec(prisma, universidad.id);
+
   let documentosCreados = 0;
   for (const { tipo, archivo } of DOCUMENTOS_V1) {
     const contenido = readFileSync(path.join(DIR_LEGAL, archivo), 'utf8');
@@ -162,14 +168,45 @@ export async function sembrar(
   const resumen: ResumenSeed = {
     universidadId: universidad.id,
     carreras: CARRERAS_UNSCH.length,
+    perfilesRiasec,
     documentosCreados,
     administrador: existenteAdmin ? 'existente' : 'creado',
   };
   log(
-    `Seed listo: ${universidad.siglas}, ${resumen.carreras} carreras, ` +
+    `Seed listo: ${universidad.siglas}, ${resumen.carreras} carreras (${perfilesRiasec} con perfil RIASEC), ` +
       `${documentosCreados} documento(s) legal(es) nuevo(s), administrador ${resumen.administrador}.`,
   );
   return resumen;
+}
+
+/**
+ * Pesos RIASEC de cada carrera (F05b). Upsert de las 6 filas de cada carrera en una transacción:
+ * el mapeo es una aproximación revisable, así que sí se sobrescribe. Falla si un slug del mapeo
+ * no existe, para no dejar una carrera sin perfil por un error de tipeo.
+ */
+async function sembrarPerfilesRiasec(prisma: PrismaClient, universidadId: string): Promise<number> {
+  const carreras = await prisma.carrera.findMany({
+    where: { universidadId, slug: { in: CARRERAS_RIASEC.map((c) => c.slug) } },
+    select: { id: true, slug: true },
+  });
+  const idPorSlug = new Map(carreras.map((c) => [c.slug, c.id]));
+  const faltantes = CARRERAS_RIASEC.filter((c) => !idPorSlug.has(c.slug)).map((c) => c.slug);
+  if (faltantes.length > 0) {
+    throw new ErrorSeed(`El mapeo RIASEC nombra carreras que no existen: ${faltantes.join(', ')}.`);
+  }
+  await prisma.$transaction(
+    CARRERAS_RIASEC.flatMap(({ slug, pesos }) =>
+      Object.entries(pesos).map(([dimension, peso]) => {
+        const clave = { carreraId: idPorSlug.get(slug)!, dimension: dimension as DimensionRiasec };
+        return prisma.carreraDimension.upsert({
+          where: { carreraId_dimension: clave },
+          create: { ...clave, peso },
+          update: { peso },
+        });
+      }),
+    ),
+  );
+  return CARRERAS_RIASEC.length;
 }
 
 /**

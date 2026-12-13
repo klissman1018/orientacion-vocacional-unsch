@@ -1,4 +1,8 @@
-import { consentimientosDeRegistro, documentosPendientes } from './consentimientos';
+import {
+  consentimientosDeRegistro,
+  documentosPendientes,
+  requiereDeclaracionTutor,
+} from './consentimientos';
 
 const VIGENTES = [
   { tipo: 'terminos', version: 2 },
@@ -63,5 +67,32 @@ describe('consentimientosDeRegistro', () => {
 
   it.each(['menor_de_14', 'invalido'] as const)('%s no puede registrarse', (evaluacion) => {
     expect(() => consentimientosDeRegistro(evaluacion, VERSIONES)).toThrow();
+  });
+});
+
+describe('requiereDeclaracionTutor (FR-012 de F05b)', () => {
+  const privacidad = [{ tipo: 'privacidad' as const, version: 2 }];
+  const terminos = [{ tipo: 'terminos' as const, version: 2 }];
+
+  it.each([
+    ['14 años', 2012, true],
+    ['17 años', 2009, true],
+    ['18 años', 2008, false],
+    ['adulto', 1990, false],
+  ])('con la privacidad pendiente, %s → %s', (_caso, anio, esperado) => {
+    expect(requiereDeclaracionTutor(privacidad, anio, 2026)).toBe(esperado);
+  });
+
+  it('quien era menor al registrarse y ya cumplió 18 no la necesita', () => {
+    expect(requiereDeclaracionTutor(privacidad, 2008, 2026)).toBe(false);
+  });
+
+  it('no la exige si solo cambian los términos', () => {
+    expect(requiereDeclaracionTutor(terminos, 2010, 2026)).toBe(false);
+  });
+
+  it('no la exige sin año de nacimiento (personal creado por el administrador)', () => {
+    expect(requiereDeclaracionTutor(privacidad, null, 2026)).toBe(false);
+    expect(requiereDeclaracionTutor(privacidad, undefined, 2026)).toBe(false);
   });
 });

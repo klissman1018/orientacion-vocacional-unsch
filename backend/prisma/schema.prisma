@@ -46,6 +46,16 @@ enum TipoDocumentoLegal {
   privacidad
 }
 
+/// Dimensiones de la teoría de Holland (F05b).
+enum DimensionRiasec {
+  R
+  I
+  A
+  S
+  E
+  C
+}
+
 enum TipoConsentimiento {
   terminos
   privacidad
@@ -80,6 +90,7 @@ enum AccionAuditoria {
   eliminacion_solicitada
   eliminacion_cancelada
   cuenta_anonimizada
+  test_completado
 }
 
 // ---------------------------------------------------------------------------
@@ -100,6 +111,7 @@ model Universidad {
   documentosLegales  DocumentoLegal[]
   consentimientos    Consentimiento[]
   registrosAuditoria Auditoria[]
+  resultadosTest     ResultadoTest[]
 
   @@map("universidades")
 }
@@ -114,13 +126,49 @@ model Carrera {
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  universidad Universidad @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+  universidad Universidad        @relation(fields: [universidadId], references: [id], onDelete: Restrict)
   perfiles    Perfil[]
+  dimensiones CarreraDimension[]
 
   @@unique([universidadId, slug])
   @@index([universidadId])
   @@index([universidadId, activa])
   @@map("carreras")
+}
+
+/// Perfil RIASEC aproximado de cada carrera (F05b, semilla `carreras-riasec.ts`). Peso de 0 a 1.
+model CarreraDimension {
+  carreraId String          @map("carrera_id") @db.Uuid
+  dimension DimensionRiasec
+  peso      Decimal         @db.Decimal(3, 2)
+
+  carrera Carrera @relation(fields: [carreraId], references: [id], onDelete: Cascade)
+
+  @@id([carreraId, dimension])
+  @@map("carrera_dimensiones")
+}
+
+// ---------------------------------------------------------------------------
+// Módulo test-vocacional (F05b)
+// ---------------------------------------------------------------------------
+
+/// Último resultado del test RIASEC de cada usuario: repetir el test lo reemplaza (sin historial).
+model ResultadoTest {
+  usuarioId           String   @id @map("usuario_id") @db.Uuid
+  universidadId       String   @map("universidad_id") @db.Uuid
+  versionCuestionario String   @map("version_cuestionario")
+  /// Las respuestas (1 a 5) en el orden de los ítems del cuestionario.
+  respuestas          Int[]    @db.SmallInt
+  /// { R, I, A, S, E, C } de 0 a 100.
+  puntajes            Json
+  codigo              String   @db.Char(3)
+  completadoAt        DateTime @map("completado_at") @db.Timestamptz(6)
+
+  usuario     Usuario     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  universidad Universidad @relation(fields: [universidadId], references: [id], onDelete: Restrict)
+
+  @@index([universidadId])
+  @@map("resultados_test")
 }
 
 // ---------------------------------------------------------------------------
@@ -149,6 +197,7 @@ model Usuario {
 
   universidad     Universidad      @relation(fields: [universidadId], references: [id], onDelete: Restrict)
   perfil          Perfil?
+  resultadoTest   ResultadoTest?
   consentimientos Consentimiento[]
   refreshTokens   RefreshToken[]
   auditoria       Auditoria[]

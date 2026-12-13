@@ -5,7 +5,12 @@ import type { ScopeToken } from '../../../shared/auth/tipos';
 import { CodigoError } from '../../../shared/errores/codigos';
 import { ProblemaException } from '../../../shared/errores/problema.exception';
 import { calcularAvance, type PreferenciasParaAvance } from '../domain/avance-perfil';
-import { type DocumentoPendiente, documentosPendientes } from '../domain/consentimientos';
+import {
+  type DocumentoPendiente,
+  documentosPendientes,
+  requiereDeclaracionTutor,
+} from '../domain/consentimientos';
+import { anioActualLima } from '../domain/politica-edad';
 import { ConsentimientosRepository } from '../infrastructure/consentimientos.repository';
 import { RefreshTokensRepository } from '../infrastructure/refresh-tokens.repository';
 import { type UsuarioConPerfil, UsuariosRepository } from '../infrastructure/usuarios.repository';
@@ -21,6 +26,8 @@ export interface UsuarioSesion {
   nombres: string | null;
   debeCambiarPassword: boolean;
   documentosPendientes: DocumentoPendiente[];
+  /** Al aceptar los pendientes debe declarar la autorización de su tutor (FR-012 de F05b). */
+  requiereTutor: boolean;
   perfil: { porcentaje: number; faltantes: string[] } | null;
   eliminacion: { fechaAnonimizacion: string } | null;
 }
@@ -145,6 +152,11 @@ export class SesionService {
       nombres: perfil?.nombres ?? null,
       debeCambiarPassword: usuario.debeCambiarPassword,
       documentosPendientes: extra.documentosPendientes,
+      requiereTutor: requiereDeclaracionTutor(
+        extra.documentosPendientes,
+        perfil?.anioNacimiento,
+        anioActualLima(),
+      ),
       perfil: avance,
       eliminacion: pendienteEliminacion
         ? { fechaAnonimizacion: usuario.anonimizarDesde!.toISOString() }
