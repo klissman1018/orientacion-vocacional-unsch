@@ -353,6 +353,29 @@ Todos aceptan `--ayuda`, que muestra su uso y no toca nada.
 - Ejecutar consultas que impriman datos personales en los logs (los de Railway se guardan 7 días).
 - Usar los scripts de pruebas (`anonimizar-ahora`, `limpiar-usuarios-prueba`) en producción.
 
+### 3.1 F05b: pasos manuales del test RIASEC (2026-12-12)
+
+El pipeline solo aplica migraciones. Tras desplegar el PR #32 se ejecutaron a mano, primero en staging y luego en producción, en una ventana **sin** `RAILWAY_TOKEN`:
+
+```powershell
+Remove-Item Env:RAILWAY_TOKEN -ErrorAction SilentlyContinue
+curl.exe -s https://api-staging.impulsov.com/health      # solo staging: despierta PostgreSQL
+
+# 1. Pesos RIASEC de las carreras: solo escribe carrera_dimensiones (idempotente)
+railway ssh --project 68d68ebc-daa2-4ea1-90bd-fba163e89127 --service api --environment <staging|production> -- node dist/scripts/seed.js --solo-riasec
+#    Salida: "Perfiles RIASEC cargados: 31 carreras (186 pesos)."
+
+# 2. Política de privacidad v2 (se niega si el contenido es igual a la última versión)
+railway ssh --project 68d68ebc-daa2-4ea1-90bd-fba163e89127 --service api --environment <staging|production> -- node dist/scripts/publicar-documento-legal.js --tipo=privacidad --archivo=prisma/legal/privacidad-v2.md
+```
+
+3. **Purgar en Cloudflare** `/api/v1/documentos-legales/vigentes` (o esperar los 10 min de su caché): mientras tanto, la pantalla de aceptación ve la versión anterior.
+4. **Verificar**: una cuenta adulta acepta la v2 sin casilla del tutor; una de 14 a 17 años debe marcarla; el test en `/test` muestra el resultado con 5 carreras.
+
+**Resultado (2026-12-12):** hecho en los dos entornos, con la caché purgada. Staging: resultado SIE con 5 carreras. Producción (`impulsov.com/test`): resultado RSI, con aviso de empate y 5 carreras.
+
+**Orden obligatorio:** publicar la v2 solo cuando el código de F05b ya esté en el entorno; con el código anterior, los menores la aceptarían sin la declaración del tutor (FR-012).
+
 ---
 
 ## 4. Despliegue continuo

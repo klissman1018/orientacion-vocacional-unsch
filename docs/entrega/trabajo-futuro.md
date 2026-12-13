@@ -1,6 +1,6 @@
 # Trabajo futuro: lo que no entra en esta entrega
 
-Fecha de corte: 2026-12-12. Esta entrega incluye F01 (autenticación, roles, perfiles y consentimiento) y la mayor parte de la infraestructura de F02 (entornos, borde, CI/CD y prueba de carga). Lo siguiente queda planificado, pero sin implementar.
+Fecha de corte: 2026-12-12. Esta entrega incluye F01 (autenticación, roles, perfiles y consentimiento), la mayor parte de la infraestructura de F02 (entornos, borde, CI/CD y prueba de carga) y el **test vocacional RIASEC (F05b)**, que se adelantó a la exploración guiada (ADR-010). Lo siguiente queda planificado, pero sin implementar.
 
 ## Funcionalidades del producto
 
@@ -8,12 +8,21 @@ La numeración sigue la priorización de [docs/01-analisis-requerimientos.md](..
 
 | Funcionalidad | Requerimientos | Prioridad | Estado |
 |---|---|---|---|
-| **F04 · Exploración guiada** (pasiones → carreras → actividades → conclusión) | RF-24 a RF-28 | M (MVP) | Sin especificación. Su modelo de datos (`exploraciones`, `carrera_pasiones`…) está diseñado en [docs/03](../03-modelo-datos.md) |
-| **F05 · Motor de recomendaciones explicables** | RF-06, RF-07 | M (MVP) | Sin especificación. Su caché en Redis está prevista en [docs/02 §7](../02-arquitectura-alto-nivel.md) |
+| **F04 · Exploración guiada** (pasiones → carreras → actividades → conclusión) | RF-24 a RF-28 | M (MVP) | **Siguiente fase** tras el test RIASEC (ADR-010). Sin especificación. Su modelo de datos (`exploraciones`, `carrera_pasiones`…) está diseñado en [docs/03](../03-modelo-datos.md) |
+| **F05 · Motor de recomendaciones explicables** | RF-06, RF-07 | M (MVP) | Sin especificación. El resultado RIASEC ya está disponible como su primer factor (similitud con el perfil de cada carrera, `s_int` en [docs/04](../04-arquitectura-bajo-nivel.md)). Su caché en Redis está prevista en [docs/02 §7](../02-arquitectura-alto-nivel.md) |
 | **F13 · Contenido destacado** (versión PC: panel de la universidad y carrusel de universidades públicas) | RF-30, RF-31 | S | Sin especificación |
 | **Catálogo completo**: administración del catálogo base (universidad, carreras, áreas, pasiones, actividades, ponderaciones) y catálogo, ficha y comparación de carreras | RF-22, RF-29 (administración) · RF-08 a RF-10 (catálogo) | M (MVP) | Solo existe `GET /api/v1/carreras/opciones`, que alimenta los selectores del registro y del perfil. Lo sirven la caché del borde y Redis, con las 31 carreras de la UNSCH cargadas por la semilla. Faltan la administración, la ficha, la comparación y las áreas, pasiones y actividades. En la priorización de docs/01 son F02 y F03; la carpeta `specs/002-` del repositorio se usó para la infraestructura |
 
-El resto de la priorización (F05b, F06–F12) es para las versiones 1.1, 1.2 y posteriores.
+El resto de la priorización (F06–F12) es para las versiones 1.1, 1.2 y posteriores.
+
+### Mejoras del test RIASEC (F05b)
+
+El MVP se entregó con recortes deliberados ([specs/003](../../specs/003-test-riasec/spec.md), *Assumptions*):
+- **Validación psicométrica** de los 42 ítems y del mapeo de las 31 carreras por un orientador o la Escuela de Psicología: hoy son una aproximación propia basada en la teoría de Holland, y por eso el resultado se presenta como orientativo.
+- **Historial de resultados** (RF-05 completo): hoy se guarda solo el último.
+- Guardar el avance en el servidor para retomar el test en otro dispositivo (hoy vive en `sessionStorage`).
+- Acceso del orientador a los resultados, con consentimiento, y reportes agregados.
+- Revisar el umbral provisional de "perfil poco diferenciado" (15 puntos) con datos reales.
 
 ## Infraestructura (F02)
 
@@ -49,7 +58,7 @@ Una imagen menor acorta los pasos `construir` y `desplegar` de cada despliegue y
 
 ### Otros pendientes de F02 (fase 11, pulido)
 
-- **T104:** terminar de actualizar docs/02. Las §5 y §8 ya describen Workers y la zona `impulsov.com`; faltan la §9 (pipeline real), los ADR-010 y ADR-011 y el enlace desde el quickstart de F01 (research R-21).
+- **T104:** terminar de actualizar docs/02. Las §5 y §8 ya describen Workers y la zona `impulsov.com`; faltan la §9 (pipeline real), los ADR de infraestructura que research R-21 numeraba como ADR-010 y ADR-011 (el número ADR-010 lo tomó el test RIASEC: pasarán a ser ADR-011 y ADR-012) y el enlace desde el quickstart de F01.
 - **T106:** documento de costos, con el costo medido tras 7 días (T110, SC-010).
 - **T107:** revisión de los workflows (permisos mínimos y acciones fijadas).
 - **T108:** pasada completa de pruebas.

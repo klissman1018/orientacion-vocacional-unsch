@@ -19,6 +19,11 @@ Sistema Inteligente de Orientación Vocacional y Académico de la **Universidad 
   - borde de Cloudflare (DNS, CDN, WAF, límite de peticiones y caché);
   - despliegue continuo desde `main` con prueba de humo y reversión automática;
   - prueba de carga de 500 usuarios.
+- **F05b · Test vocacional RIASEC** ([specs/003](specs/003-test-riasec/)), adelantado antes de la exploración guiada ([ADR-010](docs/02-arquitectura-alto-nivel.md)):
+  - 42 actividades originales en español con escala de 5 puntos, en 7 páginas de 6;
+  - resultado con código de 3 letras (teoría de Holland), perfil de 6 dimensiones y hasta 5 carreras de la UNSCH sugeridas;
+  - resultado orientativo, no diagnóstico; solo lo ve su dueño, se guarda solo el último y se borra al eliminar la cuenta;
+  - política de privacidad v2: de 14 a 17 años se vuelve a pedir la autorización del tutor.
 
 ## Arquitectura
 
@@ -84,6 +89,7 @@ flowchart LR
 | ------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | F01 · Autenticación, roles y consentimiento | [specs/001-auth-roles-consent/](specs/001-auth-roles-consent/) | 166 de 167 (falta T166: sesión de usabilidad con personas reales)                                                                  |
 | F02 · Infraestructura y despliegue          | [specs/002-infra-despliegue/](specs/002-infra-despliegue/)     | 78 de 111 (faltan las fases 8, respaldos, y 9, monitoreo, y el pulido final; ver [trabajo futuro](docs/entrega/trabajo-futuro.md)) |
+| F05b · Test vocacional RIASEC               | [specs/003-test-riasec/](specs/003-test-riasec/)               | 33 de 33 (SDD ligero: spec, tasks y anexo de ítems y mapeo)                                                                        |
 
 El análisis previo está en [docs/](docs/): requerimientos (31 RF y 16 RNF), arquitectura de alto y bajo nivel y modelo de datos.
 
@@ -99,7 +105,7 @@ cp .env.example .env          # completar JWT_SECRET, ADMIN_INICIAL_EMAIL y ADMI
 docker compose up -d          # PostgreSQL :5432 y Redis :6379
 npm ci
 npm run db:migrate -w backend
-npm run db:seed -w backend    # UNSCH, 31 carreras, administrador inicial y documentos legales
+npm run db:seed -w backend    # UNSCH, 31 carreras con perfil RIASEC, administrador inicial y documentos legales
 npm run dev                   # API :3000, worker y frontend :5173
 ```
 
@@ -111,10 +117,10 @@ Recuento al 2026-12-12 en la rama `main`, todas en verde:
 
 | Tipo                       | Herramienta                                                   | Pruebas                               | Cómo se ejecuta                                                                |
 | -------------------------- | ------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
-| Unitarias del backend      | Jest (cobertura ≥ 70 % exigida en `domain/` y `application/`) | **398** (42 suites)                   | `npm run test:unit -w backend`                                                 |
-| Unitarias del frontend     | Vitest                                                        | **280** (19 archivos)                 | `npm run test:unit -w frontend`                                                |
-| Integración                | Supertest contra PostgreSQL y Redis reales                    | **152** (16 suites)                   | `docker compose -f docker-compose.test.yml up -d` y `npm run test:integration` |
-| E2E                        | Playwright en un Pixel 7 emulado, con axe en cada pantalla    | **16** (7 archivos)                   | `npm run test:e2e -w frontend` (requiere `npx playwright install chromium`)    |
+| Unitarias del backend      | Jest (cobertura ≥ 70 % exigida en `domain/` y `application/`) | **485** (46 suites)                   | `npm run test:unit -w backend`                                                 |
+| Unitarias del frontend     | Vitest                                                        | **299** (22 archivos)                 | `npm run test:unit -w frontend`                                                |
+| Integración                | Supertest contra PostgreSQL y Redis reales                    | **170** (17 suites)                   | `docker compose -f docker-compose.test.yml up -d` y `npm run test:integration` |
+| E2E                        | Playwright en un Pixel 7 emulado, con axe en cada pantalla    | **17** (8 archivos)                   | `npm run test:e2e -w frontend` (requiere `npx playwright install chromium`)    |
 | Scripts de infraestructura | `node --test`                                                 | **123**                               | `npm run test:infra`                                                           |
 | Carga                      | k6                                                            | 500 usuarios virtuales contra staging | `.github/workflows/carga.yml`                                                  |
 

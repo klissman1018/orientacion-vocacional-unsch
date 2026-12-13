@@ -54,13 +54,14 @@ description: "Lista de tareas de F05b · Test vocacional RIASEC (MVP, SDD ligero
 ## Etapa 4 · E2E, PR y despliegue
 
 - [x] T028 E2E Playwright + axe (`frontend/e2e/test-vocacional.spec.ts`): registro → test (42 respuestas) → resultado → perfil → repetir
-- [ ] T029 E2E: un menor acepta la privacidad v2 con la declaración del tutor (si el tiempo lo permite; si no, queda cubierto por la integración T010)
-- [ ] T030 Correr local los 6 checks (gitleaks, lint, unitarias, integración, build y E2E)
-- [ ] T031 PR hacia `main` con el resumen y la evidencia; esperar los 6 checks en verde
-- [ ] T032 Fusión → despliegue: staging con humo → producción con comprobación; verificar en impulsov.com con una cuenta de prueba
-- [ ] T033 Actualizar `docs/entrega/criterios.md` y `trabajo-futuro.md` (el test pasa a estar hecho)
+- [x] T029 ~~E2E: un menor acepta la privacidad v2 con la declaración del tutor~~ → **sustituida**: lo cubren la integración T010 (`test-vocacional.e2e-spec.ts`, 422 sin declaración y consentimiento `tutor` v2 con ella) y Vitest de `AceptarDocumentos`; además se verificó a mano en staging
+- [x] T030 Correr local los 6 checks (gitleaks, lint, unitarias, integración, build y E2E)
+- [x] T031 PR hacia `main` con el resumen y la evidencia; esperar los 6 checks en verde (PR #32)
+- [x] T032 Fusión → despliegue: staging con humo → producción con comprobación; verificar en impulsov.com con una cuenta de prueba (2026-12-12: staging SIE con 5 carreras; producción RSI con aviso de empate y 5 carreras)
+- [x] T033 Actualizar `docs/entrega/criterios.md` y `trabajo-futuro.md` (el test pasa a estar hecho)
 
 ## Dependencias
 
 - E1 → E2 → E3 → E4. T005 (tu revisión) solo bloquea cargar los ítems y el mapeo definitivos: el desarrollo avanza con la versión propuesta y se ajusta después.
 - T011 antes que T012 y T015 · T013 y T014 antes que T015 · T018 antes que T026.
+- Pasos manuales tras el despliegue (2026-12-12, staging y producción): `seed.js --solo-riasec` y publicación de la privacidad v2, con la caché del borde purgada. Registro en [docs/operacion/runbook.md §3.1](../../docs/operacion/runbook.md#31-f05b-pasos-manuales-del-test-riasec-2026-12-12).
