@@ -16,7 +16,7 @@ description: "Lista de tareas de F05b · Test vocacional RIASEC (MVP, SDD ligero
 - [x] T002 [E1] Redactar los 42 ítems originales y la escala en `revision-items-y-mapeo.md`
 - [x] T003 [E1] Redactar el mapeo RIASEC de las 31 carreras con sus justificaciones
 - [x] T004 [P] [E1] Agregar la fila ADR-010 en `docs/02-arquitectura-alto-nivel.md` §11 y la nota de priorización en `docs/01-analisis-requerimientos.md`
-- [ ] T005 [E1] **Revisión del autor**: aprobar o corregir los ítems y el mapeo (bloquea T012 y T013 en producción, no el desarrollo)
+- [x] T005 [E1] **Revisión del autor**: aprobar o corregir los ítems y el mapeo (bloquea T012 y T013 en producción, no el desarrollo)
 
 ## Etapa 2 · Backend y cálculo
 

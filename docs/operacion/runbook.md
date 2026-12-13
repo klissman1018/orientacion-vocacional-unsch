@@ -325,6 +325,7 @@ La base de datos y Redis **no tienen acceso público** (TCP proxy desactivado). 
 | Script | Para qué | Entornos |
 |---|---|---|
 | `seed.js` | Universidad, carreras, documentos legales v1 y administrador inicial. Idempotente | los dos (primer despliegue) |
+| `seed.js --solo-riasec` | Solo los pesos RIASEC de las carreras (`carrera_dimensiones`, F05b). No toca usuarios, consentimientos, carreras ni documentos, y no pide las variables del administrador. Idempotente | los dos |
 | `publicar-documento-legal.js --tipo=… --archivo=…` | Publicar una versión nueva de los términos o la privacidad | los dos |
 | `anonimizar-ahora.js [--vencer]` | Ejecutar ya la anonimización diaria | solo staging (se niega con `NODE_ENV=production`) |
 | `limpiar-usuarios-prueba.js [--confirmar]` | Borrar cuentas `*@prueba.local` | solo staging (se niega con `NODE_ENV=production`) |

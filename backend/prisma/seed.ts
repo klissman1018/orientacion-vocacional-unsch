@@ -180,6 +180,27 @@ export async function sembrar(
 }
 
 /**
+ * `--solo-riasec` (F05b): carga solo los pesos RIASEC de las carreras ya existentes. No crea
+ * la universidad, no toca carreras, documentos, usuarios ni consentimientos, y no necesita las
+ * variables del administrador. Seguro de ejecutar en producción todas las veces que haga falta.
+ */
+export async function sembrarSoloRiasec(
+  prisma: PrismaClient,
+  log: (mensaje: string) => void = console.log,
+): Promise<number> {
+  const universidad = await prisma.universidad.findUnique({
+    where: { slug: UNIVERSIDAD_UNSCH.slug },
+    select: { id: true },
+  });
+  if (!universidad) {
+    throw new ErrorSeed('No existe la universidad UNSCH: ejecuta primero la semilla completa.');
+  }
+  const total = await sembrarPerfilesRiasec(prisma, universidad.id);
+  log(`Perfiles RIASEC cargados: ${total} carreras (${total * 6} pesos).`);
+  return total;
+}
+
+/**
  * Pesos RIASEC de cada carrera (F05b). Upsert de las 6 filas de cada carrera en una transacción:
  * el mapeo es una aproximación revisable, así que sí se sobrescribe. Falla si un slug del mapeo
  * no existe, para no dejar una carrera sin perfil por un error de tipeo.
@@ -220,6 +241,8 @@ const DIR_LEGAL =
 
 const AYUDA = `Siembra la universidad, sus carreras, los documentos legales v1 y el administrador inicial.
 Es idempotente: no cambia lo que ya existe.
+  --solo-riasec  Solo los pesos RIASEC de las carreras (carrera_dimensiones). No toca nada más
+                 y no necesita las variables del administrador.
   Desarrollo: npm run db:seed -w backend
   En la imagen: node dist/scripts/seed.js
 Variables: DATABASE_URL, ADMIN_INICIAL_EMAIL y ADMIN_INICIAL_PASSWORD.`;
@@ -234,7 +257,8 @@ async function main(): Promise<void> {
 
   const prisma = new PrismaClient();
   try {
-    await sembrar(prisma, process.env);
+    if (process.argv.includes('--solo-riasec')) await sembrarSoloRiasec(prisma);
+    else await sembrar(prisma, process.env);
   } catch (error) {
     console.error(`✖ ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
