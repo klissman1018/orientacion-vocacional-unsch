@@ -78,32 +78,3 @@
   color: var(--sobre-turquesa);
   font: 800 13px / 1.3 var(--fuente);
 }
-
-/* Lo que viene: neutro y "bloqueado", como un nodo de la ruta aún no disponible. */
-.pronto {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--espacio-12);
-  padding: var(--espacio-16) var(--espacio-18);
-  border: var(--borde-ancho) solid var(--borde);
-  border-radius: var(--radio-tarjeta);
-}
-
-.candado {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin-top: 2px;
-}
-
-.candado rect,
-.candado path {
-  fill: none;
-  stroke: var(--icono-inactivo);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-}
-
-.tituloPronto {
-  font: 900 16px / 1.3 var(--fuente);
-}

@@ -15,6 +15,7 @@ function renderizar(rol: Rol | null) {
           universidad: { id: 'un1', slug: 'unsch', nombre: 'UNSCH' },
           nombres: null,
           debeCambiarPassword: false,
+          requiereTutor: false,
           documentosPendientes: [],
           perfil: null,
           eliminacion: null,

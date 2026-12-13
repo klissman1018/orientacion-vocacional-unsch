@@ -14,6 +14,7 @@ const PENDIENTE: UsuarioSesionDto = {
   universidad: { id: 'un1', slug: 'unsch', nombre: 'UNSCH' },
   nombres: 'Ana',
   debeCambiarPassword: false,
+  requiereTutor: false,
   documentosPendientes: [],
   perfil: { porcentaje: 50, faltantes: [] },
   eliminacion: { fechaAnonimizacion: '2026-12-06T15:00:00.000Z' },

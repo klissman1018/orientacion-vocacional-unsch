@@ -92,6 +92,7 @@ describe('SesionService', () => {
       nombres: 'Ana',
       debeCambiarPassword: false,
       documentosPendientes: [],
+      requiereTutor: false,
       perfil: { porcentaje: 25, faltantes: ['apellidos', 'colegioProcedencia', 'preferencias'] },
       eliminacion: null,
     });
@@ -108,6 +109,20 @@ describe('SesionService', () => {
       { tipo: 'terminos', version: 2, versionAceptada: 1 },
     ]);
     expect(jwt.decode<{ pend: { docs: boolean } }>(sesion.accessToken).pend.docs).toBe(true);
+  });
+
+  it('de 14 a 17 años con la privacidad pendiente, requiereTutor (FR-012 de F05b)', async () => {
+    const anioMenor = new Date().getFullYear() - 15;
+    const base = usuario();
+    const { servicio, deps } = crear(
+      usuario({ perfil: { ...base.perfil, anioNacimiento: anioMenor } }),
+    );
+    expect((await servicio.construirUsuarioSesion('usr-1')).requiereTutor).toBe(false);
+    deps.documentos.versionesVigentes.mockResolvedValue([
+      { tipo: 'terminos', version: 1 },
+      { tipo: 'privacidad', version: 2 },
+    ]);
+    expect((await servicio.construirUsuarioSesion('usr-1')).requiereTutor).toBe(true);
   });
 
   it('orientador y administrador no tienen avance de perfil', async () => {

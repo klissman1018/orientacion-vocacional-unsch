@@ -5,8 +5,13 @@ import { PrismaService } from '../../../shared/prisma/prisma.service';
 import type { UsuarioActualDto } from '../../../shared/auth/tipos';
 import { obtenerContexto } from '../../../shared/tenant/contexto-peticion';
 import { ipValida } from '../../../shared/tenant/ip';
-import { documentosPendientes } from '../domain/consentimientos';
-import { ConsentimientosRepository } from '../infrastructure/consentimientos.repository';
+import { documentosPendientes, requiereDeclaracionTutor } from '../domain/consentimientos';
+import { anioActualLima } from '../domain/politica-edad';
+import {
+  ConsentimientosRepository,
+  type FilaConsentimiento,
+} from '../infrastructure/consentimientos.repository';
+import { UsuariosRepository } from '../infrastructure/usuarios.repository';
 import { AuditoriaService } from './auditoria.service';
 import { DocumentosLegalesService } from './documentos-legales.service';
 import { type Sesion, SesionService } from './sesion.service';
@@ -14,6 +19,8 @@ import { type Sesion, SesionService } from './sesion.service';
 export interface VersionesAceptadasDto {
   terminosVersion: number;
   privacidadVersion: number;
+  /** Obligatoria (true) de 14 a 17 años si cambia la política de privacidad (FR-012 de F05b). */
+  declaracionTutor?: boolean;
 }
 
 /** Aceptación de nuevas versiones de los documentos legales (FR-009). */
@@ -25,6 +32,7 @@ export class ConsentimientosService {
     private readonly consentimientos: ConsentimientosRepository,
     private readonly auditoria: AuditoriaService,
     private readonly sesiones: SesionService,
+    private readonly usuarios: UsuariosRepository,
   ) {}
 
   /**
@@ -53,26 +61,50 @@ export class ConsentimientosService {
     );
 
     if (pendientes.length > 0) {
+      // De 14 a 17 años, una política nueva vuelve a pedir la declaración del tutor (FR-012).
+      const cuenta = await this.usuarios.buscarPorId(usuario.sub);
+      const conTutor = requiereDeclaracionTutor(
+        pendientes,
+        cuenta?.perfil?.anioNacimiento,
+        anioActualLima(),
+      );
+      if (conTutor && versiones.declaracionTutor !== true) {
+        throw new ProblemaException(CodigoError.TutorRequerido);
+      }
+
       const ip = ipValida(obtenerContexto().ip);
+      const filas: FilaConsentimiento[] = pendientes.map(({ tipo, version }) => ({
+        universidadId: usuario.uid,
+        usuarioId: usuario.sub,
+        tipo,
+        documentoId: vigentes[tipo]!.id,
+        versionDocumento: String(version),
+        ip,
+        emailTutor: null,
+      }));
+      if (conTutor) {
+        // Como en el registro: sin documento propio, con la versión de la política aceptada.
+        filas.push({
+          universidadId: usuario.uid,
+          usuarioId: usuario.sub,
+          tipo: 'tutor',
+          documentoId: null,
+          versionDocumento: String(privacidad.version),
+          ip,
+          emailTutor: null,
+        });
+      }
       await this.prisma.$transaction(async (tx) => {
-        await this.consentimientos.insertarVarios(
-          pendientes.map(({ tipo, version }) => ({
-            universidadId: usuario.uid,
-            usuarioId: usuario.sub,
-            tipo,
-            documentoId: vigentes[tipo]!.id,
-            versionDocumento: String(version),
-            ip,
-            emailTutor: null,
-          })),
-          tx,
-        );
+        await this.consentimientos.insertarVarios(filas, tx);
         await this.auditoria.registrar(
           'consentimiento_aceptado',
           {
             usuarioId: usuario.sub,
             universidadId: usuario.uid,
-            cambios: { documentos: pendientes.map(({ tipo, version }) => ({ tipo, version })) },
+            cambios: {
+              documentos: pendientes.map(({ tipo, version }) => ({ tipo, version })),
+              ...(conTutor && { declaracionTutor: true }),
+            },
           },
           tx,
         );

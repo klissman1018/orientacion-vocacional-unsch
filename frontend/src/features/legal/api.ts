@@ -15,6 +15,8 @@ export type Vigentes = Partial<Record<TipoDocumentoLegal, DocumentoVigente>>;
 export interface VersionesAceptadas {
   terminosVersion: number;
   privacidadVersion: number;
+  /** Obligatoria (true) si `usuario.requiereTutor` (FR-012 de F05b). */
+  declaracionTutor?: boolean;
 }
 
 export function obtenerVigentes(universidad?: string): Promise<Vigentes> {

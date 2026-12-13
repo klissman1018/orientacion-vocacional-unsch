@@ -4,6 +4,7 @@ import { EnlaceBoton } from '../../shared/ui/boton/EnlaceBoton';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { useSesion } from '../auth/api';
 import { NOMBRE_CAMPO } from '../perfil/campos';
+import { TarjetaTest } from '../test-vocacional/TarjetaTest';
 import estilos from './inicio.module.css';
 
 /** `/inicio` del postulante y del estudiante (FR-010). */
@@ -73,20 +74,7 @@ export function InicioUsuario() {
         </section>
       )}
 
-      <section className={estilos.pronto} aria-labelledby="titulo-pronto">
-        <svg className={estilos.candado} viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="5" y="10.5" width="14" height="10" rx="3" />
-          <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
-        </svg>
-        <div>
-          <h2 id="titulo-pronto" className={estilos.tituloPronto}>
-            Muy pronto: descubre tu carrera
-          </h2>
-          <p className={estilos.detalle}>
-            Estamos preparando las actividades para conocer lo que te apasiona.
-          </p>
-        </div>
-      </section>
+      <TarjetaTest />
 
       {sesion.isError && (
         <Aviso

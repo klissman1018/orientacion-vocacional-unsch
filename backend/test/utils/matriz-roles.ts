@@ -42,4 +42,8 @@ export const MATRIZ_ESPERADA: Readonly<Record<string, AccesoEsperado>> = {
   'POST /api/v1/cuenta/eliminacion/cancelar': ROLES_TODOS,
   // Catálogo mínimo.
   'GET /api/v1/carreras/opciones': 'publica',
+  // Test vocacional RIASEC (F05b): solo postulante y estudiante.
+  'GET /api/v1/test-vocacional/cuestionario': ['postulante', 'estudiante'],
+  'POST /api/v1/test-vocacional/respuestas': ['postulante', 'estudiante'],
+  'GET /api/v1/test-vocacional/resultado': ['postulante', 'estudiante'],
 };

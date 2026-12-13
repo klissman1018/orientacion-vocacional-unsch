@@ -4,6 +4,7 @@ import { Configuracion } from '../../../shared/config/configuracion';
 import { CodigoError } from '../../../shared/errores/codigos';
 import { ProblemaException } from '../../../shared/errores/problema.exception';
 import {
+  type PerfilRiasecCarrera,
   CatalogoRepository,
   type OpcionCarrera,
   type UniversidadResumen,
@@ -64,5 +65,10 @@ export class CatalogoService {
   async validarCarrera(universidadId: string, carreraId: string): Promise<boolean> {
     if (!UUID.test(carreraId)) return false;
     return this.repositorio.existeCarreraActiva(universidadId, carreraId);
+  }
+
+  /** Perfil RIASEC de las carreras activas (F05b). Sin caché: lo usa una petición autenticada. */
+  perfilesRiasec(universidadId: string): Promise<PerfilRiasecCarrera[]> {
+    return this.repositorio.perfilesRiasec(universidadId);
   }
 }

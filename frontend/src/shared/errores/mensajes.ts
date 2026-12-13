@@ -28,6 +28,9 @@ export const MENSAJES_ERROR: Record<string, string> = {
   cambio_password_requerido: 'Antes de seguir, elige una contraseña nueva.',
   password_actual_incorrecta: 'La contraseña actual no es correcta.',
   password_igual_a_actual: 'La contraseña nueva debe ser distinta de la actual.',
+  version_cuestionario_desactualizada:
+    'Actualizamos las preguntas del test. Vuelve a empezarlo, por favor.',
+  sin_resultado: 'Todavía no hiciste el test vocacional.',
   ultimo_administrador: 'La universidad necesita al menos un administrador activo.',
   no_puede_suspenderse_a_si_mismo: 'No puedes suspender tu propia cuenta.',
   transicion_estado_invalida: 'Esa cuenta ya está en ese estado. Recarga la lista.',
