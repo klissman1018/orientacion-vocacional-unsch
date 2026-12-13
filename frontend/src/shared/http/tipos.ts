@@ -16,6 +16,11 @@ export interface UsuarioSesionDto {
     version: number;
     versionAceptada: number | null;
   }[];
+  /**
+   * De 14 a 17 años con una política de privacidad nueva pendiente: al aceptarla debe volver a
+   * declarar la autorización de su tutor (FR-012 de F05b).
+   */
+  requiereTutor: boolean;
   /** `null` para orientador y administrador. */
   perfil: { porcentaje: number; faltantes: string[] } | null;
   /** Solo si la cuenta está pendiente de eliminación. */

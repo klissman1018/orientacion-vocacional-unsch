@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { cerrarSesion as cerrarSesionEnApi } from '../../features/auth/api';
+import { borrarRespuestas } from '../../features/test-vocacional/respuestas';
 import { escuchar, refrescarSesion } from '../../shared/http/apiClient';
 import type { SesionDto, UsuarioSesionDto } from '../../shared/http/tipos';
 import * as token from '../../shared/http/token';
@@ -72,6 +73,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       token.limpiar();
       queryClient.clear();
+      // Las respuestas del test a medias no deben quedar para la siguiente persona (FR-015).
+      borrarRespuestas();
       setUsuario(null);
       // Mientras se navega, las rutas protegidas no deben redirigir a `/ingresar?volver=…`.
       destinoSalida.current = destino;

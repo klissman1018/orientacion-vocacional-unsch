@@ -42,18 +42,18 @@ description: "Lista de tareas de F05b · Test vocacional RIASEC (MVP, SDD ligero
 
 ## Etapa 3 · Frontend
 
-- [ ] T020 [P] [US1] Vitest: almacenamiento de respuestas (guardar, leer, borrar al enviar y al cerrar sesión), validación de página completa y paginación de 7 × 6
-- [ ] T021 [P] [US2] Vitest: pantalla de resultados (código, 6 barras con tabla accesible, empates, perfil poco diferenciado, carreras y aviso)
-- [ ] T022 [US1] `features/test-vocacional/`: cliente de la API, `IntroTest`, `PaginaTest` (escala Likert accesible: radiogroup, áreas de 44 px y foco visible) y barra de progreso
-- [ ] T023 [US2] `ResultadoTest` con un gráfico de barras en SVG o CSS y una tabla alternativa
-- [ ] T024 [US3] Reemplazar la tarjeta "Muy pronto" de `InicioUsuario`: sin resultado, invitación al test; con resultado, el código, "Ver resultado" y "Repetir"
-- [ ] T025 [US3] Sección "Tu test vocacional" en el perfil
-- [ ] T026 [US4] `AceptarDocumentos`: casilla de declaración del tutor cuando `requiereTutor`; borrar las respuestas del test al cerrar sesión
-- [ ] T027 Rutas protegidas por rol (postulante y estudiante) y textos con el estilo Ruta Wari
+- [x] T020 [P] [US1] Vitest: almacenamiento de respuestas (guardar, leer, borrar al enviar y al cerrar sesión), validación de página completa y paginación de 7 × 6
+- [x] T021 [P] [US2] Vitest: pantalla de resultados (código, 6 barras con tabla accesible, empates, perfil poco diferenciado, carreras y aviso)
+- [x] T022 [US1] `features/test-vocacional/`: cliente de la API, `IntroTest`, `PaginaTest` (escala Likert accesible: radiogroup, áreas de 44 px y foco visible) y barra de progreso
+- [x] T023 [US2] `ResultadoTest` con un gráfico de barras en SVG o CSS y una tabla alternativa
+- [x] T024 [US3] Reemplazar la tarjeta "Muy pronto" de `InicioUsuario`: sin resultado, invitación al test; con resultado, el código, "Ver resultado" y "Repetir"
+- [x] T025 [US3] Sección "Tu test vocacional" en el perfil
+- [x] T026 [US4] `AceptarDocumentos`: casilla de declaración del tutor cuando `requiereTutor`; borrar las respuestas del test al cerrar sesión
+- [x] T027 Rutas protegidas por rol (postulante y estudiante) y textos con el estilo Ruta Wari
 
 ## Etapa 4 · E2E, PR y despliegue
 
-- [ ] T028 E2E Playwright + axe (`frontend/e2e/test-vocacional.spec.ts`): registro → test (42 respuestas) → resultado → perfil → repetir
+- [x] T028 E2E Playwright + axe (`frontend/e2e/test-vocacional.spec.ts`): registro → test (42 respuestas) → resultado → perfil → repetir
 - [ ] T029 E2E: un menor acepta la privacidad v2 con la declaración del tutor (si el tiempo lo permite; si no, queda cubierto por la integración T010)
 - [ ] T030 Correr local los 6 checks (gitleaks, lint, unitarias, integración, build y E2E)
 - [ ] T031 PR hacia `main` con el resumen y la evidencia; esperar los 6 checks en verde

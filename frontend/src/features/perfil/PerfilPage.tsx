@@ -8,6 +8,7 @@ import { CambiarAEstudiante } from './CambiarAEstudiante';
 import { NOMBRE_CAMPO, SECCION_DE_CAMPO } from './campos';
 import { SeccionCarrera, SeccionColegio, SeccionPreferencias, SeccionSobreTi } from './Secciones';
 import estilos from './perfil.module.css';
+import { TarjetaTest } from '../test-vocacional/TarjetaTest';
 
 /** El avance como mapa del perfil: cada pendiente lleva a la sección donde se completa. */
 function Avance({ avance }: { avance: Perfil['avance'] }) {
@@ -111,6 +112,8 @@ export function PerfilPage() {
         )}
         <SeccionPreferencias perfil={datos} />
       </div>
+
+      <TarjetaTest />
 
       {rol === 'postulante' && (
         <section className={estilos.ingreso} aria-labelledby="titulo-ingreso">

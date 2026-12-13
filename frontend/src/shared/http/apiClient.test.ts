@@ -19,6 +19,7 @@ const SESION: SesionDto = {
     universidad: { id: 'un1', slug: 'unsch', nombre: 'UNSCH' },
     nombres: null,
     debeCambiarPassword: false,
+    requiereTutor: false,
     documentosPendientes: [],
     perfil: { porcentaje: 0, faltantes: [] },
     eliminacion: null,

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthContext, type ContextoAuth } from '../../app/auth/contexto';
@@ -21,7 +22,10 @@ const VIGENTES = {
   },
 };
 
-function usuario(pendientes: UsuarioSesionDto['documentosPendientes']): UsuarioSesionDto {
+function usuario(
+  pendientes: UsuarioSesionDto['documentosPendientes'],
+  requiereTutor = false,
+): UsuarioSesionDto {
   return {
     id: 'u1',
     email: 'ana@correo.com',
@@ -29,6 +33,7 @@ function usuario(pendientes: UsuarioSesionDto['documentosPendientes']): UsuarioS
     universidad: { id: 'un1', slug: 'unsch', nombre: 'UNSCH' },
     nombres: 'Ana',
     debeCambiarPassword: false,
+    requiereTutor,
     documentosPendientes: pendientes,
     perfil: null,
     eliminacion: null,
@@ -110,5 +115,50 @@ describe('AceptarDocumentos', () => {
       await screen.findByLabelText('Acepto la nueva versión de los términos de uso'),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Acepto la política de privacidad')).toBeInTheDocument();
+  });
+
+  describe('declaración del tutor (FR-012 de F05b)', () => {
+    const privacidadNueva = [{ tipo: 'privacidad' as const, version: 2, versionAceptada: 1 }];
+    const vigentesV2 = { ...VIGENTES, privacidad: { ...VIGENTES.privacidad, version: 2 } };
+
+    it('un menor debe marcarla; se envía declaracionTutor', async () => {
+      const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify(
+              init?.method === 'POST'
+                ? { accessToken: 't', expiraEn: 900, usuario: usuario([]) }
+                : vigentesV2,
+            ),
+            { headers: { 'Content-Type': 'application/json' } },
+          ),
+        ),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      const usuarioEvt = userEvent.setup();
+      renderizar(usuario(privacidadNueva, true));
+
+      await usuarioEvt.click(
+        await screen.findByLabelText('Acepto la nueva versión de la política de privacidad'),
+      );
+      await usuarioEvt.click(screen.getByRole('button', { name: /aceptar y continuar/i }));
+      expect(screen.getByText(/necesitamos que confirmes que tu mamá, papá o tutor/)).toBeVisible();
+      expect(fetchMock.mock.calls.filter(([, i]) => i?.method === 'POST')).toHaveLength(0);
+
+      await usuarioEvt.click(screen.getByLabelText(/conoce estos cambios y está de acuerdo/));
+      await usuarioEvt.click(screen.getByRole('button', { name: /aceptar y continuar/i }));
+      const envio = fetchMock.mock.calls.find(([, i]) => i?.method === 'POST');
+      expect(JSON.parse(envio![1]!.body as string)).toEqual({
+        terminosVersion: 2,
+        privacidadVersion: 2,
+        declaracionTutor: true,
+      });
+    });
+
+    it('un adulto no ve la casilla del tutor', async () => {
+      renderizar(usuario(privacidadNueva, false));
+      await screen.findByLabelText('Acepto la nueva versión de la política de privacidad');
+      expect(screen.queryByLabelText(/conoce estos cambios/)).not.toBeInTheDocument();
+    });
   });
 });

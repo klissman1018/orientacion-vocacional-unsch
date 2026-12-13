@@ -4,6 +4,7 @@ import { useAuth } from '../../app/auth/contexto';
 import { inicioPorRol, volverSeguro } from '../../app/auth/redirecciones';
 import { mensajeDeError } from '../../shared/errores/mensajes';
 import { ErrorApi } from '../../shared/http/problema';
+import { MENSAJES } from '../../shared/validacion/reglas';
 import type { TipoDocumentoLegal } from '../../shared/http/tipos';
 import { Aviso } from '../../shared/ui/Aviso';
 import { BotonPrimario } from '../../shared/ui/boton/BotonPrimario';
@@ -26,6 +27,7 @@ export function AceptarDocumentos() {
   const vigentes = useVigentes(usuario?.universidad.slug);
   const aceptar = useAceptarDocumentos();
   const [marcados, setMarcados] = useState<Partial<Record<TipoDocumentoLegal, boolean>>>({});
+  const [tutor, setTutor] = useState(false);
   const [faltantes, setFaltantes] = useState(false);
   const [abierto, setAbierto] = useState<TipoDocumentoLegal | null>(null);
 
@@ -36,14 +38,18 @@ export function AceptarDocumentos() {
 
   const continuar = () => {
     const todosMarcados = pendientes.every(({ tipo }) => marcados[tipo]);
-    if (!todosMarcados) {
+    if (!todosMarcados || (usuario.requiereTutor && !tutor)) {
       setFaltantes(true);
       return;
     }
     const { terminos, privacidad } = vigentes.data ?? {};
     if (!terminos || !privacidad) return;
     aceptar.mutate(
-      { terminosVersion: terminos.version, privacidadVersion: privacidad.version },
+      {
+        terminosVersion: terminos.version,
+        privacidadVersion: privacidad.version,
+        ...(usuario.requiereTutor && { declaracionTutor: true }),
+      },
       {
         onSuccess: (sesion) => {
           iniciarSesion(sesion);
@@ -55,6 +61,7 @@ export function AceptarDocumentos() {
           // Se publicó otra versión mientras tanto: se recargan y se vuelve a pedir.
           if (error instanceof ErrorApi && error.code === 'version_desactualizada') {
             setMarcados({});
+            setTutor(false);
             void vigentes.refetch();
           }
         },
@@ -109,6 +116,19 @@ export function AceptarDocumentos() {
             );
           })}
         </ul>
+      )}
+
+      {vigentes.data && usuario.requiereTutor && (
+        <div className={estilos.tarjeta}>
+          <p className={estilos.meta}>Como tienes menos de 18 años</p>
+          <Casilla
+            checked={tutor}
+            onChange={(e) => setTutor(e.target.checked)}
+            error={faltantes && !tutor ? MENSAJES.tutor : undefined}
+          >
+            Mi mamá, papá o tutor conoce estos cambios y está de acuerdo.
+          </Casilla>
+        </div>
       )}
 
       {aceptar.isError && <Aviso variante="error" titulo={mensajeDeError(aceptar.error)} />}

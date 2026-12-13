@@ -214,6 +214,20 @@ export const rutas: RouteObject[] = [
               Component: (await import('../features/perfil/PerfilPage')).PerfilPage,
             }),
           },
+          {
+            // F05b: test vocacional RIASEC (specs/003-test-riasec).
+            path: 'test',
+            lazy: async () => ({
+              Component: (await import('../features/test-vocacional/TestVocacional'))
+                .TestVocacional,
+            }),
+          },
+          {
+            path: 'test/resultado',
+            lazy: async () => ({
+              Component: (await import('../features/test-vocacional/ResultadoTest')).ResultadoTest,
+            }),
+          },
         ],
       },
       {

@@ -17,6 +17,7 @@ function usuario(rol: Rol): UsuarioSesionDto {
     universidad: { id: 'un1', slug: 'unsch', nombre: 'UNSCH' },
     nombres: null,
     debeCambiarPassword: false,
+    requiereTutor: false,
     documentosPendientes: [],
     perfil: rol === 'postulante' || rol === 'estudiante' ? { porcentaje: 0, faltantes: [] } : null,
     eliminacion: null,
