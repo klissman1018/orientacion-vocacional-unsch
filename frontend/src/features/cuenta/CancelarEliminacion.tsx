@@ -8,6 +8,7 @@ import { BotonPrimario } from '../../shared/ui/boton/BotonPrimario';
 import { BotonSecundario } from '../../shared/ui/boton/BotonSecundario';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { fechaLarga, useCancelarEliminacion } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './cuenta.module.css';
 
 /**
@@ -32,40 +33,46 @@ export function CancelarEliminacion() {
   };
 
   return (
-    <div className={estilos.cuenta}>
-      <BurbujaWari como="h1">
-        Tu cuenta se eliminará el {fechaLarga(usuario.eliminacion.fechaAnonimizacion)}.
-      </BurbujaWari>
-
-      <div className={estilos.tarjeta}>
-        <p>
-          Si cancelas la eliminación, tu cuenta vuelve a estar activa con todos tus datos, como la
-          dejaste.
-        </p>
-        <p>Si sales, la eliminación sigue en curso.</p>
+    <div className={`${banda.pantalla} ${banda.angosto}`} data-pantalla-completa>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <BurbujaWari como="h1" sinBurbuja>
+            Tu cuenta se eliminará el {fechaLarga(usuario.eliminacion.fechaAnonimizacion)}.
+          </BurbujaWari>
+        </div>
       </div>
 
-      {cancelacion.isError && (
-        <Aviso
-          variante="error"
-          titulo={mensajeDeError(cancelacion.error)}
-          onReintentar={
-            cancelacion.error instanceof ErrorApi && cancelacion.error.esTransitorio
-              ? cancelar
-              : undefined
-          }
-        />
-      )}
+      <div className={`${banda.cuerpo} ${estilos.cuenta}`}>
+        <div className={banda.panel}>
+          <p>
+            Si cancelas la eliminación, tu cuenta vuelve a estar activa con todos tus datos, como la
+            dejaste.
+          </p>
+          <p>Si sales, la eliminación sigue en curso.</p>
+        </div>
 
-      <div className={estilos.acciones}>
-        <BotonPrimario
-          onClick={cancelar}
-          cargando={cancelacion.isPending}
-          textoCargando="Cancelando la eliminación"
-        >
-          Cancelar la eliminación
-        </BotonPrimario>
-        <BotonSecundario onClick={() => void cerrarSesion()}>Salir</BotonSecundario>
+        {cancelacion.isError && (
+          <Aviso
+            variante="error"
+            titulo={mensajeDeError(cancelacion.error)}
+            onReintentar={
+              cancelacion.error instanceof ErrorApi && cancelacion.error.esTransitorio
+                ? cancelar
+                : undefined
+            }
+          />
+        )}
+
+        <div className={estilos.acciones}>
+          <BotonPrimario
+            onClick={cancelar}
+            cargando={cancelacion.isPending}
+            textoCargando="Cancelando la eliminación"
+          >
+            Cancelar la eliminación
+          </BotonPrimario>
+          <BotonSecundario onClick={() => void cerrarSesion()}>Salir</BotonSecundario>
+        </div>
       </div>
     </div>
   );

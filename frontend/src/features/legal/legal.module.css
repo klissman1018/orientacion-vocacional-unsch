@@ -12,8 +12,13 @@
   font: var(--texto-h2);
 }
 
+.contenido h2 {
+  font: 800 24px / 1.2 var(--fuente);
+  letter-spacing: var(--espaciado-titulo);
+}
+
 .contenido h3 {
-  font: 900 16px / 1.3 var(--fuente);
+  font: 800 18px / 1.3 var(--fuente);
 }
 
 .contenido ul,
@@ -25,22 +30,24 @@
 }
 
 .contenido strong {
-  font-weight: 900;
+  font-weight: 700;
 }
 
-/* El aviso de "Borrador" va como cita: tarjeta destacada (naranja-50, DESIGN.md §5). */
+.contenido a {
+  color: var(--guinda-700);
+  text-underline-offset: 3px;
+}
+
+/* El aviso de "Borrador" va como cita: panel plano destacado (naranja-50). */
 .contenido blockquote {
-  padding: var(--espacio-12) var(--espacio-14);
-  border: var(--borde-ancho) solid var(--naranja-100);
-  border-radius: var(--radio-boton);
+  padding: var(--espacio-16) var(--espacio-18);
   background: var(--naranja-50);
   color: var(--tinta);
 }
 
 .tabla {
   overflow-x: auto;
-  border: var(--borde-ancho) solid var(--borde);
-  border-radius: var(--radio-opcion);
+  border: 1px solid var(--borde);
 }
 
 .tabla table {
@@ -58,31 +65,35 @@
 
 .tabla th {
   background: var(--fondo-sutil);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .tabla tr + tr td,
 .tabla thead + tbody tr:first-child td {
-  border-top: var(--borde-ancho) solid var(--borde);
+  border-top: 1px solid var(--borde);
 }
 
-/* --- Página de un documento --- */
-.pagina {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-14);
-  padding-bottom: var(--espacio-22);
-}
-
+/* --- Página de un documento: "Volver" y el título sobre la banda guinda --- */
 .volver {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   gap: var(--espacio-6);
   min-height: var(--area-tactil);
-  color: var(--tinta-suave);
-  font: 800 15px / 1 var(--fuente);
+  margin-left: -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--radio-opcion);
+  background: none;
+  color: var(--sobre-guinda);
+  font: 700 17px / 1 var(--fuente);
   text-decoration: none;
+}
+
+.encabezado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-8);
 }
 
 .volver svg {
@@ -97,10 +108,19 @@
 
 .meta {
   font: var(--texto-pequeno);
-  color: var(--tinta-tenue);
+  color: var(--tinta-suave);
+}
+
+.encabezado .meta {
+  color: var(--sobre-guinda-suave);
 }
 
 /* --- Aceptar documentos --- */
+.aceptar {
+  font: var(--texto-cuerpo);
+}
+
+/* Documentos por aceptar */
 .lista {
   display: flex;
   flex-direction: column;
@@ -110,23 +130,14 @@
   list-style: none;
 }
 
-.tarjeta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-6);
-  padding: var(--espacio-14) var(--espacio-16);
-  border: var(--borde-ancho) solid var(--borde);
-  border-radius: var(--radio-tarjeta);
-}
-
 .leer {
   align-self: flex-start;
   min-height: var(--area-tactil);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--naranja-texto);
-  font: 800 14px / 1.2 var(--fuente);
+  color: var(--guinda-700);
+  font: 700 17px / 1.2 var(--fuente);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
