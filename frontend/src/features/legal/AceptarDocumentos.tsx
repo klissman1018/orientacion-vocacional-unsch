@@ -150,6 +150,7 @@ export function AceptarDocumentos() {
         abierta={documentoAbierto !== undefined}
         onCerrar={() => setAbierto(null)}
         titulo={documentoAbierto?.titulo ?? ''}
+        nombreRegion={documentoAbierto ? `Texto completo: ${documentoAbierto.titulo}` : undefined}
       >
         {documentoAbierto && <ContenidoLegal markdown={documentoAbierto.contenido} />}
       </HojaInferior>

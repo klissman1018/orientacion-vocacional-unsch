@@ -6,13 +6,24 @@ export interface HojaInferiorProps {
   onCerrar: () => void;
   titulo: string;
   children: ReactNode;
+  /**
+   * Para textos largos que se desplazan (por ejemplo, un documento legal): con este nombre, el
+   * cuerpo es una región enfocable, así se puede desplazar con el teclado (WCAG 2.1.1).
+   */
+  nombreRegion?: string;
 }
 
 /**
  * Hoja inferior accesible: un `<dialog>` modal nativo (foco atrapado, Esc para cerrar y el resto
  * de la página inerte), que sube desde abajo como en el celular. Tocar fuera la cierra.
  */
-export function HojaInferior({ abierta, onCerrar, titulo, children }: HojaInferiorProps) {
+export function HojaInferior({
+  abierta,
+  onCerrar,
+  titulo,
+  children,
+  nombreRegion,
+}: HojaInferiorProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
 
@@ -50,7 +61,13 @@ export function HojaInferior({ abierta, onCerrar, titulo, children }: HojaInferi
             Cerrar
           </button>
         </header>
-        <div className={estilos.cuerpo}>{children}</div>
+        {nombreRegion ? (
+          <div className={estilos.cuerpo} role="region" aria-label={nombreRegion} tabIndex={0}>
+            {children}
+          </div>
+        ) : (
+          <div className={estilos.cuerpo}>{children}</div>
+        )}
       </div>
     </dialog>
   );
