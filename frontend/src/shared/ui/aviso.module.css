@@ -1,20 +1,23 @@
-/* Paneles planos (rediseño guinda): sin bordes ni esquinas; el fondo y el icono dicen el estado. */
+/* Paneles sin esquinas con una línea de color arriba; el fondo, la línea y el icono dicen el estado. */
 .aviso {
   display: flex;
   align-items: flex-start;
   gap: var(--espacio-12);
   padding: var(--espacio-16) var(--espacio-18);
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
   /* Entrada breve para que el cambio de estado no sea brusco (DESIGN.md §9). */
   animation: entrar var(--duracion-entrada) var(--ease-out);
 }
 
 .error {
-  background: var(--naranja-50);
+  border-top-color: var(--naranja-700);
+  background: var(--panel-naranja);
 }
 
 .exito {
-  background: var(--turquesa-50);
+  border-top-color: var(--turquesa-700);
+  background: var(--panel-turquesa);
 }
 
 .icono {

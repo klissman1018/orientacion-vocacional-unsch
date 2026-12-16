@@ -73,7 +73,8 @@
   align-items: flex-start;
   gap: var(--espacio-12);
   padding: var(--espacio-18) var(--espacio-22);
-  background: var(--naranja-50);
+  border-top: var(--panel-linea) solid var(--naranja-700);
+  background: var(--panel-naranja);
   color: var(--tinta);
   font: var(--texto-cuerpo);
 }
@@ -390,8 +391,19 @@
 .filaResultado {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  align-items: start;
-  gap: 36px 56px;
+  align-items: stretch;
+  gap: 24px 28px;
+}
+
+/* El gráfico también va en un panel, a la misma altura que el del código. */
+.filaResultado > .tarjeta {
+  padding: 28px 30px;
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
+}
+
+.filaResultado > .tarjeta .tituloSeccion {
+  color: var(--guinda-700);
 }
 
 .tarjeta,
@@ -402,10 +414,11 @@
   gap: var(--espacio-12);
 }
 
-/* Paneles planos (rediseño guinda): sin bordes ni sombras. */
+/* Panel turquesa del código: el mismo patrón de panel, con su línea de color arriba. */
 .tarjetaCodigo {
   padding: 28px 30px;
-  background: var(--turquesa-50);
+  border-top: var(--panel-linea) solid var(--turquesa-700);
+  background: var(--panel-turquesa);
 }
 
 .tarjeta + .tarjeta,
@@ -427,10 +440,11 @@
   padding-inline: 32px;
 }
 
-/* Panel plano claro (perfil): sin borde ni sombra (rediseño guinda). */
+/* Panel naranja (perfil). */
 .tarjetaTest {
   border: 0;
-  background: var(--naranja-50);
+  border-top: var(--panel-linea) solid var(--naranja-700);
+  background: var(--panel-naranja);
   padding: var(--espacio-22) clamp(18px, 3vw, 30px);
 }
 

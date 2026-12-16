@@ -81,7 +81,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--espacio-10) var(--espacio-12);
   padding: var(--espacio-16) var(--espacio-18);
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
 }
 
 .persona {
@@ -303,6 +304,7 @@
 
   .fila {
     display: table-row;
+    border-top: 0;
     background: var(--fondo);
   }
 

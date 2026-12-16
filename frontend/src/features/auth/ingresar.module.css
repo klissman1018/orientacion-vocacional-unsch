@@ -50,7 +50,8 @@
   flex-direction: column;
   gap: var(--espacio-8);
   padding: var(--espacio-14) var(--espacio-16);
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
 }
 
 .tituloBloqueo {

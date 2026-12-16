@@ -62,13 +62,18 @@
   padding: 36px var(--margen) 48px;
 }
 
-/* Panel plano claro: sin borde ni sombra. */
+/* Panel: fondo guinda claro con una línea guinda arriba y el título en guinda. */
 .panel {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-12);
   padding: 24px 28px;
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
+}
+
+.panel h2 {
+  color: var(--guinda-700);
 }
 
 @media (max-width: 820px) {
