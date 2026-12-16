@@ -14,6 +14,7 @@ import { CampoContrasena } from '../../shared/ui/campos/CampoContrasena';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { esquemaPassword } from '../../shared/validacion/reglas';
 import { useCambiarContrasena } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './ingresar.module.css';
 
 const esquema = z
@@ -87,72 +88,83 @@ export function CambiarContrasena({ obligatorio }: CambiarContrasenaProps) {
   });
 
   return (
-    <form className={estilos.ingresar} onSubmit={guardar} noValidate>
-      <BurbujaWari como="h1">
-        {esObligatorio
-          ? 'Por seguridad, cambia tu contraseña antes de continuar'
-          : 'Cambia tu contraseña'}
-      </BurbujaWari>
-
-      <div className={estilos.campos}>
-        <Controller
-          control={control}
-          name="actual"
-          render={({ field, fieldState }) => (
-            <CampoContrasena
-              etiqueta={esObligatorio ? 'Contraseña que te dieron' : 'Contraseña actual'}
-              conReglas={false}
-              autoComplete="current-password"
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              ref={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
-        <Controller
-          control={control}
-          name="nueva"
-          render={({ field }) => (
-            <CampoContrasena
-              etiqueta="Contraseña nueva"
-              ayuda="Solo tú debes conocerla."
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              ref={field.ref}
-              error={errors.nueva?.message}
-            />
-          )}
-        />
+    <form
+      className={`${banda.pantalla} ${banda.angosto}`}
+      onSubmit={guardar}
+      noValidate
+      data-pantalla-completa
+    >
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <BurbujaWari como="h1" sinBurbuja>
+            {esObligatorio
+              ? 'Por seguridad, cambia tu contraseña antes de continuar'
+              : 'Cambia tu contraseña'}
+          </BurbujaWari>
+        </div>
       </div>
 
-      {errorEnvio && (
-        <Aviso
-          variante="error"
-          titulo={errorEnvio}
-          onReintentar={
-            cambio.error instanceof ErrorApi && cambio.error.esTransitorio
-              ? () => void guardar()
-              : undefined
-          }
-        />
-      )}
+      <div className={`${banda.cuerpo} ${estilos.ingresar}`}>
+        <div className={estilos.campos}>
+          <Controller
+            control={control}
+            name="actual"
+            render={({ field, fieldState }) => (
+              <CampoContrasena
+                etiqueta={esObligatorio ? 'Contraseña que te dieron' : 'Contraseña actual'}
+                conReglas={false}
+                autoComplete="current-password"
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
+          <Controller
+            control={control}
+            name="nueva"
+            render={({ field }) => (
+              <CampoContrasena
+                etiqueta="Contraseña nueva"
+                ayuda="Solo tú debes conocerla."
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={errors.nueva?.message}
+              />
+            )}
+          />
+        </div>
 
-      <div className={estilos.acciones}>
-        <BotonPrimario type="submit" cargando={cambio.isPending} textoCargando="Guardando">
-          Guardar
-        </BotonPrimario>
-        {esObligatorio ? (
-          <BotonSecundario onClick={() => void cerrarSesion()}>Salir</BotonSecundario>
-        ) : (
-          <p className={estilos.alternativa}>
-            <Link to="/cuenta">Volver a mi cuenta</Link>
-          </p>
+        {errorEnvio && (
+          <Aviso
+            variante="error"
+            titulo={errorEnvio}
+            onReintentar={
+              cambio.error instanceof ErrorApi && cambio.error.esTransitorio
+                ? () => void guardar()
+                : undefined
+            }
+          />
         )}
+
+        <div className={estilos.acciones}>
+          <BotonPrimario type="submit" cargando={cambio.isPending} textoCargando="Guardando">
+            Guardar
+          </BotonPrimario>
+          {esObligatorio ? (
+            <BotonSecundario onClick={() => void cerrarSesion()}>Salir</BotonSecundario>
+          ) : (
+            <p className={estilos.alternativa}>
+              <Link to="/cuenta">Volver a mi cuenta</Link>
+            </p>
+          )}
+        </div>
       </div>
     </form>
   );

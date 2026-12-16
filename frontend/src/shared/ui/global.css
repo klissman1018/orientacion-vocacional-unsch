@@ -1,8 +1,8 @@
-/* Nunito autoalojada (research R-18): sin llamadas a Google Fonts, más rápida en 4G. */
-@import '@fontsource/nunito/latin-600.css';
-@import '@fontsource/nunito/latin-700.css';
-@import '@fontsource/nunito/latin-800.css';
-@import '@fontsource/nunito/latin-900.css';
+/*
+ * Schibsted Grotesk variable y autoalojada (research R-18): sin llamadas a Google Fonts. Un solo
+ * archivo por subconjunto cubre los pesos 400–900. Licencia SIL OFL 1.1 (en el paquete).
+ */
+@import '@fontsource-variable/schibsted-grotesk/wght.css';
 @import './tokens.css';
 
 /* --- Reset mínimo --- */
@@ -56,9 +56,15 @@ button {
 }
 
 a {
-  color: var(--naranja-texto);
-  font-weight: 800;
-  text-underline-offset: 3px;
+  color: var(--guinda-700);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    color: var(--guinda-900);
+  }
 }
 
 h1,
@@ -70,10 +76,12 @@ h3 {
 
 h1 {
   font: var(--texto-h1);
+  letter-spacing: var(--espaciado-titulo);
 }
 
 h2 {
   font: var(--texto-h2);
+  letter-spacing: var(--espaciado-titulo);
 }
 
 p {
@@ -86,10 +94,14 @@ p {
   flex-direction: column;
 }
 
-/* --- Foco visible (§10): contorno turquesa de 3 px con separación de 2 px --- */
+/*
+ * --- Foco visible (§10): contorno turquesa de 3 px con separación de 2 px ---
+ * más un anillo guinda pegado al elemento, para que se vea sobre blanco y sobre guinda.
+ */
 :focus-visible {
   outline: var(--foco-ancho) solid var(--foco-color);
   outline-offset: var(--foco-separacion);
+  box-shadow: 0 0 0 2px var(--foco-anillo);
 }
 
 :focus:not(:focus-visible) {

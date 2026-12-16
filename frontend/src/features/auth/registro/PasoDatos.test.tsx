@@ -98,6 +98,13 @@ describe('PasoDatos', () => {
     expect(casillaTutor()).toBeInTheDocument();
   });
 
+  it('el texto completo de un documento es una región con nombre que se puede enfocar', async () => {
+    renderizar();
+    await userEvent.click(await screen.findByRole('button', { name: 'Leer los términos de uso' }));
+    const region = await screen.findByRole('region', { name: 'Texto completo: Términos' });
+    expect(region).toHaveAttribute('tabindex', '0');
+  });
+
   it('las casillas de términos y privacidad empiezan sin marcar', async () => {
     renderizar();
     expect(await screen.findByRole('checkbox', { name: /términos de uso/i })).not.toBeChecked();

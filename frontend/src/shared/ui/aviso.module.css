@@ -1,27 +1,20 @@
+/* Paneles planos (rediseño guinda): sin bordes ni esquinas; el fondo y el icono dicen el estado. */
 .aviso {
   display: flex;
   align-items: flex-start;
   gap: var(--espacio-12);
-  padding: var(--espacio-14) var(--espacio-16);
-  border: var(--borde-ancho) solid var(--borde);
-  border-radius: var(--radio-boton);
-  background: var(--fondo);
+  padding: var(--espacio-16) var(--espacio-18);
+  background: var(--fondo-sutil);
   /* Entrada breve para que el cambio de estado no sea brusco (DESIGN.md §9). */
   animation: entrar var(--duracion-entrada) var(--ease-out);
 }
 
-.carga {
-  background: var(--fondo-sutil);
-}
-
 .error {
   background: var(--naranja-50);
-  border-color: var(--naranja-100);
 }
 
 .exito {
   background: var(--turquesa-50);
-  border-color: var(--turquesa-500);
 }
 
 .icono {
@@ -50,11 +43,11 @@
 }
 
 .error .icono {
-  color: var(--naranja-texto);
+  color: var(--error);
 }
 
 .vacio .icono {
-  color: var(--icono-inactivo);
+  color: var(--guinda-700);
 }
 
 .exito .icono {
@@ -74,7 +67,7 @@
 }
 
 .titulo {
-  font: 800 15px / 1.4 var(--fuente);
+  font: 700 17px / 1.4 var(--fuente);
   color: var(--tinta);
 }
 
@@ -84,6 +77,7 @@
 
 .detalle {
   font: var(--texto-pequeno);
+  font-size: 16px;
   color: var(--tinta-suave);
 }
 

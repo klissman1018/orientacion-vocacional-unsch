@@ -1,5 +1,6 @@
 /*
- * Tokens del sistema de diseño "Ruta Wari" (DESIGN.md §2–4 y §12).
+ * Tokens del sistema de diseño "Ruta Wari" (DESIGN.md §2–4 y §12), con el rediseño guinda
+ * de diciembre de 2026 (Schibsted Grotesk, radios de 8 px, sin sombras ni bordes de profundidad).
  * Fuente de verdad: DESIGN.md. Si cambias un valor aquí, cámbialo también allá.
  */
 :root {
@@ -18,18 +19,28 @@
   --amarillo-400: #ffc93c;
   --amarillo-texto: #8a6400;
 
+  /* Morado: solo en el confeti de Wari (la mascota se reutiliza tal cual). */
   --morado-600: #6a4fc9;
-  --morado-50: #f1ecfb;
 
-  --tinta: #2e2a3b;
-  --tinta-suave: #5e5870;
-  --tinta-tenue: #6e6880;
-  --icono-inactivo: #8c849e;
+  /* Guinda (rediseño 2026-12): portada, bandas, selección y enlaces. */
+  --guinda-900: #3a0a1e;
+  --guinda-700: #7a1633;
+  --guinda-pista: #a24a64;
+  --sobre-guinda: #ffffff;
+  --sobre-guinda-suave: #f0dde3;
 
-  --borde: #eeeaf3;
-  --borde-fuerte: #d9d3e3;
+  --tinta: #3a0a1e;
+  --tinta-suave: #6e4453;
+  --tinta-tenue: #6e4453;
+
+  --borde: #e3d5da;
+  --borde-fuerte: #d9c6cd;
+  --borde-campo: #8a6873;
+  --pista: #efe3e7;
   --fondo: #ffffff;
-  --fondo-sutil: #faf9fc;
+  --fondo-sutil: #f7eff2;
+
+  --error: #a3121f;
 
   --sobre-naranja: #2a1a10;
   --sobre-turquesa: #06312c;
@@ -40,16 +51,19 @@
   --wari-pelaje-claro: #f7e6cf;
 
   /* --- Tipografía (§3) --- */
-  --fuente: 'Nunito', system-ui, sans-serif;
+  --fuente: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
 
-  --texto-display: 900 30px / 1.1 var(--fuente);
-  --texto-h1: 900 26px / 1.15 var(--fuente);
-  --texto-h2: 900 18px / 1.2 var(--fuente);
-  --texto-pregunta: 800 18px / 1.3 var(--fuente);
-  --texto-cuerpo: 700 15px / 1.45 var(--fuente);
-  --texto-boton: 900 16px / 1.2 var(--fuente);
-  --texto-pequeno: 700 14px / 1.4 var(--fuente);
-  --texto-etiqueta: 900 12px / 1.2 var(--fuente);
+  /* 800 en títulos, 700 en botones y etiquetas, 400 en párrafos; base de 17 px. */
+  --texto-display: 800 clamp(36px, 4.1vw, 52px) / 1.04 var(--fuente);
+  --texto-h1: 800 clamp(27px, 2.7vw, 36px) / 1.12 var(--fuente);
+  --texto-h2: 800 20px / 1.25 var(--fuente);
+  --texto-pregunta: 700 19px / 1.35 var(--fuente);
+  --texto-cuerpo: 400 17px / 1.5 var(--fuente);
+  --texto-boton: 700 18px / 1.2 var(--fuente);
+  --texto-pequeno: 400 15px / 1.45 var(--fuente);
+  --texto-etiqueta: 700 12px / 1.2 var(--fuente);
+  --espaciado-titulo: -0.025em;
+  --espaciado-display: -0.035em;
   --espaciado-etiqueta: 1px;
 
   /* --- Espaciado (§4) --- */
@@ -65,22 +79,18 @@
   --margen-pantalla: 18px;
   --espacio-bloque: 14px;
 
-  /* --- Formas y profundidad (§4) --- */
+  /* --- Formas (§4 y §15): paneles planos sin esquinas; botones y opciones de 8 px --- */
   --radio-chip: 10px;
-  --radio-boton-pequeno: 12px;
-  --radio-opcion: 14px;
-  --radio-boton: 16px;
-  --radio-tarjeta: 20px;
+  --radio-boton-pequeno: 8px;
+  --radio-opcion: 8px;
+  --radio-boton: 8px;
   --radio-completo: 999px;
   --borde-ancho: 2px;
-  /* Borde inferior más grueso y oscuro de lo presionable: la firma visual del sistema. */
-  --profundidad: 5px;
-  --profundidad-presionada: 2px;
-  --desplazamiento-presion: 3px;
+  --borde-campo-ancho: 1.5px;
 
   /* --- Tamaños mínimos (§5 y §10) --- */
-  --alto-boton: 54px;
-  --alto-campo: 52px;
+  --alto-boton: 56px;
+  --alto-campo: 54px;
   --alto-opcion: 56px;
   --area-tactil: 44px;
 
@@ -95,4 +105,11 @@
   --foco-ancho: 3px;
   --foco-separacion: 2px;
   --foco-color: var(--turquesa-500);
+  /* Anillo interior oscuro: el turquesa solo no contrasta 3:1 sobre blanco ni sobre guinda. */
+  --foco-anillo: var(--guinda-900);
+
+  /* --- Anchos máximos (rediseño) --- */
+  --ancho-contenido: 1280px;
+  --ancho-test: 1120px;
+  --ancho-formulario: 520px;
 }

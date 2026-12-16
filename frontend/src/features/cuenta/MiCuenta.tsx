@@ -5,6 +5,7 @@ import { Aviso } from '../../shared/ui/Aviso';
 import { BotonSecundario } from '../../shared/ui/boton/BotonSecundario';
 import { EnlaceBoton } from '../../shared/ui/boton/EnlaceBoton';
 import { DIAS_GRACIA } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './cuenta.module.css';
 
 /**
@@ -25,51 +26,59 @@ export function MiCuenta() {
   };
 
   return (
-    <div className={estilos.cuenta}>
-      <h1 className={estilos.titulo}>Mi cuenta</h1>
+    <div className={banda.pantalla} data-pantalla-completa>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <h1>Mi cuenta</h1>
+        </div>
+      </div>
 
-      {parametros.get('cambio') === 'ok' && (
-        <Aviso variante="exito" titulo="Listo, cambiaste tu contraseña." />
-      )}
+      <div className={`${banda.cuerpo} ${estilos.cuenta}`}>
+        {parametros.get('cambio') === 'ok' && (
+          <Aviso variante="exito" titulo="Listo, cambiaste tu contraseña." />
+        )}
 
-      <section className={estilos.tarjeta} aria-labelledby="titulo-acceso">
-        <h2 id="titulo-acceso" className={estilos.subtitulo}>
-          Tu acceso
-        </h2>
-        <dl className={estilos.datos}>
-          <dt>Correo</dt>
-          <dd className={estilos.correo}>{usuario.email}</dd>
-        </dl>
-        <EnlaceBoton to="/cambiar-contrasena">Cambiar contraseña</EnlaceBoton>
-      </section>
+        <div className={estilos.paneles}>
+          <section className={banda.panel} aria-labelledby="titulo-acceso">
+            <h2 id="titulo-acceso" className={estilos.subtitulo}>
+              Tu acceso
+            </h2>
+            <dl className={estilos.datos}>
+              <dt>Correo</dt>
+              <dd className={estilos.correo}>{usuario.email}</dd>
+            </dl>
+            <EnlaceBoton to="/cambiar-contrasena">Cambiar contraseña</EnlaceBoton>
+          </section>
 
-      <section className={estilos.tarjeta} aria-labelledby="titulo-legal">
-        <h2 id="titulo-legal" className={estilos.subtitulo}>
-          Documentos
-        </h2>
-        <ul className={estilos.enlaces}>
-          <li>
-            <Link to="/legal/terminos">Términos de uso</Link>
-          </li>
-          <li>
-            <Link to="/legal/privacidad">Política de privacidad</Link>
-          </li>
-        </ul>
-      </section>
+          <section className={banda.panel} aria-labelledby="titulo-legal">
+            <h2 id="titulo-legal" className={estilos.subtitulo}>
+              Documentos
+            </h2>
+            <ul className={estilos.enlaces}>
+              <li>
+                <Link to="/legal/terminos">Términos de uso</Link>
+              </li>
+              <li>
+                <Link to="/legal/privacidad">Política de privacidad</Link>
+              </li>
+            </ul>
+          </section>
+        </div>
 
-      <BotonSecundario onClick={salir} cargando={cerrando} textoCargando="Cerrando sesión">
-        Cerrar sesión
-      </BotonSecundario>
+        <BotonSecundario onClick={salir} cargando={cerrando} textoCargando="Cerrando sesión">
+          Cerrar sesión
+        </BotonSecundario>
 
-      <section className={estilos.zonaEliminar} aria-labelledby="titulo-eliminar">
-        <h2 id="titulo-eliminar" className={estilos.subtitulo}>
-          Eliminar mi cuenta
-        </h2>
-        <p className={estilos.avisoEliminar}>
-          Se borrarán tus datos personales. Tendrás {DIAS_GRACIA} días para arrepentirte.
-        </p>
-        <EnlaceBoton to="/cuenta/eliminar">Eliminar mi cuenta</EnlaceBoton>
-      </section>
+        <section className={estilos.zonaEliminar} aria-labelledby="titulo-eliminar">
+          <h2 id="titulo-eliminar" className={estilos.subtitulo}>
+            Eliminar mi cuenta
+          </h2>
+          <p className={estilos.avisoEliminar}>
+            Se borrarán tus datos personales. Tendrás {DIAS_GRACIA} días para arrepentirte.
+          </p>
+          <EnlaceBoton to="/cuenta/eliminar">Eliminar mi cuenta</EnlaceBoton>
+        </section>
+      </div>
     </div>
   );
 }

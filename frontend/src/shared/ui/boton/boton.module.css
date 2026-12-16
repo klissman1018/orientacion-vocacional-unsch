@@ -1,8 +1,6 @@
 /*
- * Botones con "profundidad física" (DESIGN.md §4): el borde inferior más grueso y oscuro
- * simula volumen. Al presionar, el botón baja 3 px y el borde se reduce a 2 px: el borde
- * inferior queda en su sitio, como una tecla. `margin-bottom` compensa los 3 px que pierde
- * la caja para que lo que está debajo no salte.
+ * Botones planos del rediseño guinda: radio de 8 px, sin borde de profundidad ni mayúsculas.
+ * Al presionar se encogen un poco (escala 0,97), sin mover lo que está debajo.
  */
 .boton {
   position: relative;
@@ -14,39 +12,41 @@
   min-height: var(--alto-boton);
   padding: var(--espacio-12) var(--espacio-18);
   border: var(--borde-ancho) solid transparent;
-  border-bottom-width: var(--profundidad);
   border-radius: var(--radio-boton);
   font: var(--texto-boton);
   text-align: center;
   text-decoration: none;
   user-select: none;
   -webkit-user-select: none;
-  transition: transform var(--duracion-presion) var(--ease-out);
+  transition:
+    transform var(--duracion-presion) var(--ease-out),
+    background-color 150ms ease;
 }
 
 .boton:active:not(:disabled, [aria-busy='true']) {
-  transform: translateY(var(--desplazamiento-presion));
-  border-bottom-width: var(--profundidad-presionada);
-  margin-bottom: var(--desplazamiento-presion);
+  transform: scale(0.97);
 }
 
 /* --- Primario: la única acción naranja de la pantalla --- */
 .primario {
   background: var(--naranja-500);
   border-color: var(--naranja-500);
-  border-bottom-color: var(--naranja-700);
   /* Nunca blanco sobre naranja: no alcanza AA (DESIGN.md §2.2). */
   color: var(--sobre-naranja);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
-/* --- Secundario: neutro --- */
+/* --- Secundario: contorno guinda sobre blanco --- */
 .secundario {
   background: var(--fondo);
-  border-color: var(--borde);
-  border-bottom-color: var(--borde-fuerte);
-  color: var(--tinta);
+  border-color: var(--guinda-700);
+  color: var(--guinda-700);
+}
+
+/* --- Sobre guinda: contorno blanco, para las bandas y la portada --- */
+.sobreGuinda {
+  background: transparent;
+  border-color: var(--sobre-guinda);
+  color: var(--sobre-guinda);
 }
 
 /* El hover solo existe con puntero fino; en el celular el toque dejaría el estado "pegado". */
@@ -58,16 +58,17 @@
   .secundario:hover:not(:disabled, [aria-busy='true']) {
     background: var(--fondo-sutil);
   }
+
+  .sobreGuinda:hover:not(:disabled, [aria-busy='true']) {
+    background: rgb(255 255 255 / 0.1);
+  }
 }
 
-/* --- Deshabilitado: sin profundidad; el texto explica qué falta --- */
+/* --- Deshabilitado: el texto explica qué falta --- */
 .boton:disabled:not([aria-busy='true']) {
   background: var(--borde);
   border-color: var(--borde);
   color: var(--tinta-tenue);
-  border-bottom-width: var(--borde-ancho);
-  /* Mantiene el alto exterior del botón habilitado. */
-  margin-top: calc(var(--profundidad) - var(--borde-ancho));
   cursor: not-allowed;
 }
 

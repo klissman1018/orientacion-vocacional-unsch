@@ -13,6 +13,7 @@ import { HojaInferior } from '../../shared/ui/HojaInferior';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { ContenidoLegal } from './ContenidoLegal';
 import { describirVersion, NOMBRE_DOCUMENTO, useAceptarDocumentos, useVigentes } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './legal.module.css';
 
 /**
@@ -70,77 +71,86 @@ export function AceptarDocumentos() {
   };
 
   return (
-    <div className={estilos.pagina}>
-      <BurbujaWari como="h1">
-        {esActualizacion
-          ? 'Actualizamos nuestras reglas. Revisemos juntos los cambios.'
-          : 'Antes de empezar, lee y acepta nuestras reglas.'}
-      </BurbujaWari>
-
-      {vigentes.isPending && <Aviso variante="carga" titulo="Cargando los documentos…" />}
-      {vigentes.isError && (
-        <Aviso
-          variante="error"
-          titulo="No pudimos cargar los documentos. Revisa tu internet e inténtalo otra vez."
-          onReintentar={() => void vigentes.refetch()}
-        />
-      )}
-
-      {vigentes.data && (
-        <ul className={estilos.lista}>
-          {pendientes.map(({ tipo, versionAceptada }) => {
-            const documento = vigentes.data[tipo];
-            return (
-              <li key={tipo} className={estilos.tarjeta}>
-                {documento && <p className={estilos.meta}>{describirVersion(documento)}</p>}
-                <Casilla
-                  checked={marcados[tipo] ?? false}
-                  onChange={(e) => setMarcados((m) => ({ ...m, [tipo]: e.target.checked }))}
-                  error={
-                    faltantes && !marcados[tipo] ? 'Marca esta casilla para continuar.' : undefined
-                  }
-                >
-                  {versionAceptada === null
-                    ? `Acepto ${NOMBRE_DOCUMENTO[tipo]}`
-                    : `Acepto la nueva versión de ${NOMBRE_DOCUMENTO[tipo]}`}
-                </Casilla>
-                <button
-                  type="button"
-                  className={estilos.leer}
-                  aria-haspopup="dialog"
-                  onClick={() => setAbierto(tipo)}
-                >
-                  Leer el texto completo
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {vigentes.data && usuario.requiereTutor && (
-        <div className={estilos.tarjeta}>
-          <p className={estilos.meta}>Como tienes menos de 18 años</p>
-          <Casilla
-            checked={tutor}
-            onChange={(e) => setTutor(e.target.checked)}
-            error={faltantes && !tutor ? MENSAJES.tutor : undefined}
-          >
-            Mi mamá, papá o tutor conoce estos cambios y está de acuerdo.
-          </Casilla>
+    <div className={`${banda.pantalla} ${banda.angosto}`} data-pantalla-completa>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <BurbujaWari como="h1" sinBurbuja>
+            {esActualizacion
+              ? 'Actualizamos nuestras reglas. Revisemos juntos los cambios.'
+              : 'Antes de empezar, lee y acepta nuestras reglas.'}
+          </BurbujaWari>
         </div>
-      )}
+      </div>
 
-      {aceptar.isError && <Aviso variante="error" titulo={mensajeDeError(aceptar.error)} />}
+      <div className={`${banda.cuerpo} ${estilos.aceptar}`}>
+        {vigentes.isPending && <Aviso variante="carga" titulo="Cargando los documentos…" />}
+        {vigentes.isError && (
+          <Aviso
+            variante="error"
+            titulo="No pudimos cargar los documentos. Revisa tu internet e inténtalo otra vez."
+            onReintentar={() => void vigentes.refetch()}
+          />
+        )}
 
-      <BotonPrimario onClick={continuar} cargando={aceptar.isPending} disabled={!vigentes.data}>
-        Aceptar y continuar
-      </BotonPrimario>
+        {vigentes.data && (
+          <ul className={estilos.lista}>
+            {pendientes.map(({ tipo, versionAceptada }) => {
+              const documento = vigentes.data[tipo];
+              return (
+                <li key={tipo} className={banda.panel}>
+                  {documento && <p className={estilos.meta}>{describirVersion(documento)}</p>}
+                  <Casilla
+                    checked={marcados[tipo] ?? false}
+                    onChange={(e) => setMarcados((m) => ({ ...m, [tipo]: e.target.checked }))}
+                    error={
+                      faltantes && !marcados[tipo]
+                        ? 'Marca esta casilla para continuar.'
+                        : undefined
+                    }
+                  >
+                    {versionAceptada === null
+                      ? `Acepto ${NOMBRE_DOCUMENTO[tipo]}`
+                      : `Acepto la nueva versión de ${NOMBRE_DOCUMENTO[tipo]}`}
+                  </Casilla>
+                  <button
+                    type="button"
+                    className={estilos.leer}
+                    aria-haspopup="dialog"
+                    onClick={() => setAbierto(tipo)}
+                  >
+                    Leer el texto completo
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {vigentes.data && usuario.requiereTutor && (
+          <div className={banda.panel}>
+            <p className={estilos.meta}>Como tienes menos de 18 años</p>
+            <Casilla
+              checked={tutor}
+              onChange={(e) => setTutor(e.target.checked)}
+              error={faltantes && !tutor ? MENSAJES.tutor : undefined}
+            >
+              Mi mamá, papá o tutor conoce estos cambios y está de acuerdo.
+            </Casilla>
+          </div>
+        )}
+
+        {aceptar.isError && <Aviso variante="error" titulo={mensajeDeError(aceptar.error)} />}
+
+        <BotonPrimario onClick={continuar} cargando={aceptar.isPending} disabled={!vigentes.data}>
+          Aceptar y continuar
+        </BotonPrimario>
+      </div>
 
       <HojaInferior
         abierta={documentoAbierto !== undefined}
         onCerrar={() => setAbierto(null)}
         titulo={documentoAbierto?.titulo ?? ''}
+        nombreRegion={documentoAbierto ? `Texto completo: ${documentoAbierto.titulo}` : undefined}
       >
         {documentoAbierto && <ContenidoLegal markdown={documentoAbierto.contenido} />}
       </HojaInferior>

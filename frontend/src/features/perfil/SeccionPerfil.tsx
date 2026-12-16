@@ -1,6 +1,6 @@
 import type { FormEventHandler, ReactNode } from 'react';
 import { Aviso } from '../../shared/ui/Aviso';
-import { BotonSecundario } from '../../shared/ui/boton/BotonSecundario';
+import { BotonPrimario } from '../../shared/ui/boton/BotonPrimario';
 import estilos from './perfil.module.css';
 
 export interface SeccionPerfilProps {
@@ -20,8 +20,8 @@ export interface SeccionPerfilProps {
 }
 
 /**
- * Una sección del perfil con su propio "Guardar" (guardado por partes, FR-024). El botón es
- * secundario: en el perfil no hay una sola acción principal, sino una por sección.
+ * Una sección del perfil con su propio "Guardar" (guardado por partes, FR-024). Como en la maqueta
+ * aprobada, "Guardar" es naranja: cada sección es un formulario con su propia acción principal.
  */
 export function SeccionPerfil({
   id,
@@ -71,14 +71,14 @@ export function SeccionPerfil({
               </>
             )}
           </p>
-          <BotonSecundario
+          <BotonPrimario
             type="submit"
             cargando={guardando}
             textoCargando={`Guardando ${titulo.toLowerCase()}`}
             className={estilos.botonGuardar}
           >
             Guardar
-          </BotonSecundario>
+          </BotonPrimario>
         </div>
       </form>
     </section>

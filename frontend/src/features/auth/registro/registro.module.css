@@ -1,35 +1,13 @@
 .registro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-18);
+  gap: 34px;
   flex: 1;
 }
 
+/* "Volver", "Paso n de 3" y la barra en una sola fila. */
 .cabecera {
   display: flex;
   align-items: center;
-  gap: var(--espacio-10);
-}
-
-.volver {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: var(--area-tactil);
-  height: var(--area-tactil);
-  margin-left: calc(var(--espacio-10) * -1);
-  border-radius: var(--radio-boton-pequeno);
-  color: var(--tinta-suave);
-}
-
-.volver svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  gap: var(--espacio-14);
 }
 
 .barra {
@@ -52,6 +30,15 @@
   animation-name: volver-paso;
 }
 
+/*
+ * El título recibe el foco por código al cambiar de paso, para que el lector de pantalla lo
+ * anuncie. No es interactivo: no muestra el contorno.
+ */
+.transicion h1:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 @keyframes entrar-paso {
   from {
     opacity: 0;
@@ -66,18 +53,17 @@
   }
 }
 
-/* Un paso: título (Wari), campos y, al fondo, la acción principal. */
+/* Un paso: título (Wari), campos y la acción principal justo debajo. */
 .paso {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-18);
-  flex: 1;
+  gap: 28px;
 }
 
 .campos {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-16);
+  gap: 22px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -98,13 +84,10 @@
   color: var(--tinta-suave);
 }
 
-/* La acción principal queda abajo, al alcance del pulgar. */
 .acciones {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-12);
-  margin-top: auto;
-  padding-top: var(--espacio-8);
 }
 
 /* Bloque del tutor: aparece solo de 14 a 17 años, con una entrada breve. */
@@ -112,9 +95,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-10);
-  padding: var(--espacio-14) var(--espacio-16);
-  border: var(--borde-ancho) solid var(--morado-50);
-  border-radius: var(--radio-tarjeta);
+  /* Panel plano (rediseño guinda): sin borde ni sombra. */
+  padding: var(--espacio-16) var(--espacio-18);
   background: var(--fondo-sutil);
   animation: aparecer var(--duracion-entrada) var(--ease-out);
 }
@@ -123,7 +105,7 @@
   font: var(--texto-etiqueta);
   letter-spacing: var(--espaciado-etiqueta);
   text-transform: uppercase;
-  color: var(--morado-600);
+  color: var(--guinda-700);
 }
 
 .documento {
@@ -138,10 +120,10 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--naranja-texto);
-  font: 800 14px / 1.2 var(--fuente);
+  color: var(--guinda-700);
+  font: 400 16px / 1.2 var(--fuente);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
 }
 
 @keyframes aparecer {

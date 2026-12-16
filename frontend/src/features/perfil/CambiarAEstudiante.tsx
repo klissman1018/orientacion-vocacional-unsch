@@ -91,7 +91,7 @@ export function CambiarAEstudiante({
     <HojaInferior abierta={abierto} onCerrar={cerrar} titulo="Ya ingresé, ahora soy estudiante">
       {listo ? (
         <div className={estilos.celebracion}>
-          <BurbujaWari expresion="celebra" tamanoWari={84}>
+          <BurbujaWari expresion="celebra" tamanoWari={72} sinBurbuja>
             ¡Lo logramos!
           </BurbujaWari>
           <p ref={tituloCelebracion} tabIndex={-1} className={estilos.mensajeCelebracion}>

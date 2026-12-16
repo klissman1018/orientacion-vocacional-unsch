@@ -10,6 +10,11 @@ export interface BurbujaWariProps {
   tamanoWari?: number;
   /** Elemento del texto; usa `h1` cuando la frase de Wari es el título de la pantalla. */
   como?: 'p' | 'h1' | 'h2';
+  /**
+   * Rediseño guinda: Wari junto al texto, sin burbuja, con el texto como título grande. Se usa
+   * en las pantallas ya migradas (registro); las demás siguen con la burbuja.
+   */
+  sinBurbuja?: boolean;
   className?: string;
 }
 
@@ -17,13 +22,23 @@ export interface BurbujaWariProps {
 export function BurbujaWari({
   children,
   expresion = 'normal',
-  tamanoWari = 72,
+  tamanoWari,
   como: Texto = 'p',
+  sinBurbuja = false,
   className,
 }: BurbujaWariProps) {
+  if (sinBurbuja) {
+    return (
+      <div className={[estilos.encabezado, className ?? ''].filter(Boolean).join(' ')}>
+        <Wari expresion={expresion} tamano={tamanoWari ?? 82} className={estilos.wariTitulo} />
+        <Texto className={estilos.titulo}>{children}</Texto>
+      </div>
+    );
+  }
+
   return (
     <div className={[estilos.contenedor, className ?? ''].filter(Boolean).join(' ')}>
-      <Wari expresion={expresion} tamano={tamanoWari} />
+      <Wari expresion={expresion} tamano={tamanoWari ?? 72} />
       <div className={estilos.burbuja}>
         <Texto className={estilos.texto}>{children}</Texto>
       </div>

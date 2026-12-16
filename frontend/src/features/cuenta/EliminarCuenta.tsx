@@ -12,21 +12,30 @@ import { CampoContrasena } from '../../shared/ui/campos/CampoContrasena';
 import { HojaInferior } from '../../shared/ui/HojaInferior';
 import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
 import { DIAS_GRACIA, fechaLarga, useSolicitarEliminacion } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './cuenta.module.css';
 
 /** Despedida tras pedir la eliminación: la sesión local ya está cerrada. */
 function Despedida({ fecha, onSalir }: { fecha: string; onSalir: () => void }) {
   return (
-    <div className={estilos.cuenta}>
-      <BurbujaWari como="h1">Tu cuenta se eliminará el {fechaLarga(fecha)}.</BurbujaWari>
-      <div className={estilos.tarjeta}>
-        <p>Cerramos tu sesión en todos tus dispositivos.</p>
-        <p>
-          Si cambias de opinión, ingresa antes de esa fecha con tu correo y tu contraseña y cancela
-          la eliminación.
-        </p>
+    <div className={`${banda.pantalla} ${banda.angosto}`} data-pantalla-completa>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <BurbujaWari como="h1" sinBurbuja>
+            Tu cuenta se eliminará el {fechaLarga(fecha)}.
+          </BurbujaWari>
+        </div>
       </div>
-      <BotonPrimario onClick={onSalir}>Ir al inicio</BotonPrimario>
+      <div className={`${banda.cuerpo} ${estilos.cuenta}`}>
+        <div className={banda.panel}>
+          <p>Cerramos tu sesión en todos tus dispositivos.</p>
+          <p>
+            Si cambias de opinión, ingresa antes de esa fecha con tu correo y tu contraseña y
+            cancela la eliminación.
+          </p>
+        </div>
+        <BotonPrimario onClick={onSalir}>Ir al inicio</BotonPrimario>
+      </div>
     </div>
   );
 }
@@ -106,74 +115,81 @@ export function EliminarCuenta() {
 
   return (
     <form
-      className={estilos.cuenta}
+      className={`${banda.pantalla} ${banda.angosto}`}
+      data-pantalla-completa
       noValidate
       onSubmit={(evento) => {
         evento.preventDefault();
         pedirConfirmacion();
       }}
     >
-      <h1 className={estilos.titulo}>Eliminar mi cuenta</h1>
-
-      <section className={estilos.tarjeta} aria-labelledby="titulo-se-borra">
-        <h2 id="titulo-se-borra" className={estilos.subtitulo}>
-          Qué se borra
-        </h2>
-        <ul className={estilos.lista}>
-          <li>Tu correo y tu contraseña.</li>
-          <li>Tus nombres, apellidos y año de nacimiento.</li>
-          <li>Tu colegio, tu carrera y tus preferencias.</li>
-          <li>El correo de tu mamá, papá o tutor, si lo diste.</li>
-        </ul>
-      </section>
-
-      <section className={estilos.tarjeta} aria-labelledby="titulo-se-conserva">
-        <h2 id="titulo-se-conserva" className={estilos.subtitulo}>
-          Qué se conserva
-        </h2>
-        <p>
-          La constancia de que aceptaste los términos de uso y la política de privacidad (qué
-          versión y cuándo), sin ningún dato tuyo. La ley nos pide guardarla.
-        </p>
-      </section>
-
-      <div className={estilos.plazo}>
-        <p className={estilos.plazoTitulo}>Tienes {DIAS_GRACIA} días para arrepentirte.</p>
-        <p>
-          Cerramos tu sesión ahora. Si ingresas antes de que pase el plazo, puedes cancelar la
-          eliminación y todo queda como estaba.
-        </p>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <h1>Eliminar mi cuenta</h1>
+        </div>
       </div>
 
-      <CampoContrasena
-        ref={campo}
-        etiqueta="Tu contraseña"
-        ayuda="Para confirmar que eres tú."
-        conReglas={false}
-        autoComplete="current-password"
-        name="password"
-        value={password}
-        onChange={(evento) => setPassword(evento.target.value)}
-        error={errorCampo}
-      />
+      <div className={`${banda.cuerpo} ${estilos.cuenta}`}>
+        <section className={estilos.seccion} aria-labelledby="titulo-se-borra">
+          <h2 id="titulo-se-borra" className={estilos.subtitulo}>
+            Qué se borra
+          </h2>
+          <ul className={estilos.lista}>
+            <li>Tu correo y tu contraseña.</li>
+            <li>Tus nombres, apellidos y año de nacimiento.</li>
+            <li>Tu colegio, tu carrera y tus preferencias.</li>
+            <li>El correo de tu mamá, papá o tutor, si lo diste.</li>
+          </ul>
+        </section>
 
-      {errorGeneral && (
-        <Aviso
-          variante="error"
-          titulo={errorGeneral}
-          onReintentar={
-            solicitud.error instanceof ErrorApi && solicitud.error.esTransitorio
-              ? () => setConfirmando(true)
-              : undefined
-          }
+        <section className={estilos.seccion} aria-labelledby="titulo-se-conserva">
+          <h2 id="titulo-se-conserva" className={estilos.subtitulo}>
+            Qué se conserva
+          </h2>
+          <p>
+            La constancia de que aceptaste los términos de uso y la política de privacidad (qué
+            versión y cuándo), sin ningún dato tuyo. La ley nos pide guardarla.
+          </p>
+        </section>
+
+        <div className={banda.panel}>
+          <p className={estilos.plazoTitulo}>Tienes {DIAS_GRACIA} días para arrepentirte.</p>
+          <p>
+            Cerramos tu sesión ahora. Si ingresas antes de que pase el plazo, puedes cancelar la
+            eliminación y todo queda como estaba.
+          </p>
+        </div>
+
+        <CampoContrasena
+          ref={campo}
+          etiqueta="Tu contraseña"
+          ayuda="Para confirmar que eres tú."
+          conReglas={false}
+          autoComplete="current-password"
+          name="password"
+          value={password}
+          onChange={(evento) => setPassword(evento.target.value)}
+          error={errorCampo}
         />
-      )}
 
-      <div className={estilos.acciones}>
-        <BotonPrimario type="submit">Eliminar mi cuenta</BotonPrimario>
-        <p className={estilos.alternativa}>
-          <Link to="/cuenta">Volver a mi cuenta</Link>
-        </p>
+        {errorGeneral && (
+          <Aviso
+            variante="error"
+            titulo={errorGeneral}
+            onReintentar={
+              solicitud.error instanceof ErrorApi && solicitud.error.esTransitorio
+                ? () => setConfirmando(true)
+                : undefined
+            }
+          />
+        )}
+
+        <div className={estilos.acciones}>
+          <BotonPrimario type="submit">Eliminar mi cuenta</BotonPrimario>
+          <p className={estilos.alternativa}>
+            <Link to="/cuenta">Volver a mi cuenta</Link>
+          </p>
+        </div>
       </div>
 
       <HojaInferior
