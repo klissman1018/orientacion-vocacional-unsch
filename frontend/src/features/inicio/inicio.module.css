@@ -185,3 +185,44 @@
     transition: none;
   }
 }
+
+/* --- Inicio del orientador: panel plano "Muy pronto" con un candado guinda --- */
+.pronto {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espacio-16);
+  padding: 24px 28px;
+  background: var(--fondo-sutil);
+}
+
+.candado {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.candado rect,
+.candado path {
+  fill: none;
+  stroke: var(--guinda-700);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tituloPronto {
+  margin-bottom: var(--espacio-6);
+  font: 800 22px / 1.2 var(--fuente);
+  letter-spacing: var(--espaciado-titulo);
+}
+
+.pronto .detalle {
+  font: var(--texto-cuerpo);
+  color: var(--tinta-suave);
+}
+
+@media (max-width: 820px) {
+  .pronto {
+    padding: 20px;
+  }
+}

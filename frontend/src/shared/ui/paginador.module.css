@@ -6,8 +6,8 @@
 }
 
 .posicion {
-  font: 800 14px / 1.2 var(--fuente);
-  color: var(--tinta-suave);
+  font: 700 16px / 1.2 var(--fuente);
+  color: var(--tinta);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -20,21 +20,20 @@
   min-width: var(--area-tactil);
   min-height: var(--area-tactil);
   padding: 0 var(--espacio-12);
-  border: var(--borde-ancho) solid var(--borde);
-  border-bottom: 4px solid var(--borde-fuerte);
-  border-radius: var(--radio-boton-pequeno);
+  border: var(--borde-ancho) solid var(--guinda-700);
+  border-radius: var(--radio-boton);
   background: var(--fondo);
-  color: var(--tinta);
-  font: 800 14px / 1 var(--fuente);
+  color: var(--guinda-700);
+  font: 700 15px / 1 var(--fuente);
   transition: transform var(--duracion-presion) var(--ease-out);
 }
 
 .boton:active:not(:disabled) {
-  transform: translateY(2px);
+  transform: scale(0.97);
 }
 
 .boton:disabled {
-  border-bottom-width: var(--borde-ancho);
+  border-color: var(--borde-fuerte);
   color: var(--tinta-tenue);
   cursor: not-allowed;
 }

@@ -12,6 +12,7 @@ import { CampoTexto } from '../../shared/ui/campos/CampoTexto';
 import { OpcionTarjeta } from '../../shared/ui/OpcionTarjeta';
 import { esquemaEmail, esquemaNombres, esquemaPassword } from '../../shared/validacion/reglas';
 import { useCrearUsuario } from './api';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './admin-usuarios.module.css';
 
 const esquema = z.object({
@@ -72,97 +73,103 @@ export function CrearUsuario() {
   });
 
   return (
-    <div className={estilos.pagina}>
-      <Link to="/admin/usuarios" className={estilos.volver}>
-        Volver a usuarios
-      </Link>
-      <h1 className={estilos.titulo}>Crear una cuenta</h1>
-      <p className={estilos.resumen}>
-        Para el equipo de la universidad. Los postulantes y estudiantes crean su propia cuenta.
-      </p>
+    <div className={`${banda.pantalla} ${banda.angosto}`} data-pantalla-completa>
+      <div className={banda.banda}>
+        <div className={banda.cabecera}>
+          <Link to="/admin/usuarios" className={estilos.volver}>
+            Volver a usuarios
+          </Link>
+          <h1 className={estilos.titulo}>Crear una cuenta</h1>
+          <p className={estilos.resumen}>
+            Para el equipo de la universidad. Los postulantes y estudiantes crean su propia cuenta.
+          </p>
+        </div>
+      </div>
 
-      <form className={estilos.formulario} onSubmit={enviar} noValidate>
-        <Controller
-          control={control}
-          name="rol"
-          render={({ field, fieldState }) => (
-            <fieldset
-              className={estilos.opcionesRol}
-              aria-describedby={fieldState.error ? 'error-rol' : undefined}
-            >
-              <legend className={estilos.leyenda}>¿Qué tipo de cuenta?</legend>
-              <OpcionTarjeta
-                nombre="rol"
-                valor="orientador"
-                elegida={field.value === 'orientador'}
-                onElegir={field.onChange}
-                titulo="Orientador"
-                descripcion="Acompaña a los postulantes y verá los reportes."
+      <div className={`${banda.cuerpo} ${estilos.pagina}`}>
+        <form className={estilos.formulario} onSubmit={enviar} noValidate>
+          <Controller
+            control={control}
+            name="rol"
+            render={({ field, fieldState }) => (
+              <fieldset
+                className={estilos.opcionesRol}
+                aria-describedby={fieldState.error ? 'error-rol' : undefined}
+              >
+                <legend className={estilos.leyenda}>¿Qué tipo de cuenta?</legend>
+                <OpcionTarjeta
+                  nombre="rol"
+                  valor="orientador"
+                  elegida={field.value === 'orientador'}
+                  onElegir={field.onChange}
+                  titulo="Orientador"
+                  descripcion="Acompaña a los postulantes y verá los reportes."
+                />
+                <OpcionTarjeta
+                  nombre="rol"
+                  valor="administrador"
+                  elegida={field.value === 'administrador'}
+                  onElegir={field.onChange}
+                  titulo="Administrador"
+                  descripcion="Gestiona las cuentas de la universidad."
+                />
+                {fieldState.error && (
+                  <p id="error-rol" role="alert" className={estilos.resumen}>
+                    {fieldState.error.message}
+                  </p>
+                )}
+              </fieldset>
+            )}
+          />
+
+          <CampoTexto
+            etiqueta="Correo"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            error={errors.email?.message}
+            {...register('email')}
+          />
+          <CampoTexto
+            etiqueta="Nombres"
+            autoComplete="off"
+            autoCapitalize="words"
+            error={errors.nombres?.message}
+            {...register('nombres')}
+          />
+          <CampoTexto
+            etiqueta="Apellidos"
+            autoComplete="off"
+            autoCapitalize="words"
+            error={errors.apellidos?.message}
+            {...register('apellidos')}
+          />
+          <Controller
+            control={control}
+            name="passwordTemporal"
+            render={({ field, fieldState }) => (
+              <CampoContrasena
+                etiqueta="Contraseña temporal"
+                ayuda="La persona la cambiará al ingresar por primera vez."
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                ref={field.ref}
+                error={fieldState.error?.message}
               />
-              <OpcionTarjeta
-                nombre="rol"
-                valor="administrador"
-                elegida={field.value === 'administrador'}
-                onElegir={field.onChange}
-                titulo="Administrador"
-                descripcion="Gestiona las cuentas de la universidad."
-              />
-              {fieldState.error && (
-                <p id="error-rol" role="alert" className={estilos.resumen}>
-                  {fieldState.error.message}
-                </p>
-              )}
-            </fieldset>
-          )}
-        />
+            )}
+          />
 
-        <CampoTexto
-          etiqueta="Correo"
-          type="email"
-          inputMode="email"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          error={errors.email?.message}
-          {...register('email')}
-        />
-        <CampoTexto
-          etiqueta="Nombres"
-          autoComplete="off"
-          autoCapitalize="words"
-          error={errors.nombres?.message}
-          {...register('nombres')}
-        />
-        <CampoTexto
-          etiqueta="Apellidos"
-          autoComplete="off"
-          autoCapitalize="words"
-          error={errors.apellidos?.message}
-          {...register('apellidos')}
-        />
-        <Controller
-          control={control}
-          name="passwordTemporal"
-          render={({ field, fieldState }) => (
-            <CampoContrasena
-              etiqueta="Contraseña temporal"
-              ayuda="La persona la cambiará al ingresar por primera vez."
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              ref={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
+          {errorGeneral && <Aviso variante="error" titulo={errorGeneral} />}
 
-        {errorGeneral && <Aviso variante="error" titulo={errorGeneral} />}
-
-        <BotonPrimario type="submit" cargando={crear.isPending} textoCargando="Creando la cuenta">
-          Crear cuenta
-        </BotonPrimario>
-      </form>
+          <BotonPrimario type="submit" cargando={crear.isPending} textoCargando="Creando la cuenta">
+            Crear cuenta
+          </BotonPrimario>
+        </form>
+      </div>
     </div>
   );
 }

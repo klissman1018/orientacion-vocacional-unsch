@@ -10,6 +10,7 @@ import { Paginador } from '../../shared/ui/Paginador';
 import { AccionUsuario, type TipoAccion } from './AccionUsuario';
 import { TAMANO_PAGINA, type UsuarioAdmin, useUsuarios } from './api';
 import { fechaCorta, NOMBRE_ESTADO, NOMBRE_ROL, nombreVisible } from './textos';
+import banda from '../../shared/ui/pantalla-banda.module.css';
 import estilos from './admin-usuarios.module.css';
 
 const ESPERA_BUSQUEDA_MS = 300;
@@ -101,191 +102,195 @@ export function ListadoUsuarios() {
   const hayFiltros = Boolean(q || rol || estado);
 
   return (
-    <div className={estilos.pagina}>
-      <header className={estilos.cabecera}>
-        <div>
-          <h1 className={estilos.titulo}>Usuarios</h1>
-          <p className={estilos.resumen} aria-live="polite">
-            {datos ? `${datos.total} ${datos.total === 1 ? 'cuenta' : 'cuentas'}` : ' '}
-          </p>
-        </div>
-        <EnlaceBoton to="/admin/usuarios/nuevo" variante="primario" className={estilos.crear}>
-          Crear cuenta
-        </EnlaceBoton>
-      </header>
-
-      {state?.creado && (
-        <Aviso variante="exito" titulo={`Listo, creamos la cuenta de ${state.creado}.`}>
-          Comunícale la contraseña temporal en persona: la cambiará al ingresar por primera vez.
-        </Aviso>
-      )}
-
-      <div className={estilos.filtros} role="search">
-        <CampoTexto
-          etiqueta="Buscar por correo o nombre"
-          type="search"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Por ejemplo, quispe"
-          value={texto}
-          onChange={(evento) => setTexto(evento.target.value)}
-          className={estilos.busqueda}
-        />
-        <CampoSelect
-          etiqueta="Rol"
-          value={rol ?? ''}
-          onChange={(evento) => actualizar({ rol: evento.target.value || undefined })}
-        >
-          <option value="">Todos los roles</option>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {NOMBRE_ROL[r]}
-            </option>
-          ))}
-        </CampoSelect>
-        <CampoSelect
-          etiqueta="Estado"
-          value={estado ?? ''}
-          onChange={(evento) => actualizar({ estado: evento.target.value || undefined })}
-        >
-          <option value="">Todos los estados</option>
-          {ESTADOS.map((e) => (
-            <option key={e} value={e}>
-              {NOMBRE_ESTADO[e]}
-            </option>
-          ))}
-        </CampoSelect>
+    <div className={`${banda.pantalla} ${banda.ancho}`} data-pantalla-completa>
+      <div className={banda.banda}>
+        <header className={`${banda.cabecera} ${estilos.cabecera}`}>
+          <div>
+            <h1 className={estilos.titulo}>Usuarios</h1>
+            <p className={estilos.resumen} aria-live="polite">
+              {datos ? `${datos.total} ${datos.total === 1 ? 'cuenta' : 'cuentas'}` : ' '}
+            </p>
+          </div>
+          <EnlaceBoton to="/admin/usuarios/nuevo" variante="primario" className={estilos.crear}>
+            Crear cuenta
+          </EnlaceBoton>
+        </header>
       </div>
 
-      {consulta.isPending ? (
-        <Aviso variante="carga" titulo="Cargando usuarios…" />
-      ) : consulta.isError && !datos ? (
-        <Aviso
-          variante="error"
-          titulo="No pudimos cargar los usuarios. Revisa tu internet e inténtalo otra vez."
-          onReintentar={() => void consulta.refetch()}
-        />
-      ) : datos && datos.items.length === 0 ? (
-        <Aviso
-          variante="vacio"
-          titulo={hayFiltros ? 'No hay usuarios con esos filtros' : 'Todavía no hay usuarios'}
-        >
-          {hayFiltros ? 'Prueba con otra búsqueda o quita algún filtro.' : null}
-        </Aviso>
-      ) : datos ? (
-        <>
-          <table
-            role="table"
-            className={estilos.tabla}
-            aria-busy={consulta.isFetching || undefined}
-            data-actualizando={consulta.isPlaceholderData || undefined}
-          >
-            <caption className="solo-lector">Usuarios de tu universidad</caption>
-            <thead role="rowgroup">
-              <tr role="row">
-                <th role="columnheader" scope="col">
-                  Persona
-                </th>
-                <th role="columnheader" scope="col">
-                  Rol
-                </th>
-                <th role="columnheader" scope="col">
-                  Estado
-                </th>
-                <th role="columnheader" scope="col">
-                  Último acceso
-                </th>
-                <th role="columnheader" scope="col">
-                  Acciones
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {datos.items.map((u) => {
-                const esYo = u.id === yo?.id;
-                return (
-                  <tr role="row" key={u.id} className={estilos.fila}>
-                    <td role="cell" className={estilos.persona}>
-                      <span className={estilos.nombre}>
-                        {nombreVisible(u)}
-                        {esYo && <span className={estilos.tu}> (tú)</span>}
-                      </span>
-                      {(u.nombres || u.apellidos) && (
-                        <span className={estilos.correo}>{u.email}</span>
-                      )}
-                    </td>
-                    <td role="cell" data-etiqueta="Rol" className={estilos.dato}>
-                      {NOMBRE_ROL[u.rol]}
-                    </td>
-                    <td role="cell" data-etiqueta="Estado" className={estilos.dato}>
-                      <span className={estilos.estado} data-estado={u.estado}>
-                        <IconoEstado estado={u.estado} />
-                        {NOMBRE_ESTADO[u.estado]}
-                      </span>
-                    </td>
-                    <td role="cell" data-etiqueta="Último acceso" className={estilos.dato}>
-                      {fechaCorta(u.ultimoAcceso)}
-                    </td>
-                    <td role="cell" className={estilos.acciones}>
-                      {!esYo && u.estado === 'activa' && (
-                        <button
-                          type="button"
-                          className={estilos.accion}
-                          onClick={() => setAbierta({ usuario: u, accion: 'suspender' })}
-                          aria-label={`Suspender a ${nombreVisible(u)}`}
-                        >
-                          Suspender
-                        </button>
-                      )}
-                      {u.estado === 'suspendida' && (
-                        <button
-                          type="button"
-                          className={estilos.accion}
-                          onClick={() => setAbierta({ usuario: u, accion: 'reactivar' })}
-                          aria-label={`Reactivar a ${nombreVisible(u)}`}
-                        >
-                          Reactivar
-                        </button>
-                      )}
-                      {!esYo && u.estado !== 'pendiente_eliminacion' && (
-                        <button
-                          type="button"
-                          className={estilos.accion}
-                          onClick={() => setAbierta({ usuario: u, accion: 'password' })}
-                          aria-label={`Asignar una contraseña temporal a ${nombreVisible(u)}`}
-                        >
-                          Contraseña temporal
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+      <div className={`${banda.cuerpo} ${estilos.pagina}`}>
+        {state?.creado && (
+          <Aviso variante="exito" titulo={`Listo, creamos la cuenta de ${state.creado}.`}>
+            Comunícale la contraseña temporal en persona: la cambiará al ingresar por primera vez.
+          </Aviso>
+        )}
 
-          <Paginador
-            pagina={datos.pagina}
-            total={datos.total}
-            tamano={TAMANO_PAGINA}
-            cargando={consulta.isPlaceholderData}
-            onCambiar={(nueva) => actualizar({ pagina: String(nueva) })}
+        <div className={estilos.filtros} role="search">
+          <CampoTexto
+            etiqueta="Buscar por correo o nombre"
+            type="search"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Por ejemplo, quispe"
+            value={texto}
+            onChange={(evento) => setTexto(evento.target.value)}
+            className={estilos.busqueda}
           />
-          {consulta.isError && (
-            <Aviso
-              variante="error"
-              titulo="No pudimos actualizar la lista. Lo que ves puede estar desactualizado."
-              onReintentar={() => void consulta.refetch()}
-            />
-          )}
-        </>
-      ) : null}
+          <CampoSelect
+            etiqueta="Rol"
+            value={rol ?? ''}
+            onChange={(evento) => actualizar({ rol: evento.target.value || undefined })}
+          >
+            <option value="">Todos los roles</option>
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {NOMBRE_ROL[r]}
+              </option>
+            ))}
+          </CampoSelect>
+          <CampoSelect
+            etiqueta="Estado"
+            value={estado ?? ''}
+            onChange={(evento) => actualizar({ estado: evento.target.value || undefined })}
+          >
+            <option value="">Todos los estados</option>
+            {ESTADOS.map((e) => (
+              <option key={e} value={e}>
+                {NOMBRE_ESTADO[e]}
+              </option>
+            ))}
+          </CampoSelect>
+        </div>
 
-      <AccionUsuario
-        usuario={abierta?.usuario ?? null}
-        accion={abierta?.accion ?? null}
-        onCerrar={() => setAbierta(null)}
-      />
+        {consulta.isPending ? (
+          <Aviso variante="carga" titulo="Cargando usuarios…" />
+        ) : consulta.isError && !datos ? (
+          <Aviso
+            variante="error"
+            titulo="No pudimos cargar los usuarios. Revisa tu internet e inténtalo otra vez."
+            onReintentar={() => void consulta.refetch()}
+          />
+        ) : datos && datos.items.length === 0 ? (
+          <Aviso
+            variante="vacio"
+            titulo={hayFiltros ? 'No hay usuarios con esos filtros' : 'Todavía no hay usuarios'}
+          >
+            {hayFiltros ? 'Prueba con otra búsqueda o quita algún filtro.' : null}
+          </Aviso>
+        ) : datos ? (
+          <>
+            <table
+              role="table"
+              className={estilos.tabla}
+              aria-busy={consulta.isFetching || undefined}
+              data-actualizando={consulta.isPlaceholderData || undefined}
+            >
+              <caption className="solo-lector">Usuarios de tu universidad</caption>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader" scope="col">
+                    Persona
+                  </th>
+                  <th role="columnheader" scope="col">
+                    Rol
+                  </th>
+                  <th role="columnheader" scope="col">
+                    Estado
+                  </th>
+                  <th role="columnheader" scope="col">
+                    Último acceso
+                  </th>
+                  <th role="columnheader" scope="col">
+                    Acciones
+                  </th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {datos.items.map((u) => {
+                  const esYo = u.id === yo?.id;
+                  return (
+                    <tr role="row" key={u.id} className={estilos.fila}>
+                      <td role="cell" className={estilos.persona}>
+                        <span className={estilos.nombre}>
+                          {nombreVisible(u)}
+                          {esYo && <span className={estilos.tu}> (tú)</span>}
+                        </span>
+                        {(u.nombres || u.apellidos) && (
+                          <span className={estilos.correo}>{u.email}</span>
+                        )}
+                      </td>
+                      <td role="cell" data-etiqueta="Rol" className={estilos.dato}>
+                        {NOMBRE_ROL[u.rol]}
+                      </td>
+                      <td role="cell" data-etiqueta="Estado" className={estilos.dato}>
+                        <span className={estilos.estado} data-estado={u.estado}>
+                          <IconoEstado estado={u.estado} />
+                          {NOMBRE_ESTADO[u.estado]}
+                        </span>
+                      </td>
+                      <td role="cell" data-etiqueta="Último acceso" className={estilos.dato}>
+                        {fechaCorta(u.ultimoAcceso)}
+                      </td>
+                      <td role="cell" className={estilos.acciones}>
+                        {!esYo && u.estado === 'activa' && (
+                          <button
+                            type="button"
+                            className={estilos.accion}
+                            onClick={() => setAbierta({ usuario: u, accion: 'suspender' })}
+                            aria-label={`Suspender a ${nombreVisible(u)}`}
+                          >
+                            Suspender
+                          </button>
+                        )}
+                        {u.estado === 'suspendida' && (
+                          <button
+                            type="button"
+                            className={estilos.accion}
+                            onClick={() => setAbierta({ usuario: u, accion: 'reactivar' })}
+                            aria-label={`Reactivar a ${nombreVisible(u)}`}
+                          >
+                            Reactivar
+                          </button>
+                        )}
+                        {!esYo && u.estado !== 'pendiente_eliminacion' && (
+                          <button
+                            type="button"
+                            className={estilos.accion}
+                            onClick={() => setAbierta({ usuario: u, accion: 'password' })}
+                            aria-label={`Asignar una contraseña temporal a ${nombreVisible(u)}`}
+                          >
+                            Contraseña temporal
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <Paginador
+              pagina={datos.pagina}
+              total={datos.total}
+              tamano={TAMANO_PAGINA}
+              cargando={consulta.isPlaceholderData}
+              onCambiar={(nueva) => actualizar({ pagina: String(nueva) })}
+            />
+            {consulta.isError && (
+              <Aviso
+                variante="error"
+                titulo="No pudimos actualizar la lista. Lo que ves puede estar desactualizado."
+                onReintentar={() => void consulta.refetch()}
+              />
+            )}
+          </>
+        ) : null}
+
+        <AccionUsuario
+          usuario={abierta?.usuario ?? null}
+          accion={abierta?.accion ?? null}
+          onCerrar={() => setAbierta(null)}
+        />
+      </div>
     </div>
   );
 }

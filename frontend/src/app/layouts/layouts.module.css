@@ -166,9 +166,9 @@
   }
 }
 
-/* --- Administración: cabecera y área más ancha para la tabla desde 768 px --- */
+/* --- Administración y orientador: cabecera blanca con la marca guinda (como la del usuario) --- */
 .cabecera {
-  border-bottom: var(--borde-ancho) solid var(--borde);
+  border-bottom: 1px solid var(--borde);
   background: var(--fondo);
 }
 
@@ -177,21 +177,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--espacio-12);
-  max-width: 1120px;
+  max-width: var(--ancho-contenido);
+  min-height: 72px;
   margin: 0 auto;
-  padding: var(--espacio-10) var(--margen-pantalla);
+  padding: var(--espacio-8) clamp(16px, 4vw, 40px);
 }
 
 .marca {
-  font: var(--texto-etiqueta);
-  letter-spacing: var(--espaciado-etiqueta);
-  text-transform: uppercase;
-  color: var(--morado-600);
+  font: 800 19px / 1.2 var(--fuente);
+  letter-spacing: -0.01em;
+  color: var(--guinda-700);
 }
 
 .enlacesCabecera {
   display: flex;
-  gap: var(--espacio-4);
+  gap: var(--espacio-6);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -200,21 +200,44 @@
 .enlaceCabecera {
   display: inline-flex;
   align-items: center;
-  min-height: var(--area-tactil);
-  padding: 0 var(--espacio-12);
-  border-radius: var(--radio-boton-pequeno);
-  color: var(--tinta-suave);
-  font: 800 14px / 1 var(--fuente);
+  min-height: 48px;
+  padding: 0 var(--espacio-16);
+  border-radius: var(--radio-boton);
+  color: var(--tinta);
+  font: 700 17px / 1 var(--fuente);
   text-decoration: none;
+  transition: background-color 150ms ease;
 }
 
+/* Activo: fondo guinda y texto blanco, como en la navegación del usuario. */
 .enlaceCabecera[aria-current='page'] {
-  background: var(--naranja-50);
-  color: var(--naranja-texto);
+  background: var(--guinda-700);
+  color: var(--sobre-guinda);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .enlaceCabecera:not([aria-current='page']):hover {
+    background: var(--fondo-sutil);
+  }
+}
+
+@media (max-width: 480px) {
+  .barraCabecera {
+    min-height: 64px;
+  }
+
+  .marca {
+    font-size: 17px;
+  }
+
+  .enlaceCabecera {
+    padding: 0 var(--espacio-12);
+    font-size: 15px;
+  }
 }
 
 .contenidoAdmin {
-  max-width: 1120px;
+  max-width: var(--ancho-test);
 }
 
 /* Enlace para saltar la cabecera con el teclado; aparece solo al enfocarlo. */

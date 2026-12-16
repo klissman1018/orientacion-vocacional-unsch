@@ -16,6 +16,11 @@
   --ancho: 600px;
 }
 
+/* Tablas de administración. */
+.ancho {
+  --ancho: var(--ancho-test);
+}
+
 /* Lectura larga (términos y política). */
 .lectura {
   --ancho: 760px;
