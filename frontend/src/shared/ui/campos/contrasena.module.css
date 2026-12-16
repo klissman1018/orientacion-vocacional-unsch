@@ -18,7 +18,7 @@
   background: transparent;
   border: 0;
   border-radius: var(--radio-boton-pequeno);
-  color: var(--tinta-suave);
+  color: var(--guinda-700);
 }
 
 .mostrar[aria-pressed='true'] {

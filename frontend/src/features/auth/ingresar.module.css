@@ -1,23 +1,91 @@
+/* --- Marco: foto a la izquierda y formulario a la derecha (en el celular, foto arriba) --- */
+.marco {
+  display: flex;
+  flex: 1;
+  min-height: 100dvh;
+}
+
+.foto {
+  position: relative;
+  flex: 1 1 46%;
+  overflow: hidden;
+  background: var(--guinda-900);
+}
+
+.foto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 52% 60%;
+}
+
+.lado {
+  flex: 1 1 54%;
+  min-width: 0;
+  padding: 30px clamp(20px, 5vw, 72px) 44px;
+  padding-left: max(clamp(20px, 5vw, 72px), env(safe-area-inset-left));
+  padding-right: max(clamp(20px, 5vw, 72px), env(safe-area-inset-right));
+}
+
+.columna {
+  max-width: var(--ancho-formulario);
+  margin: 0 auto;
+}
+
+.volver {
+  display: grid;
+  place-items: center;
+  width: var(--area-tactil);
+  height: var(--area-tactil);
+  margin-left: -10px;
+  border-radius: var(--radio-boton);
+  color: var(--guinda-700);
+}
+
+.volver svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-18);
+  margin: 34px 0 var(--espacio-10);
+}
+
+.wari {
+  flex: none;
+}
+
+.titulo {
+  font: var(--texto-h1);
+  letter-spacing: var(--espaciado-titulo);
+}
+
 .ingresar {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-18);
-  flex: 1;
-  padding-top: var(--espacio-12);
 }
 
 .campos {
   display: flex;
   flex-direction: column;
-  gap: var(--espacio-16);
+  gap: 20px;
 }
 
-/* La acción principal queda abajo, al alcance del pulgar. */
 .acciones {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-12);
-  margin-top: auto;
   padding-top: var(--espacio-8);
 }
 
@@ -30,32 +98,52 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--area-tactil);
-  color: var(--naranja-texto);
-  font-weight: 800;
-  text-underline-offset: 3px;
 }
 
-/* Bloqueo temporal: morado = "información", no culpa (DESIGN.md §2.2 y §7). */
+/* Bloqueo temporal: panel plano guinda claro = "información", no culpa (DESIGN.md §2.2 y §7). */
 .bloqueo {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-8);
   padding: var(--espacio-14) var(--espacio-16);
-  border: var(--borde-ancho) solid var(--morado-50);
-  border-radius: var(--radio-tarjeta);
   background: var(--fondo-sutil);
 }
 
 .tituloBloqueo {
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .reloj {
-  font: 900 32px / 1 var(--fuente);
+  font: 800 32px / 1 var(--fuente);
   font-variant-numeric: tabular-nums;
-  color: var(--morado-600);
+  color: var(--guinda-700);
 }
 
 .detalle {
   color: var(--tinta-suave);
+}
+
+@media (max-width: 820px) {
+  .marco {
+    flex-direction: column;
+  }
+
+  .foto {
+    flex: none;
+    height: 130px;
+  }
+
+  .lado {
+    flex: 1 1 auto;
+    padding-top: var(--espacio-18);
+  }
+
+  .encabezado {
+    margin-top: var(--espacio-22);
+  }
+
+  .wari {
+    width: 64px;
+    height: auto;
+  }
 }

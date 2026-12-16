@@ -50,7 +50,7 @@
 }
 
 .error .icono {
-  color: var(--naranja-texto);
+  color: var(--error);
 }
 
 .vacio .icono {
@@ -74,7 +74,7 @@
 }
 
 .titulo {
-  font: 800 15px / 1.4 var(--fuente);
+  font: 700 16px / 1.4 var(--fuente);
   color: var(--tinta);
 }
 

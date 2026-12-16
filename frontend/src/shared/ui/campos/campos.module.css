@@ -5,7 +5,7 @@
 }
 
 .etiqueta {
-  font: 800 14px / 1.3 var(--fuente);
+  font: 700 17px / 1.3 var(--fuente);
   color: var(--tinta);
 }
 
@@ -23,12 +23,12 @@
 .entrada {
   width: 100%;
   min-height: var(--alto-campo);
-  padding: var(--espacio-12) var(--espacio-14);
-  background: var(--fondo-sutil);
-  border: var(--borde-ancho) solid var(--borde);
+  padding: var(--espacio-12) var(--espacio-16);
+  background: var(--fondo);
+  border: var(--borde-campo-ancho) solid var(--borde-campo);
   border-radius: var(--radio-opcion);
   /* ≥ 16 px: con menos, Safari en iOS hace zoom al enfocar el campo. */
-  font: 700 16px / 1.3 var(--fuente);
+  font: 400 17px / 1.3 var(--fuente);
   color: var(--tinta);
   transition:
     border-color 150ms ease,
@@ -38,17 +38,16 @@
 
 .entrada::placeholder {
   color: var(--tinta-tenue);
-  font-weight: 600;
 }
 
 /* El contorno de foco es el global (DESIGN.md §10); aquí solo se aclara el campo activo. */
 .entrada:focus {
-  border-color: var(--turquesa-500);
-  background: var(--fondo);
+  border-color: var(--guinda-700);
 }
 
 .entrada[aria-invalid='true'] {
-  border-color: var(--naranja-texto);
+  border-color: var(--error);
+  border-width: var(--borde-ancho);
 }
 
 .conBoton {
@@ -60,8 +59,8 @@
   display: flex;
   align-items: flex-start;
   gap: var(--espacio-6);
-  font: 800 14px / 1.35 var(--fuente);
-  color: var(--naranja-texto);
+  font: 700 15px / 1.35 var(--fuente);
+  color: var(--error);
 }
 
 .iconoError {
@@ -125,7 +124,7 @@
 }
 
 .cuadro[aria-invalid='true']:not(:checked) {
-  border-color: var(--naranja-texto);
+  border-color: var(--error);
 }
 
 .marca {

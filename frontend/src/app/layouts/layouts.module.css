@@ -20,6 +20,16 @@
   padding-right: max(var(--margen-pantalla), env(safe-area-inset-right));
 }
 
+/*
+ * Pantallas de ancho completo del rediseño (portada, ingreso): la página lo pide con el atributo
+ * `data-pantalla-completa` y maneja sus propios márgenes y anchos máximos.
+ */
+.contenido:has(> [data-pantalla-completa]) {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+}
+
 /* --- Usuario: deja espacio para la navegación inferior fija --- */
 .conNavegacion {
   padding-bottom: calc(76px + env(safe-area-inset-bottom) + var(--espacio-22));

@@ -11,7 +11,8 @@ import { Aviso } from '../../shared/ui/Aviso';
 import { BotonPrimario } from '../../shared/ui/boton/BotonPrimario';
 import { CampoContrasena } from '../../shared/ui/campos/CampoContrasena';
 import { CampoTexto } from '../../shared/ui/campos/CampoTexto';
-import { BurbujaWari } from '../../shared/ui/wari/BurbujaWari';
+import { Wari } from '../../shared/ui/wari/Wari';
+import fotoPortada from '../../assets/fotos/portada-canon.webp';
 import { esquemaEmail } from '../../shared/validacion/reglas';
 import { useIniciarSesion } from './api';
 import estilos from './ingresar.module.css';
@@ -109,89 +110,114 @@ export function Ingresar() {
   const sesionTerminada = parametros.get('motivo') === 'sesion';
 
   return (
-    <form className={estilos.ingresar} onSubmit={enviar} noValidate>
-      <BurbujaWari como="h1">¡Qué bueno verte de nuevo!</BurbujaWari>
-
-      {sesionTerminada && !errorEnvio && !bloqueado && (
-        <Aviso variante="vacio" titulo="Tu sesión terminó. Ingresa de nuevo." />
-      )}
-
-      <div className={estilos.campos}>
-        <CampoTexto
-          etiqueta="Correo"
-          type="email"
-          inputMode="email"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          placeholder="nombre@correo.com"
-          error={errors.email?.message}
-          {...register('email')}
-        />
-        <Controller
-          control={control}
-          name="password"
-          render={({ field, fieldState }) => (
-            <CampoContrasena
-              etiqueta="Contraseña"
-              conReglas={false}
-              autoComplete="current-password"
-              name={field.name}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-              ref={field.ref}
-              error={fieldState.error?.message}
-            />
-          )}
+    <div className={estilos.marco} data-pantalla-completa>
+      <div className={estilos.foto}>
+        <img
+          src={fotoPortada}
+          alt="Joven de espaldas, sentado al borde de un cañón, mirando el río que rodea una gran roca"
+          width={1600}
+          height={1173}
+          fetchPriority="high"
         />
       </div>
 
-      {bloqueado && (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-labelledby="titulo-bloqueo"
-          className={estilos.bloqueo}
-        >
-          <p id="titulo-bloqueo" className={estilos.tituloBloqueo}>
-            Hiciste varios intentos seguidos. Podrás intentarlo de nuevo en
-            <span className="solo-lector"> {minutosDe(segundos)} minutos</span>
-          </p>
-          <p className={estilos.reloj} aria-hidden="true">
-            {formatoCuenta(segundos)}
-          </p>
-          <p className={estilos.detalle}>
-            Si olvidaste tu contraseña, pide ayuda al equipo de orientación de tu universidad.
-          </p>
+      <div className={estilos.lado}>
+        <div className={estilos.columna}>
+          <Link to="/" className={estilos.volver} aria-label="Volver">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </Link>
+
+          <form className={estilos.ingresar} onSubmit={enviar} noValidate>
+            <div className={estilos.encabezado}>
+              <Wari tamano={82} className={estilos.wari} />
+              <h1 className={estilos.titulo}>¡Qué bueno verte de nuevo!</h1>
+            </div>
+
+            {sesionTerminada && !errorEnvio && !bloqueado && (
+              <Aviso variante="vacio" titulo="Tu sesión terminó. Ingresa de nuevo." />
+            )}
+
+            <div className={estilos.campos}>
+              <CampoTexto
+                etiqueta="Correo"
+                type="email"
+                inputMode="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="nombre@correo.com"
+                error={errors.email?.message}
+                {...register('email')}
+              />
+              <Controller
+                control={control}
+                name="password"
+                render={({ field, fieldState }) => (
+                  <CampoContrasena
+                    etiqueta="Contraseña"
+                    conReglas={false}
+                    autoComplete="current-password"
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ref={field.ref}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
+            </div>
+
+            {bloqueado && (
+              <div
+                role="status"
+                aria-live="polite"
+                aria-labelledby="titulo-bloqueo"
+                className={estilos.bloqueo}
+              >
+                <p id="titulo-bloqueo" className={estilos.tituloBloqueo}>
+                  Hiciste varios intentos seguidos. Podrás intentarlo de nuevo en
+                  <span className="solo-lector"> {minutosDe(segundos)} minutos</span>
+                </p>
+                <p className={estilos.reloj} aria-hidden="true">
+                  {formatoCuenta(segundos)}
+                </p>
+                <p className={estilos.detalle}>
+                  Si olvidaste tu contraseña, pide ayuda al equipo de orientación de tu universidad.
+                </p>
+              </div>
+            )}
+
+            {errorEnvio && (
+              <Aviso
+                variante="error"
+                titulo={errorEnvio}
+                onReintentar={
+                  ingreso.error instanceof ErrorApi && ingreso.error.esTransitorio
+                    ? () => void enviar()
+                    : undefined
+                }
+              />
+            )}
+
+            <div className={estilos.acciones}>
+              <BotonPrimario
+                type="submit"
+                disabled={bloqueado}
+                cargando={ingreso.isPending}
+                textoCargando="Ingresando"
+              >
+                {bloqueado ? 'Espera para volver a intentar' : 'Ingresar'}
+              </BotonPrimario>
+              <p className={estilos.alternativa}>
+                ¿Aún no tienes cuenta? <Link to="/registro/rol">Crea tu cuenta</Link>
+              </p>
+            </div>
+          </form>
         </div>
-      )}
-
-      {errorEnvio && (
-        <Aviso
-          variante="error"
-          titulo={errorEnvio}
-          onReintentar={
-            ingreso.error instanceof ErrorApi && ingreso.error.esTransitorio
-              ? () => void enviar()
-              : undefined
-          }
-        />
-      )}
-
-      <div className={estilos.acciones}>
-        <BotonPrimario
-          type="submit"
-          disabled={bloqueado}
-          cargando={ingreso.isPending}
-          textoCargando="Ingresando"
-        >
-          {bloqueado ? 'Espera para volver a intentar' : 'Ingresar'}
-        </BotonPrimario>
-        <p className={estilos.alternativa}>
-          ¿Aún no tienes cuenta? <Link to="/registro/rol">Crea tu cuenta</Link>
-        </p>
       </div>
-    </form>
+    </div>
   );
 }

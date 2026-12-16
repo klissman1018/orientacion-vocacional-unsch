@@ -2,7 +2,8 @@ import { Link, type LinkProps } from 'react-router';
 import estilos from './boton.module.css';
 
 interface EnlaceBotonProps extends LinkProps {
-  variante?: 'primario' | 'secundario';
+  /** `sobreGuinda`: contorno blanco, para enlaces sobre las bandas guinda. */
+  variante?: 'primario' | 'secundario' | 'sobreGuinda';
 }
 
 /** Un enlace de navegación con el aspecto de un botón (`<a href>` real, DESIGN.md §10). */
