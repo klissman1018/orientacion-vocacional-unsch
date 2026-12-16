@@ -27,3 +27,23 @@
   transform-origin: left center;
   transition: transform 300ms var(--ease-in-out);
 }
+
+/* Sobre guinda (test): la barra arriba y "Paso n de 7" debajo, en blanco; relleno naranja. */
+.sobreGuinda {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--espacio-10);
+}
+
+.sobreGuinda .texto {
+  color: var(--sobre-guinda);
+}
+
+.sobreGuinda .pista {
+  flex: none;
+  background: var(--guinda-pista);
+}
+
+.sobreGuinda .relleno {
+  background: var(--naranja-500);
+}

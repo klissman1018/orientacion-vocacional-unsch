@@ -328,3 +328,6 @@ Rediseño visual aprobado por el dueño del proyecto. Cambia solo lo visible (co
 - **Perfil (`/perfil`):** banda guinda con el título y "Tu avance" (barra naranja sobre `--guinda-pista`); "Te falta" en un panel `--naranja-50` al costado, con Wari y enlaces a cada sección; secciones separadas por líneas finas, campos en dos columnas en computadora y "Guardar" naranja por sección (así lo muestra la maqueta aprobada).
 - **Botón secundario:** contorno y texto `--guinda-700` sobre blanco.
 - **Hoja inferior / modal:** fondo velado guinda, botón "Cerrar" con contorno guinda, esquinas de 16 px (12 px como modal en computadora).
+- **Test (`/test`):** introducción con foto a la izquierda y texto sobre `--guinda-700` (Wari junto al título, aviso orientativo en panel `--naranja-50`). En los pasos, banda guinda con Wari, título, barra naranja sobre `--guinda-pista`, "Paso n de 7" y el contador; cada actividad en una fila (enunciado a la izquierda, escala de 5 opciones a la derecha; en el celular, la escala debajo). Opción elegida en `--guinda-700` con texto blanco y punto naranja. Ancho máximo de 1120 px.
+- **Resultado (`/test/resultado`):** banda guinda con Wari celebrando; "Tu código" en panel `--turquesa-50` junto al gráfico; carreras debajo, separadas por una línea fina.
+- **Aviso orientativo:** panel plano `--naranja-50` con icono guinda (antes morado).
