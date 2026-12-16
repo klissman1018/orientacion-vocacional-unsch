@@ -327,6 +327,7 @@ export function PasoDatos() {
         abierta={documento !== undefined}
         onCerrar={() => setDocumentoAbierto(null)}
         titulo={documento?.titulo ?? ''}
+        nombreRegion={documento ? `Texto completo: ${documento.titulo}` : undefined}
       >
         {documento && (
           <>
