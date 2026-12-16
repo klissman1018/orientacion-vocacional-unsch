@@ -35,11 +35,11 @@
   color: var(--sobre-naranja);
 }
 
-/* --- Secundario: neutro --- */
+/* --- Secundario: contorno guinda sobre blanco --- */
 .secundario {
   background: var(--fondo);
-  border-color: var(--borde-campo);
-  color: var(--tinta);
+  border-color: var(--guinda-700);
+  color: var(--guinda-700);
 }
 
 /* --- Sobre guinda: contorno blanco, para las bandas y la portada --- */

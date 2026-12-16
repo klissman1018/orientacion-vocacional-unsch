@@ -32,27 +32,42 @@ const DESTINOS = [
   { a: '/cuenta', texto: 'Cuenta', icono: ICONOS.cuenta },
 ] as const;
 
-/** Postulante y estudiante: contenido y navegación inferior (Inicio, Perfil y Cuenta). */
+/**
+ * Postulante y estudiante: navegación con Inicio, Perfil y Cuenta. En el celular va fija abajo,
+ * al alcance del pulgar; en computadora (≥ 821 px) es una cabecera arriba con el nombre del sitio.
+ */
 export function LayoutUsuario() {
   return (
     <div className={estilos.pantalla}>
-      <main id="contenido" className={`${estilos.contenido} ${estilos.conNavegacion}`}>
+      <a href="#contenido" className={estilos.saltar}>
+        Saltar al contenido
+      </a>
+      <header className={estilos.cabeceraUsuario}>
+        <div className={estilos.barraUsuario}>
+          <span className={estilos.marcaUsuario}>Orientación vocacional UNSCH</span>
+          <nav className={estilos.navegacion} aria-label="Principal">
+            <ul className={estilos.listaNavegacion}>
+              {DESTINOS.map(({ a, texto, icono }) => (
+                <li key={a}>
+                  <NavLink to={a} className={estilos.itemNavegacion}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      {icono}
+                    </svg>
+                    {texto}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </header>
+      <main
+        id="contenido"
+        tabIndex={-1}
+        className={`${estilos.contenido} ${estilos.conNavegacion}`}
+      >
         <Outlet />
       </main>
-      <nav className={estilos.navegacion} aria-label="Principal">
-        <ul className={estilos.listaNavegacion}>
-          {DESTINOS.map(({ a, texto, icono }) => (
-            <li key={a}>
-              <NavLink to={a} className={estilos.itemNavegacion}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  {icono}
-                </svg>
-                {texto}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
     </div>
   );
 }

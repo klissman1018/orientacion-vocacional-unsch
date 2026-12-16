@@ -5,15 +5,26 @@ import estilos from './test-vocacional.module.css';
 
 /**
  * Tarjeta del test en el inicio y en el perfil (US3): sin resultado invita a hacerlo; con
- * resultado muestra el código, "Ver resultado" y "Repetir".
+ * resultado muestra el código, "Ver resultado" y "Repetir". `banda`: sobre la banda guinda del
+ * inicio (texto blanco y botón de contorno blanco); `panel`: panel plano claro (perfil).
  */
-export function TarjetaTest({ nivel = 2 }: { nivel?: 2 | 3 }) {
+export function TarjetaTest({
+  nivel = 2,
+  variante = 'panel',
+}: {
+  nivel?: 2 | 3;
+  variante?: 'banda' | 'panel';
+}) {
   const resultado = useResultadoTest();
   const Titulo = nivel === 2 ? 'h2' : 'h3';
   const datos = resultado.data;
+  const enBanda = variante === 'banda';
 
   return (
-    <section className={estilos.tarjetaTest} aria-labelledby="titulo-tarjeta-test">
+    <section
+      className={enBanda ? estilos.tarjetaBanda : estilos.tarjetaTest}
+      aria-labelledby="titulo-tarjeta-test"
+    >
       <Titulo id="titulo-tarjeta-test" className={estilos.tituloSeccion}>
         {datos ? 'Tu test vocacional' : 'Descubre tus intereses'}
       </Titulo>
@@ -28,9 +39,13 @@ export function TarjetaTest({ nivel = 2 }: { nivel?: 2 | 3 }) {
             <span className={estilos.nota}> ({nombresDelCodigo(datos.codigo)})</span>
           </p>
           <div className={estilos.acciones}>
-            <EnlaceBoton to="/test">Repetir</EnlaceBoton>
-            {/* Secundario: en el inicio la acción naranja es completar el perfil (DESIGN.md §4). */}
-            <EnlaceBoton to="/test/resultado">Ver resultado</EnlaceBoton>
+            <EnlaceBoton to="/test" variante={enBanda ? 'sobreGuinda' : 'secundario'}>
+              Repetir
+            </EnlaceBoton>
+            {/* En la banda del inicio el test va primero: "Ver resultado" es la acción naranja. */}
+            <EnlaceBoton to="/test/resultado" variante={enBanda ? 'primario' : 'secundario'}>
+              Ver resultado
+            </EnlaceBoton>
           </div>
         </>
       ) : (

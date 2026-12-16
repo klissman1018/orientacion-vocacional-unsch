@@ -196,10 +196,59 @@
   background: var(--turquesa-50);
 }
 
+/* Panel plano claro (perfil): sin borde ni sombra (rediseño guinda). */
 .tarjetaTest {
-  border-color: var(--naranja-500);
-  border-bottom: var(--profundidad) solid var(--naranja-700);
+  border: 0;
   background: var(--naranja-50);
+  padding: var(--espacio-22) clamp(18px, 3vw, 30px);
+}
+
+.tarjetaTest > a {
+  align-self: flex-start;
+  width: auto;
+  padding-inline: 32px;
+}
+
+/* Sobre la banda guinda del inicio: sin fondo propio, texto blanco. */
+.tarjetaBanda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-10);
+  color: var(--sobre-guinda);
+}
+
+.tarjetaBanda .tituloSeccion {
+  font: 800 clamp(24px, 2.4vw, 30px) / 1.15 var(--fuente);
+  letter-spacing: var(--espaciado-titulo);
+  color: var(--sobre-guinda);
+}
+
+.tarjetaBanda .nota,
+.tarjetaBanda .resumenCodigo {
+  max-width: 34em;
+  color: var(--sobre-guinda);
+  font: var(--texto-cuerpo);
+  font-size: 18px;
+}
+
+.tarjetaBanda .nota {
+  margin-bottom: var(--espacio-12);
+}
+
+.tarjetaBanda > a,
+.tarjetaBanda .acciones > a {
+  width: auto;
+  padding-inline: 32px;
+}
+
+.tarjetaBanda .acciones {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: var(--espacio-12);
+}
+
+.tarjetaBanda > a {
+  align-self: flex-start;
 }
 
 .etiqueta {
@@ -235,7 +284,7 @@
 }
 
 .codigoPequeno {
-  font: 900 20px / 1 var(--fuente);
+  font: 800 20px / 1 var(--fuente);
   letter-spacing: 2px;
 }
 

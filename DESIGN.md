@@ -323,3 +323,8 @@ Rediseño visual aprobado por el dueño del proyecto. Cambia solo lo visible (co
 - **Opción seleccionable:** alto ≥ 96 px, borde de 2 px `--borde-fuerte`, radio 8, sin borde inferior grueso; la elegida se pinta de `--guinda-700` con texto blanco y el indicador pasa a círculo naranja con ✓.
 - **Casilla:** borde de 2 px `--borde-campo`, radio 4; marcada, fondo `--guinda-700` con ✓ blanco.
 - **Reglas de contraseña:** pendiente, círculo `--borde-fuerte` con punto; cumplida, círculo `--turquesa-700` con ✓ blanco y texto `--turquesa-texto` en 700.
+- **Navegación del usuario:** en el celular, fija abajo; en computadora (≥ 821 px), cabecera arriba con "Orientación vocacional UNSCH". El destino activo tiene fondo `--guinda-700` y texto blanco. Hay un enlace "Saltar al contenido".
+- **Inicio (`/inicio`):** banda `--guinda-700` con Wari, el saludo y el test (foto a la derecha solo en computadora); debajo, "Tu perfil" con barra turquesa y botón secundario, y "Te falta" en un panel `--naranja-50`.
+- **Perfil (`/perfil`):** banda guinda con el título y "Tu avance" (barra naranja sobre `--guinda-pista`); "Te falta" en un panel `--naranja-50` al costado, con Wari y enlaces a cada sección; secciones separadas por líneas finas, campos en dos columnas en computadora y "Guardar" naranja por sección (así lo muestra la maqueta aprobada).
+- **Botón secundario:** contorno y texto `--guinda-700` sobre blanco.
+- **Hoja inferior / modal:** fondo velado guinda, botón "Cerrar" con contorno guinda, esquinas de 16 px (12 px como modal en computadora).

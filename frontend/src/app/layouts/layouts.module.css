@@ -30,9 +30,18 @@
   gap: 0;
 }
 
-/* --- Usuario: deja espacio para la navegación inferior fija --- */
+/* --- Usuario: navegación fija abajo en el celular; cabecera arriba en computadora --- */
 .conNavegacion {
   padding-bottom: calc(76px + env(safe-area-inset-bottom) + var(--espacio-22));
+}
+
+/* Las pantallas de ancho completo conservan el espacio de la navegación inferior. */
+.contenido.conNavegacion:has(> [data-pantalla-completa]) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+.marcaUsuario {
+  display: none;
 }
 
 .navegacion {
@@ -40,7 +49,7 @@
   inset: auto 0 0;
   z-index: 10;
   background: var(--fondo);
-  border-top: var(--borde-ancho) solid var(--borde);
+  border-top: 1px solid var(--borde);
   padding: var(--espacio-8) var(--margen-pantalla)
     calc(var(--espacio-8) + env(safe-area-inset-bottom));
 }
@@ -63,13 +72,14 @@
   gap: 2px;
   min-width: 72px;
   min-height: 56px;
-  padding: var(--espacio-4) var(--espacio-8);
-  border: var(--borde-ancho) solid transparent;
-  border-radius: var(--radio-opcion);
-  color: var(--tinta-suave);
-  font: 800 13px / 1.2 var(--fuente);
+  padding: var(--espacio-4) var(--espacio-12);
+  border-radius: var(--radio-boton);
+  color: var(--tinta);
+  font: 700 14px / 1.2 var(--fuente);
   text-decoration: none;
-  transition: transform var(--duracion-presion) var(--ease-out);
+  transition:
+    transform var(--duracion-presion) var(--ease-out),
+    background-color 150ms ease;
 }
 
 .itemNavegacion:active {
@@ -77,28 +87,83 @@
 }
 
 .itemNavegacion svg {
-  width: 26px;
-  height: 26px;
-  color: var(--icono-inactivo);
+  width: 22px;
+  height: 22px;
+  color: currentColor;
 }
 
 .itemNavegacion svg :global(*) {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-/* Activo: fondo naranja-50 y borde (DESIGN.md §5), más el texto en naranja. */
+/* Activo: fondo guinda y texto blanco; además del color cambia el fondo (no solo el texto). */
 .itemNavegacion[aria-current='page'] {
-  background: var(--naranja-50);
-  border-color: var(--naranja-100);
-  color: var(--naranja-texto);
+  background: var(--guinda-700);
+  color: var(--sobre-guinda);
 }
 
-.itemNavegacion[aria-current='page'] svg {
-  color: var(--naranja-texto);
+@media (hover: hover) and (pointer: fine) {
+  .itemNavegacion:not([aria-current='page']):hover {
+    background: var(--fondo-sutil);
+  }
+}
+
+@media (min-width: 821px) {
+  .cabeceraUsuario {
+    border-bottom: 1px solid var(--borde);
+    background: var(--fondo);
+  }
+
+  .barraUsuario {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-16);
+    max-width: var(--ancho-contenido);
+    min-height: 72px;
+    margin: 0 auto;
+    padding: 0 clamp(20px, 4vw, 40px);
+  }
+
+  .marcaUsuario {
+    display: block;
+    font: 800 19px / 1.2 var(--fuente);
+    letter-spacing: -0.01em;
+    color: var(--guinda-700);
+  }
+
+  .navegacion {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .listaNavegacion {
+    gap: var(--espacio-6);
+    max-width: none;
+  }
+
+  .itemNavegacion {
+    flex-direction: row;
+    gap: var(--espacio-8);
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 var(--espacio-16);
+    font-size: 17px;
+  }
+
+  .conNavegacion {
+    padding-bottom: var(--espacio-22);
+  }
+
+  .contenido.conNavegacion:has(> [data-pantalla-completa]) {
+    padding-bottom: 0;
+  }
 }
 
 /* --- Administración: cabecera y área más ancha para la tabla desde 768 px --- */

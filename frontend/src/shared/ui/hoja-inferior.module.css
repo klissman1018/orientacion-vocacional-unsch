@@ -34,7 +34,7 @@
 }
 
 .hoja::backdrop {
-  background: rgb(46 42 59 / 0.45);
+  background: rgb(58 10 30 / 0.5);
   opacity: 1;
   transition:
     opacity var(--duracion-entrada) ease,
@@ -73,11 +73,12 @@
   justify-content: space-between;
   gap: var(--espacio-12);
   padding: var(--espacio-8) var(--margen-pantalla) var(--espacio-10);
-  border-bottom: var(--borde-ancho) solid var(--borde);
+  border-bottom: 1px solid var(--borde);
 }
 
 .titulo {
-  font: var(--texto-h2);
+  font: 800 20px / 1.25 var(--fuente);
+  letter-spacing: var(--espaciado-titulo);
 }
 
 .cerrar {
@@ -85,12 +86,11 @@
   min-width: var(--area-tactil);
   min-height: var(--area-tactil);
   padding: 0 var(--espacio-12);
-  border: var(--borde-ancho) solid var(--borde);
-  border-bottom-width: 4px;
-  border-bottom-color: var(--borde-fuerte);
-  border-radius: var(--radio-boton-pequeno);
+  border: var(--borde-ancho) solid var(--guinda-700);
+  border-radius: var(--radio-boton);
   background: var(--fondo);
-  font: 800 14px / 1 var(--fuente);
+  color: var(--guinda-700);
+  font: 700 15px / 1 var(--fuente);
 }
 
 .cuerpo {
@@ -112,7 +112,7 @@
     max-height: 80dvh;
     margin: auto;
     border-bottom: var(--borde-ancho) solid var(--borde);
-    border-radius: var(--radio-tarjeta);
+    border-radius: 12px;
     opacity: 1;
     transform: none;
     transition:
