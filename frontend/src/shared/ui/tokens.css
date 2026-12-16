@@ -19,9 +19,8 @@
   --amarillo-400: #ffc93c;
   --amarillo-texto: #8a6400;
 
-  /* Morado: en retiro con el rediseño guinda; queda solo mientras otras pantallas lo usen. */
+  /* Morado: solo en el confeti de Wari (la mascota se reutiliza tal cual). */
   --morado-600: #6a4fc9;
-  --morado-50: #f1ecfb;
 
   /* Guinda (rediseño 2026-12): portada, bandas, selección y enlaces. */
   --guinda-900: #3a0a1e;
@@ -33,7 +32,6 @@
   --tinta: #3a0a1e;
   --tinta-suave: #6e4453;
   --tinta-tenue: #6e4453;
-  --icono-inactivo: #8c849e;
 
   --borde: #e3d5da;
   --borde-fuerte: #d9c6cd;
@@ -81,19 +79,14 @@
   --margen-pantalla: 18px;
   --espacio-bloque: 14px;
 
-  /* --- Formas y profundidad (§4) --- */
+  /* --- Formas (§4 y §15): paneles planos sin esquinas; botones y opciones de 8 px --- */
   --radio-chip: 10px;
-  --radio-boton-pequeno: 12px;
+  --radio-boton-pequeno: 8px;
   --radio-opcion: 8px;
   --radio-boton: 8px;
-  --radio-tarjeta: 0;
   --radio-completo: 999px;
   --borde-ancho: 2px;
   --borde-campo-ancho: 1.5px;
-  /* Borde inferior grueso: lo conservan las opciones y casillas; los botones ya no (rediseño). */
-  --profundidad: 5px;
-  --profundidad-presionada: 2px;
-  --desplazamiento-presion: 3px;
 
   /* --- Tamaños mínimos (§5 y §10) --- */
   --alto-boton: 56px;

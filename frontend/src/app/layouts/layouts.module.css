@@ -246,10 +246,15 @@
   top: var(--espacio-8);
   left: var(--espacio-8);
   z-index: 20;
-  padding: var(--espacio-10) var(--espacio-14);
-  background: var(--fondo);
-  border: var(--borde-ancho) solid var(--turquesa-500);
-  border-radius: var(--radio-boton-pequeno);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--area-tactil);
+  padding: 0 var(--espacio-16);
+  border-radius: var(--radio-boton);
+  background: var(--guinda-700);
+  color: var(--sobre-guinda);
+  font: 700 17px / 1 var(--fuente);
+  text-decoration: none;
   transform: translateY(-200%);
 }
 

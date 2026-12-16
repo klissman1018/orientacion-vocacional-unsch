@@ -11,17 +11,21 @@ export function SinPermiso() {
   const inicio = usuario ? inicioPorRol(usuario.rol) : RUTAS.bienvenida;
 
   return (
-    <div className={estilos.pagina}>
-      <BurbujaWari>Esta parte es para otro tipo de cuenta. Te llevo a la tuya.</BurbujaWari>
-      <div className={estilos.textos}>
-        <h1>No tienes permiso para ver esta página.</h1>
-        <p className={estilos.detalle}>
-          Si crees que deberías poder verla, escríbele al equipo de orientación de tu universidad.
-        </p>
+    <div className={estilos.pagina} data-pantalla-completa>
+      <div className={estilos.columna}>
+        <BurbujaWari sinBurbuja tamanoWari={72} className={estilos.wari}>
+          Esta parte es para otro tipo de cuenta. Te llevo a la tuya.
+        </BurbujaWari>
+        <div className={estilos.textos}>
+          <h1>No tienes permiso para ver esta página.</h1>
+          <p className={estilos.detalle}>
+            Si crees que deberías poder verla, escríbele al equipo de orientación de tu universidad.
+          </p>
+        </div>
+        <EnlaceBoton to={inicio} variante="primario" replace className={estilos.boton}>
+          Ir a mi inicio
+        </EnlaceBoton>
       </div>
-      <EnlaceBoton to={inicio} variante="primario" replace>
-        Ir a mi inicio
-      </EnlaceBoton>
     </div>
   );
 }

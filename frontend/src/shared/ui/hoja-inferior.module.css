@@ -9,7 +9,7 @@
   padding: 0;
   border: var(--borde-ancho) solid var(--borde);
   border-bottom: 0;
-  /* Esquinas propias: `--radio-tarjeta` es 0 desde el rediseño guinda. */
+  /* Esquinas propias: los paneles del rediseño guinda no tienen esquinas redondeadas. */
   border-radius: 16px 16px 0 0;
   background: var(--fondo);
   color: var(--tinta);

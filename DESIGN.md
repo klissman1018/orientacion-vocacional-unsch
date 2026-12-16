@@ -41,8 +41,7 @@ Tema claro por defecto. Fondo blanco, bandas guinda, acentos cálidos y saturado
 | `--turquesa-50` | `#E3F7F4` | Fondo de opción seleccionada y chips de coincidencia |
 | `--amarillo-400` | `#FFC93C` | **Recompensa**: XP, logros, pompón de Wari |
 | `--amarillo-texto` | `#8A6400` | Texto amarillo sobre blanco |
-| `--morado-600` | `#6A4FC9` | **En retiro** (rediseño guinda): queda solo mientras haya pantallas sin migrar |
-| `--morado-50` | `#F1ECFB` | **En retiro**, igual que `--morado-600` |
+| `--morado-600` | `#6A4FC9` | Solo el confeti de Wari (la mascota se reutiliza tal cual); ninguna pantalla lo usa |
 | `--guinda-900` | `#3A0A1E` | **Portada** y anillo interior del foco |
 | `--guinda-700` | `#7A1633` | **Bandas, selección y enlaces** |
 | `--guinda-pista` | `#A24A64` | Pista de barras de avance sobre guinda |
@@ -51,7 +50,6 @@ Tema claro por defecto. Fondo blanco, bandas guinda, acentos cálidos y saturado
 | `--tinta` | `#3A0A1E` | Texto principal |
 | `--tinta-suave` | `#6E4453` | Texto secundario |
 | `--tinta-tenue` | `#6E4453` | Notas y ayudas (mínimo 13 px) |
-| `--icono-inactivo` | `#8C849E` | **Solo iconos** e indicadores, nunca texto pequeño |
 | `--borde` | `#E3D5DA` | Líneas finas, opciones y separadores |
 | `--borde-fuerte` | `#D9C6CD` | Borde inferior de elementos neutros |
 | `--borde-campo` | `#8A6873` | Borde de campos de texto (1.5 px) y del botón secundario |
@@ -97,10 +95,10 @@ Nunca menos de 12 px. Pesos: 800 en títulos, 700 en botones y etiquetas, 400 en
 ## 4. Espaciado, formas y profundidad
 
 - **Escala de espaciado (px):** 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 22. El margen lateral de pantalla es **18 px**; el espacio entre bloques, **14 px**.
-- **Radios:** 10 (chips) · 12 (botones pequeños) · 8 (botones, campos y opciones) · 0 (tarjetas: ya no hay tarjetas, ver abajo) · círculo (nodos de la ruta, avatares).
+- **Radios:** 10 (chips) · 8 (botones, botones pequeños, campos y opciones) · 0 (paneles y bandas) · círculo (nodos de la ruta, avatares). La hoja inferior conserva esquinas propias (16 px arriba en el celular, 12 px como modal).
 - **Bordes:** 2 px sólidos; 1.5 px `--borde-campo` en los campos. Sin sombras.
 - **Planos (rediseño guinda):** las tarjetas se reemplazan por **bandas de color, paneles planos y líneas finas**. Los botones ya no llevan el borde inferior grueso: al presionar se encogen a `scale(0.97)`.
-- **Profundidad "física" (en retiro):** el borde inferior más grueso y oscuro queda solo en opciones y casillas de las pantallas aún no migradas.
+- **Profundidad "física" (retirada):** ya no hay borde inferior grueso en ninguna pantalla; se quitaron `--profundidad`, `--profundidad-presionada` y `--desplazamiento-presion`.
 
 ```css
 .boton-primario {
@@ -122,7 +120,7 @@ Nunca menos de 12 px. Pesos: 800 en títulos, 700 en botones y etiquetas, 400 en
 | Componente | Especificación | Dónde se ve |
 |---|---|---|
 | **Botón primario** | Alto 56 px, radio 8, naranja plano, texto 18 px · 700 sin mayúsculas forzadas | "Crear mi cuenta", "Ingresar" |
-| **Botón secundario** | Alto 56 px, radio 8, blanco con borde de 2 px `--borde-campo` | "Comparar", "No es para mí" |
+| **Botón secundario** | Alto 56 px, radio 8, blanco con borde de 2 px y texto `--guinda-700` | "Comparar", "No es para mí" |
 | **Botón sobre guinda** | Como el secundario, pero transparente con borde y texto blancos | "Ya tengo cuenta" en la portada |
 | **Botón deshabilitado** | Fondo `--borde`, texto `--tinta-tenue`; el texto explica qué falta ("Elige al menos una") | Paso 1 sin selección |
 | **Campo de texto** | Alto 54 px, fondo blanco, borde de 1.5 px `--borde-campo`, radio 8; con error, borde de 2 px `--error` | Ingreso, registro, perfil |
@@ -217,7 +215,7 @@ Son exclusivos de Wari: no se usan en otros componentes.
 - Degradados morados o azules de fondo y efectos de vidrio.
 - Tarjetas con borde de color solo a la izquierda.
 - Emojis como iconos (usar SVG de trazo, 2–3 px).
-- Sombras difusas grandes (`box-shadow` con blur); la profundidad es el borde inferior.
+- Sombras difusas grandes (`box-shadow` con blur); la jerarquía la dan las bandas, los paneles planos y las líneas finas.
 - Fuentes Inter, Roboto o del sistema como tipografía de marca.
 - Paneles con muchas tarjetas iguales en cuadrícula: **una decisión por pantalla**.
 - Texto de relleno ("Lorem ipsum") o cifras inventadas en producción.
@@ -233,10 +231,10 @@ Son exclusivos de Wari: no se usan en otros componentes.
   --naranja-100: #FFD9BD;  --naranja-50: #FFF3E8;
   --turquesa-500: #1FB5A5; --turquesa-700: #16897D; --turquesa-texto: #0F5F57; --turquesa-50: #E3F7F4;
   --amarillo-400: #FFC93C; --amarillo-texto: #8A6400;
-  --morado-600: #6A4FC9;   --morado-50: #F1ECFB; /* en retiro */
+  --morado-600: #6A4FC9; /* solo confeti de Wari */
   --guinda-900: #3A0A1E;   --guinda-700: #7A1633; --guinda-pista: #A24A64;
   --sobre-guinda: #FFFFFF; --sobre-guinda-suave: #F0DDE3;
-  --tinta: #3A0A1E; --tinta-suave: #6E4453; --tinta-tenue: #6E4453; --icono-inactivo: #8C849E;
+  --tinta: #3A0A1E; --tinta-suave: #6E4453; --tinta-tenue: #6E4453;
   --borde: #E3D5DA; --borde-fuerte: #D9C6CD; --borde-campo: #8A6873; --pista: #EFE3E7;
   --fondo: #FFFFFF; --fondo-sutil: #F7EFF2; --error: #A3121F;
   --sobre-naranja: #2A1A10; --sobre-turquesa: #06312C;
@@ -246,8 +244,8 @@ Son exclusivos de Wari: no se usan en otros componentes.
   --fuente: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
 
   /* Forma */
-  --radio-chip: 10px; --radio-boton: 8px; --radio-opcion: 8px; --radio-tarjeta: 0;
-  --borde-ancho: 2px; --borde-campo-ancho: 1.5px; --profundidad: 5px;
+  --radio-chip: 10px; --radio-boton: 8px; --radio-boton-pequeno: 8px; --radio-opcion: 8px;
+  --borde-ancho: 2px; --borde-campo-ancho: 1.5px;
 
   /* Anchos máximos */
   --ancho-contenido: 1280px; --ancho-test: 1120px; --ancho-formulario: 520px;
@@ -335,3 +333,7 @@ Rediseño visual aprobado por el dueño del proyecto. Cambia solo lo visible (co
 - **Cuenta, contraseña y eliminación:** "Tu acceso" y "Documentos" en dos paneles lado a lado (uno debajo del otro en el celular); la zona "Eliminar mi cuenta" separada por una línea fina; el plazo para arrepentirse en panel plano claro (antes borde morado). Enlaces en `--guinda-700`.
 - **Documentos legales:** "Volver" y el título sobre la banda; versión en `--sobre-guinda-suave`; el aviso de borrador en panel plano `--naranja-50`.
 - **Administración y orientador:** cabecera blanca de 72 px con la marca en `--guinda-700` (antes etiqueta morada) y enlaces con el activo en fondo guinda y texto blanco. `/admin/usuarios`: banda con título, cantidad y "Crear cuenta"; tabla con línea fina de 1 px y cabecera `--fondo-sutil` (tarjetas planas en el celular); acciones de fila y paginador con contorno guinda; estado "pendiente de eliminación" en `--naranja-50` con texto guinda (antes morado). `/admin/usuarios/nuevo` y `/orientador` sobre la base de banda; "Muy pronto" en panel plano con candado guinda.
+- **404 y sin permiso:** toda la pantalla en `--guinda-700`; Wari sin burbuja dice su frase en `--sobre-guinda-suave` (20 px), el título en blanco y "Ir al inicio" naranja.
+- **Avisos (carga, error, vacío, éxito):** paneles planos sin borde (`--fondo-sutil`, `--naranja-50`, `--turquesa-50`); el icono de "vacío" en guinda.
+- **Franja del entorno de pruebas:** `--pista` con línea inferior guinda (antes morado). **"Saltar al contenido":** guinda con texto blanco al enfocarlo.
+- **Tokens retirados:** `--morado-50`, `--icono-inactivo`, `--radio-tarjeta`, `--profundidad`, `--profundidad-presionada` y `--desplazamiento-presion`. `--radio-boton-pequeno` pasa a 8 px.
