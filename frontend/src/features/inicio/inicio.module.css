@@ -74,18 +74,21 @@
   padding: 50px clamp(20px, 4vw, 40px) 40px;
 }
 
+/* Dos paneles lado a lado con la misma altura. */
 .avance {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 28px 72px;
+  align-items: stretch;
+  gap: 24px 28px;
 }
 
 .resumenAvance {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-18);
-  padding-top: var(--espacio-12);
+  padding: 26px 30px;
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
 }
 
 .cabeceraAvance {
@@ -98,6 +101,7 @@
 .tituloAvance {
   font: 800 28px / 1.15 var(--fuente);
   letter-spacing: var(--espaciado-titulo);
+  color: var(--guinda-700);
 }
 
 .porcentaje {
@@ -111,7 +115,8 @@
   position: relative;
   height: 10px;
   overflow: hidden;
-  background: var(--pista);
+  /* Blanca: sobre el panel guinda claro la pista guinda no se distinguiría. */
+  background: var(--fondo);
 }
 
 .relleno {
@@ -128,13 +133,14 @@
   padding-inline: 26px;
 }
 
-/* Panel plano claro con lo que falta. */
+/* Panel naranja con lo que falta. */
 .panelFaltantes {
   display: flex;
   flex-direction: column;
   gap: var(--espacio-10);
   padding: 26px 30px;
-  background: var(--naranja-50);
+  border-top: var(--panel-linea) solid var(--naranja-700);
+  background: var(--panel-naranja);
 }
 
 .detalle {
@@ -171,8 +177,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .resumenAvance {
-    padding-top: 0;
+  .resumenAvance,
+  .panelFaltantes {
+    padding: 22px 20px;
   }
 
   .faltantes {
@@ -192,7 +199,8 @@
   align-items: flex-start;
   gap: var(--espacio-16);
   padding: 24px 28px;
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
 }
 
 .candado {
@@ -212,6 +220,7 @@
 
 .tituloPronto {
   margin-bottom: var(--espacio-6);
+  color: var(--guinda-700);
   font: 800 22px / 1.2 var(--fuente);
   letter-spacing: var(--espaciado-titulo);
 }

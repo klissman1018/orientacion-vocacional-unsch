@@ -112,7 +112,7 @@
   min-width: 0;
 }
 
-/* Panel plano claro; queda a la vista al bajar por las secciones. */
+/* Panel naranja con línea arriba; queda a la vista al bajar por las secciones. */
 .teFalta {
   position: sticky;
   top: var(--espacio-22);
@@ -120,7 +120,8 @@
   flex-direction: column;
   gap: var(--espacio-12);
   padding: 26px 30px;
-  background: var(--naranja-50);
+  border-top: var(--panel-linea) solid var(--naranja-700);
+  background: var(--panel-naranja);
 }
 
 .cabeceraTeFalta {
@@ -144,7 +145,7 @@
 
 /* Cada pendiente es una fila tocable que lleva a su sección, separada por una línea fina. */
 .faltantes li {
-  border-top: 1px solid var(--naranja-100);
+  border-top: 1px solid rgb(217 106 31 / 0.35);
 }
 
 .faltantes a {
@@ -185,7 +186,8 @@
   align-items: flex-start;
   gap: var(--espacio-12);
   padding: var(--espacio-22) clamp(18px, 3vw, 30px);
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
 }
 
 .ingreso > button {

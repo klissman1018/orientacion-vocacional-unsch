@@ -95,9 +95,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--espacio-10);
-  /* Panel plano (rediseño guinda): sin borde ni sombra. */
+  /* Panel con línea guinda arriba (ajustes del rediseño). */
   padding: var(--espacio-16) var(--espacio-18);
-  background: var(--fondo-sutil);
+  border-top: var(--panel-linea) solid var(--guinda-700);
+  background: var(--panel);
   animation: aparecer var(--duracion-entrada) var(--ease-out);
 }
 

@@ -41,7 +41,8 @@
 /* El aviso de "Borrador" va como cita: panel plano destacado (naranja-50). */
 .contenido blockquote {
   padding: var(--espacio-16) var(--espacio-18);
-  background: var(--naranja-50);
+  border-top: var(--panel-linea) solid var(--naranja-700);
+  background: var(--panel-naranja);
   color: var(--tinta);
 }
 

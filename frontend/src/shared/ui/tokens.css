@@ -33,6 +33,16 @@
   --tinta-suave: #6e4453;
   --tinta-tenue: #6e4453;
 
+  /*
+   * Paneles (ajustes 2026-12): fondo más intenso que --fondo-sutil y una línea de color de 4 px
+   * arriba. Tinta, tinta suave, guinda, error y turquesa de texto pasan AA sobre los tres fondos;
+   * --naranja-texto no (4,1-4,3:1), así que no se usa dentro de un panel.
+   */
+  --panel: #f1e3e8;
+  --panel-naranja: #ffe6d1;
+  --panel-turquesa: #d4f1ec;
+  --panel-linea: 4px;
+
   --borde: #e3d5da;
   --borde-fuerte: #d9c6cd;
   --borde-campo: #8a6873;

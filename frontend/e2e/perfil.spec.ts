@@ -11,7 +11,8 @@ test.describe('Completar y editar el perfil', () => {
     await page.goto('/ingresar');
     await ingresarDesdeLaPantalla(page, email);
     await expect(page).toHaveURL(/\/inicio$/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('¡Hola!');
+    // Sin nombre en el perfil, el saludo sale del correo: "e2e-perfil-…" → letras de "e2e" → "Ee".
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('¡Hola, Ee!');
 
     // La tarjeta de avance lleva al perfil.
     await page.getByRole('link', { name: /completar mi perfil/i }).click();
@@ -29,7 +30,7 @@ test.describe('Completar y editar el perfil', () => {
       '25',
     );
 
-    // Al volver al inicio, Wari usa el nombre del perfil.
+    // Al volver al inicio, Wari usa el nombre del perfil y deja de usar el del correo.
     await page.getByRole('link', { name: 'Inicio', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('¡Hola, Klissman!');
 

@@ -7,6 +7,7 @@ import { useSesion } from '../auth/api';
 import { NOMBRE_CAMPO } from '../perfil/campos';
 import { TarjetaTest } from '../test-vocacional/TarjetaTest';
 import estilos from './inicio.module.css';
+import { nombreParaSaludo } from './saludo';
 
 /** `/inicio` del postulante y del estudiante (FR-010). */
 export function InicioUsuario() {
@@ -26,7 +27,7 @@ export function InicioUsuario() {
     );
   }
 
-  const nombre = usuario.nombres?.trim().split(/\s+/)[0];
+  const nombre = nombreParaSaludo(usuario.nombres, usuario.email);
   const avance = usuario.perfil;
 
   return (
