@@ -9,7 +9,7 @@ import estilos from './registro.module.css';
 export function RegistroMenor() {
   return (
     <div className={estilos.menor}>
-      <BurbujaWari como="h1">
+      <BurbujaWari como="h1" sinBurbuja>
         Para usar Ruta Wari necesitas tener al menos 14 años. ¡Te esperamos pronto!
       </BurbujaWari>
       <p className={estilos.ayuda}>

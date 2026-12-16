@@ -9,7 +9,8 @@
   padding: 0;
   border: var(--borde-ancho) solid var(--borde);
   border-bottom: 0;
-  border-radius: var(--radio-tarjeta) var(--radio-tarjeta) 0 0;
+  /* Esquinas propias: `--radio-tarjeta` es 0 desde el rediseño guinda. */
+  border-radius: 16px 16px 0 0;
   background: var(--fondo);
   color: var(--tinta);
   overflow: hidden;

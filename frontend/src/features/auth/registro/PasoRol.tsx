@@ -58,7 +58,9 @@ export function PasoRol() {
 
   return (
     <div className={estilos.paso}>
-      <BurbujaWari como="h1">¿Cómo te describes mejor?</BurbujaWari>
+      <BurbujaWari como="h1" sinBurbuja>
+        ¿Cómo te describes mejor?
+      </BurbujaWari>
 
       <fieldset className={estilos.opciones}>
         <legend className="solo-lector">Elige tu situación</legend>

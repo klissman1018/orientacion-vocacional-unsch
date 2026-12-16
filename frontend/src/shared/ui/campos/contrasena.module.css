@@ -51,14 +51,15 @@
 .regla {
   display: flex;
   align-items: center;
-  gap: var(--espacio-8);
-  font: var(--texto-pequeno);
-  color: var(--tinta-suave);
+  gap: var(--espacio-10);
+  font: 400 17px / 1.4 var(--fuente);
+  color: var(--tinta);
   transition: color 150ms ease;
 }
 
 .regla[data-cumple] {
   color: var(--turquesa-texto);
+  font-weight: 700;
 }
 
 /* Pendiente: punto gris. Cumplida: círculo turquesa con ✓ (forma distinta, no solo color). */
@@ -66,10 +67,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: var(--radio-completo);
-  background: var(--borde);
+  background: var(--borde-fuerte);
   transition: background-color 150ms ease;
 }
 
@@ -79,17 +80,17 @@
 }
 
 .marca circle {
-  fill: var(--icono-inactivo);
+  fill: var(--borde-campo);
 }
 
 .marca path {
   fill: none;
-  stroke: var(--sobre-turquesa);
+  stroke: var(--sobre-guinda);
   stroke-width: 3.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .regla[data-cumple] .marca {
-  background: var(--turquesa-500);
+  background: var(--turquesa-700);
 }

@@ -213,7 +213,9 @@ export function PasoDatos() {
 
   return (
     <form className={estilos.paso} onSubmit={crearCuenta} noValidate>
-      <BurbujaWari como="h1">Casi listo. Cuéntanos un poco más.</BurbujaWari>
+      <BurbujaWari como="h1" sinBurbuja>
+        Casi listo. Cuéntanos un poco más.
+      </BurbujaWari>
 
       <div className={estilos.campos}>
         <CampoTexto

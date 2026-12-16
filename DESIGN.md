@@ -318,4 +318,8 @@ Rediseño visual aprobado por el dueño del proyecto. Cambia solo lo visible (co
 - **Celular (≤ 820 px):** la foto pasa arriba con poca altura (o, en la portada, debajo del texto), el contenido queda en una columna y el menú se mantiene abajo. En computadora el menú va arriba.
 - **Pantallas de ancho completo:** la página lleva el atributo `data-pantalla-completa` y el layout público le quita su ancho y márgenes.
 - **Fotos:** en `frontend/src/assets/fotos/`, en WebP, con nombres fáciles de sustituir; su origen y texto alternativo están en el README de esa carpeta.
-- **Wari:** sobre guinda o junto al título aparece sin burbuja; la burbuja sigue en las pantallas no migradas.
+- **Wari:** sobre guinda o junto al título aparece sin burbuja (`<BurbujaWari sinBurbuja>`); la burbuja sigue en las pantallas no migradas.
+- **Registro:** cabecera con "Volver", "Paso n de 3" y una barra plana de 8 px (pista `--pista`, relleno turquesa). Cada paso tiene su foto.
+- **Opción seleccionable:** alto ≥ 96 px, borde de 2 px `--borde-fuerte`, radio 8, sin borde inferior grueso; la elegida se pinta de `--guinda-700` con texto blanco y el indicador pasa a círculo naranja con ✓.
+- **Casilla:** borde de 2 px `--borde-campo`, radio 4; marcada, fondo `--guinda-700` con ✓ blanco.
+- **Reglas de contraseña:** pendiente, círculo `--borde-fuerte` con punto; cumplida, círculo `--turquesa-700` con ✓ blanco y texto `--turquesa-texto` en 700.

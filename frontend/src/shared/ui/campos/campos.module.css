@@ -10,8 +10,9 @@
 }
 
 .ayuda {
-  font: var(--texto-pequeno);
-  color: var(--tinta-tenue);
+  margin-top: -4px;
+  font: 400 16px / 1.4 var(--fuente);
+  color: var(--tinta-suave);
 }
 
 .envoltura {
@@ -108,9 +109,8 @@
   inset: 0;
   margin: 0;
   background: var(--fondo);
-  border: var(--borde-ancho) solid var(--borde-fuerte);
-  border-bottom-width: 4px;
-  border-radius: 8px;
+  border: var(--borde-ancho) solid var(--borde-campo);
+  border-radius: 4px;
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -118,9 +118,8 @@
 }
 
 .cuadro:checked {
-  background: var(--turquesa-500);
-  border-color: var(--turquesa-500);
-  border-bottom-color: var(--turquesa-700);
+  background: var(--guinda-700);
+  border-color: var(--guinda-700);
 }
 
 .cuadro[aria-invalid='true']:not(:checked) {
@@ -140,7 +139,7 @@
 
 .marca path {
   fill: none;
-  stroke: var(--sobre-turquesa);
+  stroke: var(--sobre-guinda);
   stroke-width: 3.2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -152,7 +151,7 @@
 }
 
 .textoCasilla {
-  font: var(--texto-cuerpo);
+  font: 600 17px / 1.45 var(--fuente);
   color: var(--tinta);
 }
 

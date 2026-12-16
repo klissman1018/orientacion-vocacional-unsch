@@ -15,6 +15,7 @@ import { Wari } from '../../shared/ui/wari/Wari';
 import fotoPortada from '../../assets/fotos/portada-canon.webp';
 import { esquemaEmail } from '../../shared/validacion/reglas';
 import { useIniciarSesion } from './api';
+import marco from '../../shared/ui/pantalla-con-foto.module.css';
 import estilos from './ingresar.module.css';
 
 const esquema = z.object({
@@ -110,8 +111,8 @@ export function Ingresar() {
   const sesionTerminada = parametros.get('motivo') === 'sesion';
 
   return (
-    <div className={estilos.marco} data-pantalla-completa>
-      <div className={estilos.foto}>
+    <div className={marco.marco} data-pantalla-completa>
+      <div className={marco.foto}>
         <img
           src={fotoPortada}
           alt="Joven de espaldas, sentado al borde de un cañón, mirando el río que rodea una gran roca"
@@ -121,9 +122,9 @@ export function Ingresar() {
         />
       </div>
 
-      <div className={estilos.lado}>
-        <div className={estilos.columna}>
-          <Link to="/" className={estilos.volver} aria-label="Volver">
+      <div className={marco.lado}>
+        <div className={marco.columna}>
+          <Link to="/" className={marco.volver} aria-label="Volver">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" />
             </svg>

@@ -38,7 +38,9 @@ export function PasoCuenta() {
 
   return (
     <form className={estilos.paso} onSubmit={continuar} noValidate>
-      <BurbujaWari como="h1">Ahora crea tu cuenta.</BurbujaWari>
+      <BurbujaWari como="h1" sinBurbuja>
+        Ahora crea tu cuenta.
+      </BurbujaWari>
 
       <div className={estilos.campos}>
         <CampoTexto
