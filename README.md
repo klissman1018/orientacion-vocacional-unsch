@@ -113,12 +113,12 @@ Abre <http://localhost:5173>. La documentación de la API está en <http://local
 
 ## Pruebas
 
-Recuento al 2026-12-12 en la rama `main`, todas en verde:
+Recuento al 2026-12-16 en la rama `main`, todas en verde:
 
 | Tipo                       | Herramienta                                                   | Pruebas                               | Cómo se ejecuta                                                                |
 | -------------------------- | ------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------ |
 | Unitarias del backend      | Jest (cobertura ≥ 70 % exigida en `domain/` y `application/`) | **485** (46 suites)                   | `npm run test:unit -w backend`                                                 |
-| Unitarias del frontend     | Vitest                                                        | **299** (22 archivos)                 | `npm run test:unit -w frontend`                                                |
+| Unitarias del frontend     | Vitest                                                        | **308** (24 archivos)                 | `npm run test:unit -w frontend`                                                |
 | Integración                | Supertest contra PostgreSQL y Redis reales                    | **170** (17 suites)                   | `docker compose -f docker-compose.test.yml up -d` y `npm run test:integration` |
 | E2E                        | Playwright en un Pixel 7 emulado, con axe en cada pantalla    | **17** (8 archivos)                   | `npm run test:e2e -w frontend` (requiere `npx playwright install chromium`)    |
 | Scripts de infraestructura | `node --test`                                                 | **123**                               | `npm run test:infra`                                                           |
